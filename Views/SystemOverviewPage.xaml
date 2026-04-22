@@ -71,11 +71,11 @@
 
                             <Grid Grid.Row="1">
                                 <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="160"/>
+                                    <ColumnDefinition Width="180"/>
                                     <ColumnDefinition Width="*"/>
                                 </Grid.ColumnDefinitions>
 
-                                <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
+                                <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0">
                                     <TextBlock Text="{Binding CpuName, Mode=OneWay}" FontSize="12" 
                                                Foreground="{StaticResource PrimaryTextBrush}"
                                                TextWrapping="Wrap" MaxHeight="36"/>
@@ -93,18 +93,18 @@
                                     <controls:CircularProgress Grid.Column="0" 
                                                                Value="{Binding CpuLoad, Mode=OneWay}" 
                                                                Text="{Binding CpuLoadText, Mode=OneWay}" 
-                                                               Width="100" Height="100"
+                                                               Width="130" Height="130"
                                                                HorizontalAlignment="Center"
                                                                ProgressColor="{StaticResource AccentBrush}"
-                                                               StrokeThickness="8"/>
+                                                               StrokeThickness="10"/>
                                     
                                     <controls:CircularProgress Grid.Column="1" 
                                                                Value="{Binding CpuTemperaturePercent, Mode=OneWay}" 
                                                                Text="{Binding CpuTemperaturePercentText, Mode=OneWay}" 
-                                                               Width="100" Height="100"
+                                                               Width="130" Height="130"
                                                                HorizontalAlignment="Center"
                                                                ProgressColor="{StaticResource WarningBrush}"
-                                                               StrokeThickness="8"/>
+                                                               StrokeThickness="10"/>
                                 </Grid>
                             </Grid>
                         </Grid>
@@ -181,11 +181,11 @@
 
                             <Grid Grid.Row="1">
                                 <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="160"/>
+                                    <ColumnDefinition Width="180"/>
                                     <ColumnDefinition Width="*"/>
                                 </Grid.ColumnDefinitions>
 
-                                <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
+                                <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0">
                                     <TextBlock Text="{Binding GpuName, Mode=OneWay}" FontSize="12" 
                                                Foreground="{StaticResource PrimaryTextBrush}"
                                                TextWrapping="Wrap" MaxHeight="36"/>
@@ -206,18 +206,18 @@
                                     <controls:CircularProgress Grid.Column="0" 
                                                                Value="{Binding GpuLoad, Mode=OneWay}" 
                                                                Text="{Binding GpuLoadText, Mode=OneWay}" 
-                                                               Width="100" Height="100"
+                                                               Width="130" Height="130"
                                                                HorizontalAlignment="Center"
                                                                ProgressColor="{StaticResource AccentBrush}"
-                                                               StrokeThickness="8"/>
+                                                               StrokeThickness="10"/>
                                     
                                     <controls:CircularProgress Grid.Column="1" 
                                                                Value="{Binding GpuTemperaturePercent, Mode=OneWay}" 
                                                                Text="{Binding GpuTemperaturePercentText, Mode=OneWay}" 
-                                                               Width="100" Height="100"
+                                                               Width="130" Height="130"
                                                                HorizontalAlignment="Center"
                                                                ProgressColor="{StaticResource WarningBrush}"
-                                                               StrokeThickness="8"/>
+                                                               StrokeThickness="10"/>
                                 </Grid>
                             </Grid>
                         </Grid>

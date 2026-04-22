@@ -9,22 +9,19 @@
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type local:CircularProgress}">
                     <Grid Width="{TemplateBinding Width}" Height="{TemplateBinding Height}">
-                        <!-- 背景轨道 -->
                         <Ellipse Stroke="{TemplateBinding TrackColor}"
                                  StrokeThickness="{TemplateBinding StrokeThickness}"
                                  Fill="Transparent"
-                                 Margin="{TemplateBinding StrokeThickness}"/>
-                        <!-- 进度弧线 -->
+                                 Margin="0"/>
                         <Path x:Name="PART_Arc"
                               Stroke="{TemplateBinding ProgressColor}"
                               StrokeThickness="{TemplateBinding StrokeThickness}"
                               StrokeStartLineCap="Round"
                               StrokeEndLineCap="Round"
                               Fill="Transparent"/>
-                        <!-- 中心文字 -->
                         <TextBlock Text="{TemplateBinding Text}"
                                    FontFamily="{StaticResource MonospaceFontFamily}"
-                                   FontSize="18"
+                                   FontSize="20"
                                    FontWeight="Bold"
                                    Foreground="{StaticResource PrimaryTextBrush}"
                                    HorizontalAlignment="Center"

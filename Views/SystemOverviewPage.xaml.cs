@@ -14,7 +14,6 @@ namespace SmartDeployTool.Views
             InitializeComponent();
             Loaded += OnLoaded;
             DataContextChanged += OnDataContextChanged;
-            Unloaded += OnUnloaded;
         }
 
         private void OnLoaded(object sender, System.Windows.RoutedEventArgs e)
@@ -32,15 +31,6 @@ namespace SmartDeployTool.Views
             {
                 _currentVm = newVm;
                 newVm.DataUpdated += OnDataUpdated;
-            }
-        }
-
-        private void OnUnloaded(object sender, System.Windows.RoutedEventArgs e)
-        {
-            if (_currentVm != null)
-            {
-                _currentVm.DataUpdated -= OnDataUpdated;
-                _currentVm = null;
             }
         }
 

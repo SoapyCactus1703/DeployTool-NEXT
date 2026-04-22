@@ -130,10 +130,10 @@ namespace SmartDeployTool.Controls
                     return;
                 }
 
-                var margin = StrokeThickness;
+                var halfStroke = StrokeThickness / 2;
                 var centerX = width / 2;
                 var centerY = height / 2;
-                var radius = Math.Min(width, height) / 2 - margin;
+                var radius = Math.Min(width, height) / 2 - halfStroke - halfStroke;
 
                 var angle = (currentValue / Maximum) * 360;
 

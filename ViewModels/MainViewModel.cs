@@ -365,7 +365,7 @@ namespace SmartDeployTool.ViewModels
             _updateTimer?.Stop();
             _updateTimer?.Dispose();
 
-            _updateTimer = new System.Timers.Timer(2000);
+            _updateTimer = new System.Timers.Timer(1000);
             _updateTimer.Elapsed += UpdateTimer_Elapsed;
             _updateTimer.AutoReset = true;
             _updateTimer.Start();
@@ -386,8 +386,6 @@ namespace SmartDeployTool.ViewModels
         private async Task UpdateHardwareDataAsync()
         {
             _hardwareMonitor.Update();
-
-            if (_selectedNavIndex != 1) return;
 
             await System.Windows.Application.Current.Dispatcher.InvokeAsync(() =>
             {
