@@ -1,0 +1,62 @@
+{
+  "single_items": [
+    {
+      "id": "system_activation",
+      "name": "系统激活",
+      "description": "激活Windows系统",
+      "icon": "激",
+      "category": "Apk",
+      "file": "HEU_KMS_Activator_v63.3.3.exe",
+      "order": 1
+    },
+    {
+      "id": "wps_activation",
+      "name": "WPS激活",
+      "description": "激活WPS Office专业版",
+      "icon": "W",
+      "category": "Scripts",
+      "file": "WPS专业版激活.txt",
+      "installer_type": "open_txt",
+      "order": 2
+    },
+    {
+      "id": "context_menu_optimize",
+      "name": "右键菜单优化",
+      "description": "优化右键菜单，提升操作效率",
+      "icon": "右",
+      "category": "Scripts",
+      "file": "OptimizeContextMenu.bat",
+      "installer_type": "batch",
+      "order": 3
+    },
+    {
+      "id": "startup_optimize",
+      "name": "开机启动优化",
+      "description": "优化开机启动项，提升开机速度",
+      "icon": "启",
+      "category": "Scripts",
+      "file": "OptimizeStartup.bat",
+      "installer_type": "batch",
+      "order": 4
+    },
+    {
+      "id": "time_sync",
+      "name": "时间校准",
+      "description": "校准系统时间，同步NTP服务器(ntp.aliyun.com)",
+      "icon": "时",
+      "category": "Scripts",
+      "file": "SyncTime.bat",
+      "installer_type": "batch",
+      "order": 5
+    },
+    {
+      "id": "dotnet_install",
+      "name": ".NET运行时安装",
+      "description": "安装.NET SDK 10.0运行时",
+      "icon": ".",
+      "category": "Apk",
+      "file": "dotnet-sdk-10.0.201-win-x64.exe",
+      "order": 6
+    }
+  ]
+}

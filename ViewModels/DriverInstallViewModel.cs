@@ -1,0 +1,351 @@
+using System;
+using System.Collections.ObjectModel;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Input;
+using SmartDeployTool.Models;
+using SmartDeployTool.Services;
+
+namespace SmartDeployTool.ViewModels
+{
+    public class DriverInstallViewModel : ViewModelBase
+    {
+        private readonly ISdioService _sdioService;
+        private readonly IDialogService _dialogService;
+        private readonly IServerConnectionService _connectionService;
+        private CancellationTokenSource? _cts;
+        private bool _isInitialized;
+
+        public bool IsServerConnected => _connectionService.IsConnected;
+        public string ConnectionStatus => _connectionService.StatusText;
+        public string ConnectionStatusColor => _connectionService.StatusColor;
+
+        private string _sdioStatusText = "SDIO 未加载";
+        public string SdioStatusText
+        {
+            get => _sdioStatusText;
+            set => SetProperty(ref _sdioStatusText, value);
+        }
+
+        private string _statusText = "准备就绪";
+        public string StatusText
+        {
+            get => _statusText;
+            set => SetProperty(ref _statusText, value);
+        }
+
+        private bool _showProgress;
+        public bool ShowProgress
+        {
+            get => _showProgress;
+            set => SetProperty(ref _showProgress, value);
+        }
+
+        private double _scanProgress;
+        public double ScanProgress
+        {
+            get => _scanProgress;
+            set => SetProperty(ref _scanProgress, value);
+        }
+
+        private string _scanProgressText = "";
+        public string ScanProgressText
+        {
+            get => _scanProgressText;
+            set => SetProperty(ref _scanProgressText, value);
+        }
+
+        private bool _hasScanned;
+        public bool HasScanned
+        {
+            get => _hasScanned;
+            set => SetProperty(ref _hasScanned, value);
+        }
+
+        private int _notInstalledCount;
+        public int NotInstalledCount
+        {
+            get => _notInstalledCount;
+            set => SetProperty(ref _notInstalledCount, value);
+        }
+
+        private int _betterMatchCount;
+        public int BetterMatchCount
+        {
+            get => _betterMatchCount;
+            set => SetProperty(ref _betterMatchCount, value);
+        }
+
+        private int _okCount;
+        public int OkCount
+        {
+            get => _okCount;
+            set => SetProperty(ref _okCount, value);
+        }
+
+        private bool _selectAll = true;
+        public bool SelectAll
+        {
+            get => _selectAll;
+            set
+            {
+                if (SetProperty(ref _selectAll, value))
+                {
+                    foreach (var device in Devices)
+                    {
+                        if (device.CanInstall)
+                        {
+                            device.IsSelected = value;
+                        }
+                    }
+                    UpdateSelectedCount();
+                }
+            }
+        }
+
+        private int _selectedInstallCount;
+        public int SelectedInstallCount
+        {
+            get => _selectedInstallCount;
+            set => SetProperty(ref _selectedInstallCount, value);
+        }
+
+        private bool _hasInstallableDrivers;
+        public bool HasInstallableDrivers
+        {
+            get => _hasInstallableDrivers;
+            set => SetProperty(ref _hasInstallableDrivers, value);
+        }
+
+        public ObservableCollection<SdioDeviceInfo> Devices { get; }
+
+        public ICommand ScanCommand { get; }
+        public ICommand InstallAllCommand { get; }
+        public ICommand CancelCommand { get; }
+        public ICommand RefreshConnectionCommand { get; }
+
+        public DriverInstallViewModel(
+            ISdioService sdioService,
+            IDialogService dialogService,
+            IServerConnectionService connectionService)
+        {
+            _sdioService = sdioService;
+            _dialogService = dialogService;
+            _connectionService = connectionService;
+
+            Devices = new ObservableCollection<SdioDeviceInfo>();
+            _isInitialized = false;
+
+            _connectionService.ConnectionStateChanged += OnConnectionStateChanged;
+            _sdioService.PathRefreshed += OnSdioPathRefreshed;
+
+            ScanCommand = new AsyncRelayCommand(ScanAsync, () => !ShowProgress && IsServerConnected);
+            InstallAllCommand = new AsyncRelayCommand(InstallAllAsync, () => HasInstallableDrivers && !ShowProgress);
+            CancelCommand = new RelayCommand(_ => Cancel(), _ => ShowProgress);
+            RefreshConnectionCommand = new AsyncRelayCommand(RefreshConnectionStatusAsync);
+
+            UpdateSdioStatus();
+        }
+
+        public override void Dispose()
+        {
+            _connectionService.ConnectionStateChanged -= OnConnectionStateChanged;
+            _sdioService.PathRefreshed -= OnSdioPathRefreshed;
+            _cts?.Cancel();
+            base.Dispose();
+        }
+
+        private void UpdateSdioStatus()
+        {
+            if (_sdioService.IsSdioAvailable)
+            {
+                SdioStatusText = "SDIO 就绪";
+            }
+            else
+            {
+                SdioStatusText = "SDIO 未找到";
+            }
+        }
+
+        private void OnSdioPathRefreshed(object? sender, EventArgs e)
+        {
+            Application.Current?.Dispatcher.InvokeAsync(UpdateSdioStatus);
+        }
+
+        private void OnConnectionStateChanged(object? sender, EventArgs e)
+        {
+            Application.Current?.Dispatcher.InvokeAsync(() =>
+            {
+                OnPropertyChanged(nameof(IsServerConnected));
+                OnPropertyChanged(nameof(ConnectionStatus));
+                OnPropertyChanged(nameof(ConnectionStatusColor));
+                CommandManager.InvalidateRequerySuggested();
+            });
+        }
+
+        public async Task InitializeAsync()
+        {
+            if (_isInitialized) return;
+            _isInitialized = true;
+
+            await RefreshConnectionStatusAsync();
+        }
+
+        private async Task RefreshConnectionStatusAsync()
+        {
+            await _connectionService.RefreshAsync();
+            _sdioService.RefreshPath();
+        }
+
+        private async Task ScanAsync()
+        {
+            ShowProgress = true;
+            StatusText = "正在扫描设备...";
+            ScanProgress = 0;
+            ScanProgressText = "0%";
+            _cts = new CancellationTokenSource();
+
+            _sdioService.OutputReceived += OnSdioOutput;
+
+            try
+            {
+                var result = await _sdioService.ScanAsync(_cts.Token);
+
+                await Application.Current.Dispatcher.InvokeAsync(() =>
+                {
+                    Devices.Clear();
+                    foreach (var device in result.Devices)
+                    {
+                        Devices.Add(device);
+                    }
+
+                    NotInstalledCount = result.NotInstalledCount;
+                    BetterMatchCount = result.BetterMatchCount;
+                    OkCount = result.OkCount;
+                    HasScanned = true;
+                    HasInstallableDrivers = result.HasInstallableDrivers;
+                    StatusText = $"扫描完成，发现 {result.TotalDevices} 个设备";
+                    ScanProgress = 100;
+                    ScanProgressText = "100%";
+                    UpdateSelectedCount();
+                });
+            }
+            catch (OperationCanceledException)
+            {
+                StatusText = "扫描已取消";
+            }
+            catch (Exception ex)
+            {
+                StatusText = $"扫描失败: {ex.Message}";
+            }
+            finally
+            {
+                _sdioService.OutputReceived -= OnSdioOutput;
+                ShowProgress = false;
+                CommandManager.InvalidateRequerySuggested();
+            }
+        }
+
+        private void OnSdioOutput(object? sender, string output)
+        {
+            Application.Current?.Dispatcher.InvokeAsync(() =>
+            {
+                if (output.StartsWith("Args:", StringComparison.OrdinalIgnoreCase) ||
+                    output.StartsWith("[ERR]", StringComparison.OrdinalIgnoreCase) ||
+                    output.Contains("verbose", StringComparison.OrdinalIgnoreCase) ||
+                    output.Trim().Length == 0)
+                {
+                    return;
+                }
+
+                if (output.Contains("scanning", StringComparison.OrdinalIgnoreCase) ||
+                    output.Contains("detecting", StringComparison.OrdinalIgnoreCase))
+                {
+                    StatusText = "正在扫描设备...";
+                    return;
+                }
+
+                if (output.Contains("installing", StringComparison.OrdinalIgnoreCase))
+                {
+                    StatusText = "正在安装驱动...";
+                    return;
+                }
+
+                if (output.Length < 80)
+                {
+                    StatusText = output;
+                }
+            });
+        }
+
+        private async Task InstallAllAsync()
+        {
+            var selectedDevices = Devices.Where(d => d.IsSelected && d.CanInstall).ToList();
+            if (selectedDevices.Count == 0)
+            {
+                selectedDevices = Devices.Where(d => d.CanInstall).ToList();
+            }
+
+            if (selectedDevices.Count == 0) return;
+
+            ShowProgress = true;
+            StatusText = "正在安装驱动...";
+            ScanProgress = 0;
+            _cts = new CancellationTokenSource();
+
+            _sdioService.OutputReceived += OnSdioOutput;
+
+            try
+            {
+                var success = await _sdioService.InstallAllAsync(_cts.Token);
+
+                if (success)
+                {
+                    StatusText = "安装完成，正在重新扫描设备...";
+                    ScanProgress = 100;
+                    ScanProgressText = "100%";
+
+                    await Task.Delay(2000);
+
+                    await ScanAsync();
+
+                    Controls.CustomDialogWindow.ShowInfo("驱动安装完成，设备列表已刷新。", "安装完成");
+                }
+                else
+                {
+                    StatusText = "安装过程中出现错误";
+                    ScanProgress = 100;
+                    ScanProgressText = "100%";
+
+                    Controls.CustomDialogWindow.ShowWarning("驱动安装过程中出现错误，部分驱动可能未成功安装。", "安装结果");
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                StatusText = "安装已取消";
+            }
+            catch (Exception ex)
+            {
+                StatusText = $"安装失败: {ex.Message}";
+            }
+            finally
+            {
+                _sdioService.OutputReceived -= OnSdioOutput;
+                ShowProgress = false;
+                CommandManager.InvalidateRequerySuggested();
+            }
+        }
+
+        private void Cancel()
+        {
+            _cts?.Cancel();
+        }
+
+        private void UpdateSelectedCount()
+        {
+            SelectedInstallCount = Devices.Count(d => d.IsSelected && d.CanInstall);
+        }
+    }
+}

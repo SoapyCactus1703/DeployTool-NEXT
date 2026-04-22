@@ -1,0 +1,51 @@
+﻿# 忽略 .NET 编译输出目录
+bin/
+obj/
+publish/
+
+# 忽略 Visual Studio 文件
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+.vs/
+
+# 忽略 Rider/ReSharper
+_ReSharper*/
+*.[Rr]e[Ss]harper
+*.DotSettings.user
+
+# 忽略 Visual Studio Code
+.vscode/
+
+# 忽略 NuGet 缓存
+packages/
+*.nuget.props
+*.nuget.targets
+project.lock.json
+project.assets.json
+
+# 忽略安装包缓存
+[Oo]bj/[Dd]ebug/
+[Dd]ebug/
+x64/
+x86/
+[Ww][Ii][Nn]/
+[Aa]pp[Dd]ata/
+
+# 忽略数据文件（安装包、驱动等大文件）
+Data/Files/
+Data/Drivers/SDIO_Client/logs/
+Data/Drivers/SDIO_Client/tools/
+
+# 忽略日志文件
+*.log
+*.snp
+
+# 忽略敏感配置
+Data/Config/appsettings.json
+
+# 忽略系统文件
+Thumbs.db
+Desktop.ini
+.DS_Store

@@ -1,0 +1,328 @@
+<UserControl x:Class="SmartDeployTool.Views.DriverInstallPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:models="clr-namespace:SmartDeployTool.Models">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="16">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <Grid Grid.Row="0" Margin="0,0,0,12">
+                <StackPanel>
+                    <TextBlock Text="驱动安装" Style="{StaticResource PageTitleStyle}" VerticalAlignment="Top"/>
+                    <TextBlock Text="扫描并安装设备驱动程序" FontSize="12"
+                               Foreground="{StaticResource SecondaryTextBrush}" Margin="0,2,0,0"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,6,0,0">
+                    <Border Background="{StaticResource HoverBackgroundBrush}"
+                            CornerRadius="8" Padding="10,5" Margin="0,0,10,0"
+                            Cursor="Hand" ToolTip="点击刷新连接状态"
+                            MouseLeftButtonDown="ConnectionStatus_Click">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Style.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter Property="Opacity" Value="0.8"/>
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse Width="8" Height="8" Margin="0,0,8,0" VerticalAlignment="Center">
+                                <Ellipse.Style>
+                                    <Style TargetType="Ellipse">
+                                        <Setter Property="Fill" Value="#FF9800"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsServerConnected}" Value="True">
+                                                <Setter Property="Fill" Value="#10B981"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Ellipse.Style>
+                            </Ellipse>
+                            <TextBlock Text="{Binding ConnectionStatus, Mode=OneWay}" FontSize="12"
+                                       Foreground="{StaticResource SecondaryTextBrush}"
+                                       VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Background="{StaticResource HoverBackgroundBrush}"
+                            CornerRadius="12" Padding="10,6">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="{StaticResource DriverIcon}" Fill="{StaticResource AccentBrush}"
+                                  Width="14" Height="14" Stretch="Uniform" Margin="0,0,6,0"
+                                  VerticalAlignment="Center"/>
+                            <TextBlock Text="{Binding SdioStatusText, Mode=OneWay}" FontSize="12"
+                                       Foreground="{StaticResource SecondaryTextBrush}"
+                                       VerticalAlignment="Center" MaxWidth="300"
+                                       TextTrimming="CharacterEllipsis"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Grid>
+
+            <Border Grid.Row="1" Style="{StaticResource CardStyle}" Margin="0,0,0,12" Padding="20">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <Grid Grid.Row="0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Path Data="{StaticResource DriverIcon}" Fill="{StaticResource AccentBrush}"
+                                  Width="20" Height="20" Stretch="Uniform" Margin="0,0,10,0"
+                                  VerticalAlignment="Center"/>
+                            <TextBlock Text="{Binding StatusText}" FontSize="14"
+                                       Foreground="{StaticResource PrimaryTextBrush}"
+                                       VerticalAlignment="Center" TextWrapping="Wrap"
+                                       MaxWidth="500"/>
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="1" Orientation="Horizontal">
+                            <Button Content="扫描设备" Style="{StaticResource PrimaryButtonStyle}"
+                                    Command="{Binding ScanCommand}"
+                                    Padding="16,8" Margin="0,0,8,0"
+                                    FontWeight="Medium"/>
+                            <Button Content="一键安装" Style="{StaticResource PrimaryButtonStyle}"
+                                    Command="{Binding InstallAllCommand}"
+                                    Padding="16,8" Margin="0,0,8,0"
+                                    FontWeight="Medium"/>
+                            <Button Content="取消" Style="{StaticResource SecondaryButtonStyle}"
+                                    Command="{Binding CancelCommand}"
+                                    Padding="12,8"
+                                    Visibility="{Binding ShowProgress, Converter={StaticResource BoolToVis}}"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <Grid Grid.Row="1" Height="40" Margin="0,12,0,0"
+                          Visibility="{Binding ShowProgress, Converter={StaticResource BoolToVis}}">
+                        <Border Background="{StaticResource HoverBackgroundBrush}"
+                                CornerRadius="20" ClipToBounds="True"/>
+
+                        <ProgressBar Minimum="0" Maximum="100"
+                                     Value="{Binding ScanProgress}"
+                                     Height="40" BorderThickness="0" Background="Transparent">
+                            <ProgressBar.Template>
+                                <ControlTemplate TargetType="ProgressBar">
+                                    <Grid>
+                                        <Border x:Name="PART_Track" Background="Transparent"/>
+                                        <Border x:Name="PART_Indicator"
+                                                Background="{StaticResource AccentBrush}"
+                                                CornerRadius="20"
+                                                HorizontalAlignment="Left"/>
+                                    </Grid>
+                                </ControlTemplate>
+                            </ProgressBar.Template>
+                        </ProgressBar>
+
+                        <TextBlock Text="{Binding ScanProgressText}"
+                                   FontSize="13" FontWeight="Medium"
+                                   Foreground="{StaticResource PrimaryTextBrush}"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center"/>
+                    </Grid>
+                </Grid>
+            </Border>
+
+            <Border Grid.Row="2" Style="{StaticResource CardStyle}" Margin="0,0,0,12" Padding="16"
+                    Visibility="{Binding HasScanned, Converter={StaticResource BoolToVis}}">
+                <StackPanel>
+                    <Grid Margin="0,0,0,12">
+                        <StackPanel Orientation="Horizontal">
+                            <Border CornerRadius="8" Padding="10,6" Margin="0,0,8,0"
+                                    Background="{StaticResource ErrorBrush}">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="未安装" FontSize="12" Foreground="White"
+                                               FontWeight="Medium" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                                    <TextBlock Text="{Binding NotInstalledCount, Mode=OneWay}" FontSize="12"
+                                               Foreground="White" FontWeight="Bold" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Border>
+                            <Border CornerRadius="8" Padding="10,6" Margin="0,0,8,0"
+                                    Background="{StaticResource WarningBrush}">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="可更新" FontSize="12" Foreground="White"
+                                               FontWeight="Medium" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                                    <TextBlock Text="{Binding BetterMatchCount, Mode=OneWay}" FontSize="12"
+                                               Foreground="White" FontWeight="Bold" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Border>
+                            <Border CornerRadius="8" Padding="10,6"
+                                    Background="{StaticResource SuccessBrush}">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="已就绪" FontSize="12" Foreground="White"
+                                               FontWeight="Medium" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                                    <TextBlock Text="{Binding OkCount, Mode=OneWay}" FontSize="12"
+                                               Foreground="White" FontWeight="Bold" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <CheckBox Content="全选" IsChecked="{Binding SelectAll}"
+                                  HorizontalAlignment="Right" VerticalAlignment="Center"
+                                  FontWeight="Medium" FontSize="13"
+                                  Foreground="{StaticResource PrimaryTextBrush}"/>
+                    </Grid>
+
+                    <TextBlock Text="{Binding SelectedInstallCount, Mode=OneWay, StringFormat=已选择 {0} 个设备}"
+                               FontSize="12" Foreground="{StaticResource SecondaryTextBrush}"
+                               Margin="0,0,0,8"
+                               Visibility="{Binding HasInstallableDrivers, Converter={StaticResource BoolToVis}}"/>
+                </StackPanel>
+            </Border>
+
+            <ItemsControl Grid.Row="3" ItemsSource="{Binding Devices}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="{x:Type models:SdioDeviceInfo}">
+                        <Border Style="{StaticResource CardStyle}" Margin="0,0,0,8" Padding="16">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+
+                                <Grid Grid.Row="0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <CheckBox Grid.Column="0" IsChecked="{Binding IsSelected}"
+                                              Margin="0,0,10,0" VerticalAlignment="Center"
+                                              Visibility="{Binding CanInstall, Converter={StaticResource BoolToVis}}"/>
+
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Name}" FontSize="13"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="{StaticResource PrimaryTextBrush}"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   MaxWidth="400"/>
+                                        <TextBlock FontSize="11" Margin="0,2,0,0"
+                                                   Foreground="{StaticResource SecondaryTextBrush}">
+                                            <Run Text="{Binding Manufacturer, Mode=OneWay}"/>
+                                        </TextBlock>
+                                    </StackPanel>
+
+                                    <Border Grid.Column="2" CornerRadius="4" Padding="8,3" Margin="0,0,10,0"
+                                            VerticalAlignment="Center">
+                                        <Border.Style>
+                                            <Style TargetType="Border">
+                                                <Setter Property="Background" Value="{StaticResource SuccessBrush}"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding MatchType}" Value="{x:Static models:DriverMatchType.NotInstalled}">
+                                                        <Setter Property="Background" Value="{StaticResource ErrorBrush}"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding MatchType}" Value="{x:Static models:DriverMatchType.BetterMatch}">
+                                                        <Setter Property="Background" Value="{StaticResource WarningBrush}"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding MatchType}" Value="{x:Static models:DriverMatchType.CurrentIsBest}">
+                                                        <Setter Property="Background" Value="{StaticResource SuccessBrush}"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Border.Style>
+                                        <TextBlock Text="{Binding MatchTypeDisplayText}" FontSize="11"
+                                                   Foreground="White" FontWeight="Medium"/>
+                                    </Border>
+
+                                    <Border Grid.Column="3" CornerRadius="4" Padding="8,3"
+                                            VerticalAlignment="Center"
+                                            Background="{StaticResource HoverBackgroundBrush}">
+                                        <TextBlock Text="{Binding StatusDisplayText}" FontSize="11"
+                                                   Foreground="{StaticResource SecondaryTextBrush}"/>
+                                    </Border>
+                                </Grid>
+
+                                <Grid Grid.Row="1" Margin="24,8,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <StackPanel Grid.Column="0" Margin="0,0,12,0">
+                                        <TextBlock Text="当前驱动" FontSize="11" FontWeight="Medium"
+                                                   Foreground="{StaticResource SecondaryTextBrush}" Margin="0,0,0,4"/>
+                                        <TextBlock FontSize="12" Foreground="{StaticResource PrimaryTextBrush}"
+                                                   TextTrimming="CharacterEllipsis">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Text" Value="{Binding CurrentDriver.Name, Mode=OneWay}"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding CurrentDriver}" Value="{x:Null}">
+                                                            <Setter Property="Text" Value="无"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                        <TextBlock FontSize="11" Foreground="{StaticResource SecondaryTextBrush}" Margin="0,2,0,0">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Visibility" Value="Visible"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding CurrentDriver}" Value="{x:Null}">
+                                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                            <Run Text="{Binding CurrentDriver.Provider, Mode=OneWay}"/>
+                                            <Run Text=" | "/>
+                                            <Run Text="{Binding CurrentDriver.Version, Mode=OneWay}"/>
+                                        </TextBlock>
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Column="1">
+                                        <TextBlock Text="推荐驱动" FontSize="11" FontWeight="Medium"
+                                                   Foreground="{StaticResource AccentBrush}" Margin="0,0,0,4"/>
+                                        <TextBlock FontSize="12" Foreground="{StaticResource PrimaryTextBrush}"
+                                                   TextTrimming="CharacterEllipsis">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Text" Value="{Binding BetterDriver.Name, Mode=OneWay}"/>
+                                                    <Setter Property="Visibility" Value="Visible"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding BetterDriver}" Value="{x:Null}">
+                                                            <Setter Property="Text" Value="-"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                        <TextBlock FontSize="11" Foreground="{StaticResource SecondaryTextBrush}" Margin="0,2,0,0">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Visibility" Value="Visible"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding BetterDriver}" Value="{x:Null}">
+                                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                            <Run Text="{Binding BetterDriver.Provider, Mode=OneWay}"/>
+                                            <Run Text=" | "/>
+                                            <Run Text="{Binding BetterDriver.Version, Mode=OneWay}"/>
+                                        </TextBlock>
+                                    </StackPanel>
+                                </Grid>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </Grid>
+    </ScrollViewer>
+</UserControl>

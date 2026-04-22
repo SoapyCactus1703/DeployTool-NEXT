@@ -1,0 +1,383 @@
+{
+  "version": "2.0",
+  "description": "软件库配置文件 - 包含所有软件的静默安装参数",
+  "software": {
+    "MsApps": {
+      "heif": {
+        "name": "HEIF图片扩展",
+        "installer_type": "appx",
+        "directory": "heif",
+        "wait_for_exit": true,
+        "timeout_seconds": 120
+      },
+      "hevc": {
+        "name": "HEVC视频扩展",
+        "installer_type": "appx",
+        "directory": "hevc",
+        "wait_for_exit": true,
+        "timeout_seconds": 120
+      },
+      "vp9": {
+        "name": "VP9视频编解码器",
+        "installer_type": "appx",
+        "directory": "vp9",
+        "wait_for_exit": true,
+        "timeout_seconds": 120
+      },
+      "photos": {
+        "name": "Windows照片",
+        "installer_type": "appx",
+        "directory": "photos",
+        "wait_for_exit": true,
+        "timeout_seconds": 180
+      },
+      "camera": {
+        "name": "Windows相机",
+        "installer_type": "appx",
+        "directory": "camera",
+        "wait_for_exit": true,
+        "timeout_seconds": 120
+      },
+      "music": {
+        "name": "Groove音乐",
+        "installer_type": "appx",
+        "directory": "music",
+        "wait_for_exit": true,
+        "timeout_seconds": 120
+      }
+    },
+    "Apk": {
+      "360csex_23.1.1200.64.exe": {
+        "name": "360极速浏览器",
+        "silent_args": "--silent-install=3_1_1",
+        "installer_type": "custom",
+        "wait_for_exit": true,
+        "timeout_seconds": 300
+      },
+      "360zip_1.0.0.1031_Setup.exe": {
+        "name": "360压缩",
+        "silent_args": "/S",
+        "installer_type": "nsis",
+        "wait_for_exit": true,
+        "timeout_seconds": 180
+      },
+      "EasiCameraSetup_2.1.0.4392.exe": {
+        "name": "希沃视频展台",
+        "silent_args": "/S",
+        "installer_type": "nsis",
+        "wait_for_exit": true,
+        "timeout_seconds": 300
+      },
+      "EasiCare_PC_2.1.0.3239(20250328203940).exe": {
+        "name": "班级优化大师",
+        "silent_args": "/S",
+        "installer_type": "nsis",
+        "wait_for_exit": true,
+        "timeout_seconds": 300
+      },
+      "EasiNote5C_1.0.1.9547(20260408093040).exe": {
+        "name": "希沃轻白板",
+        "silent_args": "/S",
+        "installer_type": "nsis",
+        "wait_for_exit": true,
+        "timeout_seconds": 600
+      },
+      "EasiNoteSetup_5.2.4.9612_seewo.exe": {
+        "name": "希沃白板5",
+        "silent_args": "/S",
+        "installer_type": "nsis",
+        "wait_for_exit": true,
+        "timeout_seconds": 600
+      },
+      "HEU_KMS_Activator_v63.3.3.exe": {
+        "name": "HEU KMS激活工具",
+        "silent_args": "/smart",
+        "installer_type": "heu",
+        "wait_for_exit": true,
+        "timeout_seconds": 120,
+        "note": "Windows系统激活工具，/smart参数自动激活"
+      },
+      "MicrosoftEdgeEnterpriseX64.msi": {
+        "name": "Microsoft Edge",
+        "silent_args": "/quiet /norestart",
+        "installer_type": "msi",
+        "command_prefix": "msiexec /i",
+        "wait_for_exit": true,
+        "timeout_seconds": 600
+      },
+      "QQ_9.9.29_260401_x64_01.exe": {
+        "name": "腾讯QQ",
+        "silent_args": "/S",
+        "installer_type": "nsis",
+        "wait_for_exit": true,
+        "timeout_seconds": 300
+      },
+      "SeewoIwbAssistant_0.0.3.1251.exe": {
+        "name": "希沃课堂助手",
+        "silent_args": "/S",
+        "installer_type": "nsis",
+        "wait_for_exit": true,
+        "timeout_seconds": 300
+      },
+      "SeewoServiceSetup_1.6.3.3929.exe": {
+        "name": "希沃管家",
+        "silent_args": "/S",
+        "installer_type": "nsis",
+        "wait_for_exit": true,
+        "timeout_seconds": 300
+      },
+      "WPS_Setup_25225.exe": {
+        "name": "WPS Office",
+        "silent_args": "/S",
+        "installer_type": "nsis",
+        "wait_for_exit": true,
+        "timeout_seconds": 600
+      },
+      "WPS_Office_2019_Pro.exe": {
+        "name": "WPS Office 2019专业版",
+        "silent_args": "/S",
+        "installer_type": "nsis",
+        "wait_for_exit": true,
+        "timeout_seconds": 600,
+        "requires_activation": true,
+        "activation_key": "",
+        "activation_script": "Scripts/ActivateWPS.bat",
+        "note": "安装后需激活，密钥请配置于appsettings.json"
+      },
+      "WeChatWin_4.1.8.exe": {
+        "name": "微信",
+        "silent_args": "/S",
+        "installer_type": "nsis",
+        "wait_for_exit": true,
+        "timeout_seconds": 300
+      },
+      "bili_win-install.exe": {
+        "name": "哔哩哔哩",
+        "silent_args": "/S",
+        "installer_type": "nsis",
+        "wait_for_exit": true,
+        "timeout_seconds": 300
+      },
+      "dotnet-sdk-10.0.201-win-x64.exe": {
+        "name": ".NET SDK 10.0",
+        "silent_args": "/install /quiet /norestart",
+        "installer_type": "dotnet",
+        "wait_for_exit": true,
+        "timeout_seconds": 600,
+        "is_prerequisite": true,
+        "note": "驱动程序前置依赖"
+      }
+    },
+    "Drivers": {
+      "Intel_Graphics_3-5gen": {
+        "name": "Intel显卡驱动 (3-5代)",
+        "installer_type": "inf_driver",
+        "inf_file": "igdlh64gl_20.5171_3-5gen_W7810_8550.inf",
+        "wait_for_exit": true,
+        "timeout_seconds": 600,
+        "cpu_generation": {
+          "min": 3,
+          "max": 5
+        },
+        "note": "适用于Intel 3-5代CPU (Win7/8/10)"
+      },
+      "Intel_Graphics_6-12gen": {
+        "name": "Intel显卡驱动 (6-12代)",
+        "installer_type": "inf_driver",
+        "inf_file": "iigd64gl_dch_30.1191_6-12gen1809+3455&12400.inf",
+        "wait_for_exit": true,
+        "timeout_seconds": 600,
+        "cpu_generation": {
+          "min": 6,
+          "max": 12
+        },
+        "note": "适用于Intel 6-12代CPU (Win10 1809+)"
+      }
+    },
+    "Input method": {
+      "WeTypeSetup_1.4.3.8_3.exe": {
+        "name": "微信输入法",
+        "silent_args": "/S",
+        "installer_type": "nsis",
+        "wait_for_exit": true,
+        "timeout_seconds": 180
+      },
+      "搜狗输入法.exe": {
+        "name": "搜狗输入法",
+        "silent_args": "/S",
+        "installer_type": "nsis",
+        "wait_for_exit": true,
+        "timeout_seconds": 180
+      }
+    },
+    "Security software": {
+      "setupbeta_jisu.exe": {
+        "name": "360极速安全卫士",
+        "silent_args": "/S",
+        "installer_type": "nsis",
+        "wait_for_exit": true,
+        "timeout_seconds": 300
+      },
+      "sysdiag-all-x64-6.0.9.3-2026.04.08.2.exe": {
+        "name": "火绒安全",
+        "silent_args": "",
+        "installer_type": "nsis",
+        "wait_for_exit": true,
+        "timeout_seconds": 300
+      }
+    },
+    "Scripts": {
+      "MigrateUsersToD.bat": {
+        "name": "迁移用户文件夹至D盘",
+        "installer_type": "batch",
+        "wait_for_exit": true,
+        "timeout_seconds": 300,
+        "note": "迁移桌面、下载、文档、图片、视频、音乐至D盘"
+      },
+      "OptimizeContextMenu.bat": {
+        "name": "右键菜单优化",
+        "installer_type": "batch",
+        "wait_for_exit": true,
+        "timeout_seconds": 30,
+        "note": "删除不必要的右键菜单项"
+      },
+      "OptimizeStartup.bat": {
+        "name": "启动项优化",
+        "installer_type": "batch",
+        "wait_for_exit": true,
+        "timeout_seconds": 30,
+        "note": "禁用不必要的启动项和服务"
+      },
+      "SyncTime.bat": {
+        "name": "时间校准",
+        "installer_type": "batch",
+        "wait_for_exit": true,
+        "timeout_seconds": 60,
+        "note": "同步系统时间到NTP服务器"
+      },
+      "ActivateWPS.bat": {
+        "name": "WPS激活",
+        "installer_type": "batch",
+        "wait_for_exit": true,
+        "timeout_seconds": 60,
+        "note": "WPS Office 2019专业版激活"
+      }
+    }
+  },
+  "installer_types": {
+    "batch": {
+      "description": "批处理脚本",
+      "command_prefix": "cmd /c",
+      "process_detection": "cmd",
+      "note": "Windows批处理脚本"
+    },
+    "appx": {
+      "description": "Windows应用包",
+      "install_command": "powershell -NoProfile -ExecutionPolicy Bypass -File",
+      "script_path": "MsApps/Install-MsApps.ps1",
+      "process_detection": "powershell",
+      "note": "使用PowerShell脚本安装Appx/MSIX包"
+    },
+    "nsis": {
+      "description": "NSIS安装程序",
+      "default_args": "/S",
+      "process_detection": "installer_process"
+    },
+    "inno": {
+      "description": "Inno Setup安装程序",
+      "default_args": "/SILENT /NORESTART",
+      "process_detection": "installer_process"
+    },
+    "msi": {
+      "description": "Windows Installer",
+      "default_args": "/quiet /norestart",
+      "command_prefix": "msiexec /i",
+      "process_detection": "msiexec"
+    },
+    "dotnet": {
+      "description": ".NET SDK安装程序",
+      "default_args": "/install /quiet /norestart",
+      "process_detection": "installer_process"
+    },
+    "custom": {
+      "description": "自定义参数安装程序",
+      "process_detection": "installer_process"
+    },
+    "intel": {
+      "description": "Intel驱动程序",
+      "default_args": "-s -f --noExtras",
+      "process_detection": "installer_process"
+    },
+    "heu": {
+      "description": "HEU KMS激活工具",
+      "default_args": "/smart",
+      "process_detection": "installer_process"
+    },
+    "zip": {
+      "description": "ZIP压缩包",
+      "extension": ".zip",
+      "requires_manual_extract": true,
+      "process_detection": "none",
+      "note": "需手动解压后运行"
+    },
+    "rar": {
+      "description": "RAR压缩包",
+      "extension": ".rar",
+      "requires_manual_extract": true,
+      "process_detection": "none",
+      "note": "需手动解压后运行"
+    },
+    "7z": {
+      "description": "7-Zip压缩包",
+      "extension": ".7z",
+      "requires_manual_extract": true,
+      "process_detection": "none",
+      "note": "需手动解压后运行"
+    },
+    "tar": {
+      "description": "TAR归档文件",
+      "extension": ".tar",
+      "requires_manual_extract": true,
+      "process_detection": "none",
+      "note": "需手动解压后运行"
+    },
+    "gz": {
+      "description": "GZIP压缩文件",
+      "extension": ".gz",
+      "requires_manual_extract": true,
+      "process_detection": "none",
+      "note": "需手动解压后运行"
+    },
+    "tar_gz": {
+      "description": "TAR.GZ压缩包",
+      "extension": ".tar.gz",
+      "requires_manual_extract": true,
+      "process_detection": "none",
+      "note": "需手动解压后运行"
+    }
+  },
+  "archive_config": {
+    "supported_extensions": [".zip", ".rar", ".7z", ".tar", ".gz", ".tar.gz", ".tgz"],
+    "extract_tools": {
+      "zip": "Expand-Archive",
+      "rar": "WinRAR.exe",
+      "7z": "7z.exe"
+    },
+    "default_extract_path": "%TEMP%\\SmartDeployTool\\Extracted",
+    "auto_detect_installer": true,
+    "installer_patterns": [
+      "*.exe",
+      "*.msi",
+      "setup.exe",
+      "install.exe",
+      "*.bat"
+    ]
+  },
+  "execution_config": {
+    "sequential_install": true,
+    "max_concurrent_installs": 1,
+    "retry_count": 2,
+    "retry_delay_seconds": 5,
+    "check_interval_ms": 500
+  }
+}

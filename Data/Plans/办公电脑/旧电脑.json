@@ -1,0 +1,141 @@
+{
+  "name": "办公电脑-旧电脑部署",
+  "description": "旧办公电脑维护部署方案（Windows 7）",
+  "version": "2.4",
+  "category": "办公电脑",
+  "type": "旧电脑",
+  "execution_mode": "sequential",
+  "migrate_users": {
+    "enabled": false,
+    "prompt": "是否迁移用户文件夹至D盘？",
+    "order": 0
+  },
+  "ms_apps": {
+    "enabled": false,
+    "note": "Windows 7不支持Microsoft应用（Appx/MSIX）"
+  },
+  "software": [
+    {
+      "category": "Apk",
+      "file": "360csex_23.1.1200.64.exe",
+      "name": "360极速浏览器",
+      "required": true,
+      "order": 10,
+      "note": "Windows 7使用360极速浏览器"
+    },
+    {
+      "category": "Apk",
+      "file": "QQ_9.9.29_260401_x64_01.exe",
+      "name": "腾讯QQ",
+      "required": false,
+      "order": 11,
+      "note": "如已安装可跳过"
+    },
+    {
+      "category": "Apk",
+      "file": "WeChatWin_4.1.8.exe",
+      "name": "微信",
+      "required": false,
+      "order": 12,
+      "note": "如已安装可跳过"
+    }
+  ],
+  "optional": {
+    "wps": {
+      "prompt": "请选择WPS版本：",
+      "required": false,
+      "multi_select": false,
+      "order": 20,
+      "options": [
+        {
+          "name": "WPS Office（推荐）",
+          "category": "Apk",
+          "file": "WPS_Setup_25225.exe"
+        },
+        {
+          "name": "WPS Office 2019专业版",
+          "category": "Apk",
+          "file": "WPS_Office_2019_Pro.exe",
+          "requires_activation": true
+        },
+        {
+          "name": "跳过安装",
+          "category": "",
+          "file": ""
+        }
+      ]
+    },
+    "input_method": {
+      "prompt": "请选择输入法：",
+      "required": false,
+      "multi_select": false,
+      "order": 21,
+      "options": [
+        {
+          "name": "微信输入法",
+          "category": "Input method",
+          "file": "WeTypeSetup_1.4.3.8_3.exe"
+        },
+        {
+          "name": "搜狗输入法",
+          "category": "Input method",
+          "file": "搜狗输入法.exe"
+        },
+        {
+          "name": "跳过安装",
+          "category": "",
+          "file": ""
+        }
+      ]
+    }
+  },
+  "final_steps": {
+    "activation": {
+      "category": "Apk",
+      "file": "HEU_KMS_Activator_v63.3.3.exe",
+      "name": "HEU KMS激活工具",
+      "order": 30,
+      "note": "系统激活"
+    },
+    "context_menu_optimize": {
+      "enabled": true,
+      "category": "Scripts",
+      "file": "OptimizeContextMenu.bat",
+      "name": "右键菜单优化",
+      "order": 31,
+      "note": "右键菜单优化"
+    },
+    "time_sync": {
+      "enabled": true,
+      "category": "Scripts",
+      "file": "SyncTime.bat",
+      "name": "时间校准",
+      "order": 32,
+      "note": "时间校准 - NTP服务器: ntp.aliyun.com"
+    },
+    "security": {
+      "prompt": "请选择安全软件：",
+      "required": false,
+      "multi_select": false,
+      "order": 33,
+      "options": [
+        {
+          "name": "火绒安全",
+          "category": "Security software",
+          "file": "sysdiag-all-x64-6.0.9.3-2026.04.08.2.exe"
+        },
+        {
+          "name": "360极速安全卫士",
+          "category": "Security software",
+          "file": "setupbeta_jisu.exe"
+        },
+        {
+          "name": "跳过安装",
+          "category": "",
+          "file": ""
+        }
+      ],
+      "note": "安全软件"
+    }
+  }
+}

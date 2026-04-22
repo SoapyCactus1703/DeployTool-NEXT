@@ -1,0 +1,48 @@
+{
+  "version": "1.0",
+  "description": "安装状态返回接口配置 - 用于WPF程序跟踪安装进度",
+  "status_codes": {
+    "pending": 0,
+    "running": 1,
+    "success": 2,
+    "failed": 3,
+    "timeout": 4,
+    "cancelled": 5,
+    "skipped": 6
+  },
+  "status_descriptions": {
+    "0": "等待中",
+    "1": "安装中",
+    "2": "安装成功",
+    "3": "安装失败",
+    "4": "安装超时",
+    "5": "已取消",
+    "6": "已跳过"
+  },
+  "progress_report": {
+    "interval_ms": 500,
+    "include_details": true
+  },
+  "exit_code_mapping": {
+    "success_codes": [0, 3010],
+    "restart_required": 3010,
+    "failure_codes": [1603, 1602, 1601, 1618],
+    "common_codes": {
+      "0": "安装成功",
+      "3010": "安装成功，需要重启",
+      "1603": "安装过程中发生致命错误",
+      "1602": "用户取消了安装",
+      "1601": "Windows Installer服务无法访问",
+      "1618": "另一个安装正在进行中"
+    }
+  },
+  "log_config": {
+    "enabled": true,
+    "log_path": "Logs/",
+    "log_format": "log_{timestamp}.txt",
+    "include_timestamp": true,
+    "include_software_name": true,
+    "include_exit_code": true,
+    "include_duration": true
+  }
+}

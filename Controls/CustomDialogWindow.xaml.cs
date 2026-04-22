@@ -1,0 +1,171 @@
+using System.Windows;
+using System.Windows.Controls;
+
+namespace SmartDeployTool.Controls
+{
+    public enum CustomDialogResult
+    {
+        None,
+        OK,
+        Cancel,
+        Yes,
+        No
+    }
+
+    public enum CustomDialogIcon
+    {
+        Info,
+        Warning,
+        Error,
+        Question
+    }
+
+    public partial class CustomDialogWindow : Window
+    {
+        public new CustomDialogResult DialogResult { get; private set; } = CustomDialogResult.None;
+
+        private string? _detailContent;
+
+        public CustomDialogWindow(string message, string title, CustomDialogIcon icon, bool showCancel = false, bool showYesNo = false, string? detail = null)
+        {
+            InitializeComponent();
+            Title = title;
+            MessageText.Text = message;
+            IconText.Text = GetIconText(icon);
+            IconText.Foreground = GetIconColor(icon);
+            IconBorder.Background = GetIconBackground(icon);
+
+            if (!string.IsNullOrEmpty(detail))
+            {
+                _detailContent = detail;
+                DetailText.Text = detail;
+                DetailPanel.Visibility = Visibility.Visible;
+            }
+
+            if (showYesNo)
+            {
+                OkButton.Visibility = Visibility.Collapsed;
+                YesButton.Visibility = Visibility.Visible;
+                NoButton.Visibility = Visibility.Visible;
+            }
+            else if (showCancel)
+            {
+                OkButton.Content = "确定";
+                CancelButton.Visibility = Visibility.Visible;
+            }
+            else
+            {
+                OkButton.Content = "确定";
+            }
+        }
+
+        private string GetIconText(CustomDialogIcon icon)
+        {
+            return icon switch
+            {
+                CustomDialogIcon.Info => "i",
+                CustomDialogIcon.Warning => "!",
+                CustomDialogIcon.Error => "✕",
+                CustomDialogIcon.Question => "?",
+                _ => "i"
+            };
+        }
+
+        private System.Windows.Media.Brush GetIconColor(CustomDialogIcon icon)
+        {
+            return icon switch
+            {
+                CustomDialogIcon.Info => (System.Windows.Media.Brush)FindResource("AccentBrush"),
+                CustomDialogIcon.Warning => new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(234, 179, 8)),
+                CustomDialogIcon.Error => new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(239, 68, 68)),
+                CustomDialogIcon.Question => (System.Windows.Media.Brush)FindResource("AccentBrush"),
+                _ => (System.Windows.Media.Brush)FindResource("AccentBrush")
+            };
+        }
+
+        private System.Windows.Media.Brush GetIconBackground(CustomDialogIcon icon)
+        {
+            return icon switch
+            {
+                CustomDialogIcon.Info => (System.Windows.Media.Brush)FindResource("HoverBackgroundBrush"),
+                CustomDialogIcon.Warning => new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(254, 243, 199)),
+                CustomDialogIcon.Error => new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(254, 226, 226)),
+                CustomDialogIcon.Question => (System.Windows.Media.Brush)FindResource("HoverBackgroundBrush"),
+                _ => (System.Windows.Media.Brush)FindResource("HoverBackgroundBrush")
+            };
+        }
+
+        private void CopyButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (!string.IsNullOrEmpty(_detailContent))
+            {
+                Clipboard.SetText(_detailContent);
+                CopyButton.Content = "已复制";
+                CopyButton.IsEnabled = false;
+            }
+        }
+
+        private void OkButton_Click(object sender, RoutedEventArgs e)
+        {
+            DialogResult = CustomDialogResult.OK;
+            Close();
+        }
+
+        private void CancelButton_Click(object sender, RoutedEventArgs e)
+        {
+            DialogResult = CustomDialogResult.Cancel;
+            Close();
+        }
+
+        private void YesButton_Click(object sender, RoutedEventArgs e)
+        {
+            DialogResult = CustomDialogResult.Yes;
+            Close();
+        }
+
+        private void NoButton_Click(object sender, RoutedEventArgs e)
+        {
+            DialogResult = CustomDialogResult.No;
+            Close();
+        }
+
+        private void CloseButton_Click(object sender, RoutedEventArgs e)
+        {
+            DialogResult = CustomDialogResult.Cancel;
+            Close();
+        }
+
+        public static CustomDialogResult Show(string message, string title = "提示", CustomDialogIcon icon = CustomDialogIcon.Info, bool showCancel = false, bool showYesNo = false, string? detail = null)
+        {
+            var dialog = new CustomDialogWindow(message, title, icon, showCancel, showYesNo, detail);
+            var mainWindow = Application.Current?.MainWindow;
+            if (mainWindow != null && mainWindow.IsLoaded && mainWindow != dialog)
+            {
+                dialog.Owner = mainWindow;
+            }
+            dialog.ShowDialog();
+            return dialog.DialogResult;
+        }
+
+        public static bool ShowConfirm(string message, string title = "确认")
+        {
+            var result = Show(message, title, CustomDialogIcon.Question, showYesNo: true);
+            return result == CustomDialogResult.Yes;
+        }
+
+        public static void ShowInfo(string message, string title = "提示")
+        {
+            Show(message, title, CustomDialogIcon.Info);
+        }
+
+        public static void ShowWarning(string message, string title = "警告")
+        {
+            Show(message, title, CustomDialogIcon.Warning);
+        }
+
+        public static void ShowError(string message, string title = "错误", string? detail = null)
+        {
+            Show(message, title, CustomDialogIcon.Error, detail: detail);
+        }
+    }
+}

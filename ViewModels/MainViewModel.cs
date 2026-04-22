@@ -1,0 +1,420 @@
+using System;
+using System.Threading.Tasks;
+using System.Windows.Input;
+using SmartDeployTool.Models;
+using SmartDeployTool.Services;
+
+namespace SmartDeployTool.ViewModels
+{
+    public class MainViewModel : ViewModelBase
+    {
+        private readonly IHardwareMonitorService _hardwareMonitor;
+        private readonly ISettingsService _settingsService;
+        private readonly IPawnIOService _pawnIOService;
+        private readonly ILogService _logService;
+        private readonly IUpdateService _updateService;
+        private readonly IDeploymentConfigService _configService;
+        private readonly IDialogService _dialogService;
+        private readonly ISdioService _sdioService;
+        private System.Timers.Timer? _updateTimer;
+        private System.Windows.Threading.DispatcherTimer? _progressAnimationTimer;
+        private double _targetProgress;
+
+        private ViewModelBase _currentViewModel;
+        private int _selectedNavIndex;
+        private bool _isHamburgerMenuOpen;
+
+        private bool _isInitializing = true;
+        private string _initializationStatus = "正在初始化...";
+        private double _initializationProgress;
+        private bool _showInitializationProgress = true;
+        private PawnIOInstallResult? _driverInstallResult = null;
+
+        public ViewModelBase CurrentViewModel
+        {
+            get => _currentViewModel;
+            set => SetProperty(ref _currentViewModel, value);
+        }
+
+        public int SelectedNavIndex
+        {
+            get => _selectedNavIndex;
+            set
+            {
+                if (SetProperty(ref _selectedNavIndex, value))
+                {
+                    NavigateToPage(value);
+                }
+            }
+        }
+
+        public bool IsHamburgerMenuOpen
+        {
+            get => _isHamburgerMenuOpen;
+            set => SetProperty(ref _isHamburgerMenuOpen, value);
+        }
+
+        public bool IsInitializing
+        {
+            get => _isInitializing;
+            set => SetProperty(ref _isInitializing, value);
+        }
+
+        public string InitializationStatus
+        {
+            get => _initializationStatus;
+            set => SetProperty(ref _initializationStatus, value);
+        }
+
+        public double InitializationProgress
+        {
+            get => _initializationProgress;
+            set => SetProperty(ref _initializationProgress, value);
+        }
+
+        public bool ShowInitializationProgress
+        {
+            get => _showInitializationProgress;
+            set => SetProperty(ref _showInitializationProgress, value);
+        }
+
+        public SystemOverviewViewModel SystemOverviewViewModel { get; }
+        public DeploymentViewModel DeploymentViewModel { get; }
+        public OptimizationViewModel OptimizationViewModel { get; }
+        public DriverInstallViewModel DriverInstallViewModel { get; }
+
+        public ICommand ToggleHamburgerMenuCommand { get; }
+        public ICommand OpenSettingsCommand { get; }
+        public ICommand OpenUpdateCommand { get; }
+        public ICommand SelectNavCommand { get; }
+
+        public MainViewModel(
+            IHardwareMonitorService hardwareMonitor,
+            ISettingsService settingsService,
+            IPawnIOService pawnIOService,
+            ILogService logService,
+            IUpdateService updateService,
+            IDeploymentConfigService configService,
+            IDialogService dialogService,
+            ISdioService sdioService,
+            SystemOverviewViewModel systemOverviewViewModel,
+            DeploymentViewModel deploymentViewModel,
+            OptimizationViewModel optimizationViewModel,
+            DriverInstallViewModel driverInstallViewModel)
+        {
+            _hardwareMonitor = hardwareMonitor;
+            _settingsService = settingsService;
+            _pawnIOService = pawnIOService;
+            _logService = logService;
+            _updateService = updateService;
+            _configService = configService;
+            _dialogService = dialogService;
+            _sdioService = sdioService;
+
+            SystemOverviewViewModel = systemOverviewViewModel;
+            DeploymentViewModel = deploymentViewModel;
+            OptimizationViewModel = optimizationViewModel;
+            DriverInstallViewModel = driverInstallViewModel;
+
+            _currentViewModel = SystemOverviewViewModel;
+            _selectedNavIndex = 1;
+
+            ToggleHamburgerMenuCommand = new RelayCommand(_ => IsHamburgerMenuOpen = !IsHamburgerMenuOpen);
+            OpenSettingsCommand = new RelayCommand(_ => OpenSettingsWindow());
+            OpenUpdateCommand = new RelayCommand(_ => OpenUpdateWindow());
+            SelectNavCommand = new RelayCommand(param =>
+            {
+                if (param is string indexStr && int.TryParse(indexStr, out int index))
+                {
+                    SelectedNavIndex = index;
+                }
+            });
+
+            _logService.LogInfo("应用程序启动");
+            StartProgressAnimation();
+            _ = InitializeAsyncSafe();
+        }
+
+        public override void Dispose()
+        {
+            StopProgressAnimation();
+            _updateTimer?.Stop();
+            _updateTimer?.Dispose();
+            _updateTimer = null;
+
+            SystemOverviewViewModel.Dispose();
+            DeploymentViewModel.Dispose();
+            OptimizationViewModel.Dispose();
+            DriverInstallViewModel.Dispose();
+
+            base.Dispose();
+        }
+
+        private async Task InitializeAsyncSafe()
+        {
+            try
+            {
+                await InitializeAsync();
+            }
+            catch (Exception ex)
+            {
+                _logService.LogError($"初始化异常: {ex.Message}");
+            }
+        }
+
+        private async Task InitializeAsync()
+        {
+            try
+            {
+                await UpdateProgressAsync("正在初始化...", 0);
+
+                await UpdateProgressAsync("正在连接服务器...", 5);
+                _logService.LogInfo("正在连接服务器...");
+                await _configService.InitializeAsync();
+
+                if (_configService.IsServerConnected)
+                {
+                    _logService.LogInfo("服务器连接成功，使用网络模式");
+                    _sdioService.RefreshPath();
+                    await UpdateProgressAsync("服务器连接成功", 15);
+                }
+                else
+                {
+                    _logService.LogInfo("服务器不可用，使用本地模式");
+                    await UpdateProgressAsync("使用本地模式", 15);
+                }
+
+                await UpdateProgressAsync("正在检测系统环境...", 22);
+                _logService.LogInfo("正在检测系统环境...");
+
+                var pawnIOInstalled = _pawnIOService.IsPawnIOInstalled();
+                _logService.LogInfo($"PawnIO驱动状态: {(pawnIOInstalled ? "已安装" : "未安装")}");
+
+                if (!pawnIOInstalled)
+                {
+                    await UpdateProgressAsync("正在安装 PawnIO 驱动...", 30);
+                    _logService.LogInfo("开始安装 PawnIO 驱动...");
+                    var installResult = await _pawnIOService.InstallPawnIOAsync();
+
+                    if (installResult == PawnIOInstallResult.Success)
+                    {
+                        await UpdateProgressAsync("驱动安装成功，正在等待系统响应...", 48);
+                        _logService.LogInfo("PawnIO 驱动安装成功");
+                        await Task.Delay(3000);
+                    }
+                    else if (installResult == PawnIOInstallResult.AlreadyInstalled)
+                    {
+                        await UpdateProgressAsync("PawnIO 驱动已安装", 48);
+                    }
+                    else
+                    {
+                        _driverInstallResult = installResult;
+                        await UpdateProgressAsync("驱动安装失败，继续加载...", 48);
+                        _logService.LogWarning($"PawnIO 驱动安装失败: {installResult}");
+                    }
+                }
+                else
+                {
+                    await UpdateProgressAsync("PawnIO 驱动已安装", 38);
+                }
+
+                await UpdateProgressAsync("正在初始化硬件监控...", 55);
+                _logService.LogInfo("正在初始化硬件监控...");
+                await _hardwareMonitor.InitializeAsync();
+                _logService.LogInfo("硬件监控初始化完成");
+
+                await UpdateProgressAsync("正在采集硬件数据...", 68);
+                _logService.LogInfo("正在采集硬件数据...");
+                _hardwareMonitor.Update();
+
+                await UpdateProgressAsync("正在加载系统概况...", 82);
+                _logService.LogInfo("正在加载系统概况...");
+
+                await System.Windows.Application.Current.Dispatcher.InvokeAsync(() =>
+                {
+                    SystemOverviewViewModel.InitializeData();
+                    SystemOverviewViewModel.UpdateData();
+                });
+
+                await UpdateProgressAsync("正在完成初始化...", 93);
+
+                if (_updateService.HasOldBackup())
+                {
+                    _updateService.DeleteOldBackup();
+                }
+
+                StartUpdateTimer();
+                _logService.LogInfo("数据更新定时器已启动");
+
+                await UpdateProgressAsync("初始化完成", 100);
+                _logService.LogInfo("应用程序初始化完成");
+
+                await Task.Delay(400);
+            }
+            catch (Exception ex)
+            {
+                _logService.LogError($"初始化失败: {ex.Message}");
+                await UpdateProgressAsync($"初始化失败: {ex.Message}", 100);
+                await Task.Delay(1000);
+            }
+            finally
+            {
+                StopProgressAnimation();
+
+                await System.Windows.Application.Current.Dispatcher.InvokeAsync(() =>
+                {
+                    IsInitializing = false;
+
+                    if (_driverInstallResult != null)
+                    {
+                        var message = _driverInstallResult switch
+                        {
+                            PawnIOInstallResult.SetupNotFound => "未找到驱动安装程序，部分硬件控制功能无法使用",
+                            PawnIOInstallResult.InstallFailed => "驱动安装失败，部分硬件控制功能无法使用",
+                            _ => "驱动安装异常，部分硬件控制功能无法使用"
+                        };
+                        _dialogService.ShowWarning(message, "驱动安装提示");
+                    }
+                });
+
+                _ = SafeInitAsync(DeploymentViewModel.InitializeAsync);
+            }
+        }
+
+        private async Task SafeInitAsync(Func<Task> action)
+        {
+            try
+            {
+                await action();
+            }
+            catch (Exception ex)
+            {
+                _logService.LogError($"异步初始化异常: {ex.Message}");
+            }
+        }
+
+        private async Task UpdateProgressAsync(string status, double targetProgress)
+        {
+            await System.Windows.Application.Current.Dispatcher.InvokeAsync(() =>
+            {
+                InitializationStatus = status;
+                _targetProgress = targetProgress;
+            });
+        }
+
+        private void StartProgressAnimation()
+        {
+            _progressAnimationTimer = new System.Windows.Threading.DispatcherTimer
+            {
+                Interval = TimeSpan.FromMilliseconds(30)
+            };
+            _progressAnimationTimer.Tick += OnProgressAnimationTick;
+            _progressAnimationTimer.Start();
+        }
+
+        private void StopProgressAnimation()
+        {
+            if (_progressAnimationTimer != null)
+            {
+                _progressAnimationTimer.Stop();
+                _progressAnimationTimer.Tick -= OnProgressAnimationTick;
+                _progressAnimationTimer = null;
+            }
+        }
+
+        private void OnProgressAnimationTick(object? sender, EventArgs e)
+        {
+            var diff = _targetProgress - _initializationProgress;
+            if (Math.Abs(diff) < 0.5)
+            {
+                if (Math.Abs(InitializationProgress - _targetProgress) > 0.01)
+                    InitializationProgress = _targetProgress;
+                return;
+            }
+
+            var step = Math.Abs(diff) > 5
+                ? diff * 0.15 + Math.Sign(diff) * 1.0
+                : diff * 0.25;
+
+            var newValue = _initializationProgress + step;
+
+            if (diff > 0 && newValue > _targetProgress)
+                newValue = _targetProgress;
+            else if (diff < 0 && newValue < _targetProgress)
+                newValue = _targetProgress;
+
+            InitializationProgress = newValue;
+        }
+
+        private void OpenSettingsWindow()
+        {
+            IsHamburgerMenuOpen = false;
+            _logService.LogInfo("打开设置窗口");
+            _dialogService.ShowSettingsWindow();
+        }
+
+        private void OpenUpdateWindow()
+        {
+            IsHamburgerMenuOpen = false;
+            _logService.LogInfo("打开更新窗口");
+            _dialogService.ShowUpdateWindow();
+        }
+
+        private void StartUpdateTimer()
+        {
+            _updateTimer?.Stop();
+            _updateTimer?.Dispose();
+
+            _updateTimer = new System.Timers.Timer(2000);
+            _updateTimer.Elapsed += UpdateTimer_Elapsed;
+            _updateTimer.AutoReset = true;
+            _updateTimer.Start();
+        }
+
+        private async void UpdateTimer_Elapsed(object? sender, System.Timers.ElapsedEventArgs e)
+        {
+            try
+            {
+                await UpdateHardwareDataAsync();
+            }
+            catch (Exception ex)
+            {
+                _logService.LogError($"数据更新错误: {ex.Message}");
+            }
+        }
+
+        private async Task UpdateHardwareDataAsync()
+        {
+            _hardwareMonitor.Update();
+
+            if (_selectedNavIndex != 1) return;
+
+            await System.Windows.Application.Current.Dispatcher.InvokeAsync(() =>
+            {
+                SystemOverviewViewModel.UpdateData();
+            }, System.Windows.Threading.DispatcherPriority.Background);
+        }
+
+        private void NavigateToPage(int index)
+        {
+            var pageName = index switch
+            {
+                1 => "系统概况",
+                2 => "部署工具",
+                3 => "优化工具",
+                4 => "驱动安装",
+                _ => "未知页面"
+            };
+            _logService.LogInfo($"导航到: {pageName}");
+
+            CurrentViewModel = index switch
+            {
+                1 => SystemOverviewViewModel,
+                2 => DeploymentViewModel,
+                3 => OptimizationViewModel,
+                4 => DriverInstallViewModel,
+                _ => SystemOverviewViewModel
+            };
+        }
+    }
+}
