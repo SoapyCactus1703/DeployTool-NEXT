@@ -29,6 +29,11 @@ namespace SmartDeployTool
                 _serviceProvider = services.BuildServiceProvider();
                 _logService = _serviceProvider.GetRequiredService<ILogService>();
 
+                ViewModelBase.SetGlobalExceptionHandler(ex =>
+                {
+                    _logService?.LogError($"ViewModel未处理异常: {ex.Message}\n{ex.StackTrace}");
+                });
+
                 var mainWindow = _serviceProvider.GetRequiredService<MainWindow>();
                 mainWindow.Show();
 

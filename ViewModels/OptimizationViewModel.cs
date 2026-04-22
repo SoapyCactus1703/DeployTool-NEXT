@@ -119,7 +119,14 @@ namespace SmartDeployTool.ViewModels
 
         private async void RefreshTimer_Tick(object? sender, EventArgs e)
         {
-            await RefreshSystemStatusAsync();
+            try
+            {
+                await RefreshSystemStatusAsync();
+            }
+            catch (Exception ex)
+            {
+                HandleException(ex);
+            }
         }
 
         private async Task InitializeCurrentSettingsAsync()

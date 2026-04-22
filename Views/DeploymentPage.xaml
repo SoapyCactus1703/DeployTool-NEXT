@@ -144,16 +144,6 @@
                                                             Padding="14" Margin="0,0,0,6"
                                                             Cursor="Hand"
                                                             MouseLeftButtonDown="FlowItem_MouseLeftButtonDown">
-                                                        <Border.Style>
-                                                            <Style TargetType="Border">
-                                                                <Setter Property="Effect" Value="{StaticResource CardShadowEffect}"/>
-                                                                <Style.Triggers>
-                                                                    <Trigger Property="IsMouseOver" Value="True">
-                                                                        <Setter Property="Effect" Value="{StaticResource CardHoverShadowEffect}"/>
-                                                                    </Trigger>
-                                                                </Style.Triggers>
-                                                            </Style>
-                                                        </Border.Style>
                                                         <Grid>
                                                             <Grid.ColumnDefinitions>
                                                                 <ColumnDefinition Width="Auto"/>
@@ -220,16 +210,6 @@
                                             Padding="14" Margin="0,0,0,6"
                                             Cursor="Hand"
                                             MouseLeftButtonDown="SingleItem_MouseLeftButtonDown">
-                                        <Border.Style>
-                                            <Style TargetType="Border">
-                                                <Setter Property="Effect" Value="{StaticResource CardShadowEffect}"/>
-                                                <Style.Triggers>
-                                                    <Trigger Property="IsMouseOver" Value="True">
-                                                        <Setter Property="Effect" Value="{StaticResource CardHoverShadowEffect}"/>
-                                                    </Trigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </Border.Style>
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="Auto"/>

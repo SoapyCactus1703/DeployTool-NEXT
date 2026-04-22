@@ -462,6 +462,10 @@
         </Setter>
     </Style>
 
-    <Style TargetType="ScrollViewer" BasedOn="{StaticResource ThinScrollBarStyle}"/>
+    <Style TargetType="ScrollViewer" BasedOn="{StaticResource ThinScrollBarStyle}">
+        <Setter Property="PanningMode" Value="VerticalOnly"/>
+        <Setter Property="PanningDeceleration" Value="0.1"/>
+        <Setter Property="PanningRatio" Value="1"/>
+    </Style>
 
 </ResourceDictionary>

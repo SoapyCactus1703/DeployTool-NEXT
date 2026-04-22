@@ -121,6 +121,7 @@ namespace SmartDeployTool.Services
             try
             {
                 _computer?.Close();
+                (_computer as IDisposable)?.Dispose();
             }
             catch (Exception ex)
             {

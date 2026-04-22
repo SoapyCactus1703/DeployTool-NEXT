@@ -154,6 +154,8 @@ namespace SmartDeployTool.ViewModels
             _connectionService.ConnectionStateChanged -= OnConnectionStateChanged;
             _sdioService.PathRefreshed -= OnSdioPathRefreshed;
             _cts?.Cancel();
+            _cts?.Dispose();
+            _cts = null;
             base.Dispose();
         }
 
@@ -205,6 +207,7 @@ namespace SmartDeployTool.ViewModels
             StatusText = "正在扫描设备...";
             ScanProgress = 0;
             ScanProgressText = "0%";
+            _cts?.Dispose();
             _cts = new CancellationTokenSource();
 
             _sdioService.OutputReceived += OnSdioOutput;
@@ -293,6 +296,7 @@ namespace SmartDeployTool.ViewModels
             ShowProgress = true;
             StatusText = "正在安装驱动...";
             ScanProgress = 0;
+            _cts?.Dispose();
             _cts = new CancellationTokenSource();
 
             _sdioService.OutputReceived += OnSdioOutput;
@@ -311,7 +315,7 @@ namespace SmartDeployTool.ViewModels
 
                     await ScanAsync();
 
-                    Controls.CustomDialogWindow.ShowInfo("驱动安装完成，设备列表已刷新。", "安装完成");
+                    _dialogService.ShowInfo("驱动安装完成，设备列表已刷新。", "安装完成");
                 }
                 else
                 {
@@ -319,7 +323,7 @@ namespace SmartDeployTool.ViewModels
                     ScanProgress = 100;
                     ScanProgressText = "100%";
 
-                    Controls.CustomDialogWindow.ShowWarning("驱动安装过程中出现错误，部分驱动可能未成功安装。", "安装结果");
+                    _dialogService.ShowWarning("驱动安装过程中出现错误，部分驱动可能未成功安装。", "安装结果");
                 }
             }
             catch (OperationCanceledException)

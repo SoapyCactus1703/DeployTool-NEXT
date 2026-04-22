@@ -27,5 +27,20 @@ namespace SmartDeployTool.Services
             }
             return content;
         }
+
+        public static T? LoadJsonFile<T>(string path, JsonSerializerOptions? options = null)
+        {
+            if (!File.Exists(path)) return default;
+
+            try
+            {
+                var json = ReadJsonFile(path);
+                return JsonSerializer.Deserialize<T>(json, options ?? Relaxed);
+            }
+            catch
+            {
+                return default;
+            }
+        }
     }
 }

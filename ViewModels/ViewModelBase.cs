@@ -10,6 +10,13 @@ namespace SmartDeployTool.ViewModels
     {
         public event PropertyChangedEventHandler? PropertyChanged;
 
+        private static Action<Exception>? _globalExceptionHandler;
+
+        public static void SetGlobalExceptionHandler(Action<Exception> handler)
+        {
+            _globalExceptionHandler = handler;
+        }
+
         protected virtual void OnPropertyChanged([CallerMemberName] string? propertyName = null)
         {
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
@@ -21,6 +28,12 @@ namespace SmartDeployTool.ViewModels
             field = value;
             OnPropertyChanged(propertyName);
             return true;
+        }
+
+        internal static void HandleException(Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[ViewModel] 未处理异常: {ex}");
+            _globalExceptionHandler?.Invoke(ex);
         }
 
         public virtual void Dispose() { }
@@ -108,7 +121,7 @@ namespace SmartDeployTool.ViewModels
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"[AsyncRelayCommand] 未处理异常: {ex}");
+                ViewModelBase.HandleException(ex);
             }
             finally
             {
@@ -172,7 +185,7 @@ namespace SmartDeployTool.ViewModels
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"[AsyncRelayCommand] 未处理异常: {ex}");
+                ViewModelBase.HandleException(ex);
             }
             finally
             {

@@ -31,6 +31,7 @@ namespace SmartDeployTool.Services
         private readonly string _localDataPath;
         private readonly ILogService _logService;
         private readonly INetworkConfigService? _networkService;
+        private readonly object _lock = new();
         private Dictionary<string, SoftwareConfig> _softwareLib = new();
         private List<DeploymentCategory>? _cachedCategories;
         private List<SingleItemConfig>? _cachedSingleItems;
@@ -123,50 +124,55 @@ namespace SmartDeployTool.Services
 
         private void LoadConfigs()
         {
-            _cachedCategories = null;
-            _cachedSingleItems = null;
-
-            try
+            lock (_lock)
             {
-                var configPath = GetConfigPath();
-                var softwareLibPath = Path.Combine(configPath, "软件库.json");
-                if (File.Exists(softwareLibPath))
-                {
-                    var json = JsonOptionsProvider.ReadJsonFile(softwareLibPath);
-                    var doc = JsonDocument.Parse(json);
-                    _softwareLib.Clear();
+                _cachedCategories = null;
+                _cachedSingleItems = null;
 
-                    if (doc.RootElement.TryGetProperty("software", out var software))
+                try
+                {
+                    var configPath = GetConfigPath();
+                    var softwareLibPath = Path.Combine(configPath, "软件库.json");
+                    if (File.Exists(softwareLibPath))
                     {
-                        foreach (var category in software.EnumerateObject())
+                        var json = JsonOptionsProvider.ReadJsonFile(softwareLibPath);
+                        var doc = JsonDocument.Parse(json);
+                        _softwareLib.Clear();
+
+                        if (doc.RootElement.TryGetProperty("software", out var software))
                         {
-                            foreach (var sw in category.Value.EnumerateObject())
+                            foreach (var category in software.EnumerateObject())
                             {
-                                var key = $"{category.Name}/{sw.Name}";
-                                var config = JsonSerializer.Deserialize<SoftwareConfig>(sw.Value.GetRawText());
-                                if (config != null)
+                                foreach (var sw in category.Value.EnumerateObject())
                                 {
-                                    _softwareLib[key] = config;
+                                    var key = $"{category.Name}/{sw.Name}";
+                                    var config = JsonSerializer.Deserialize<SoftwareConfig>(sw.Value.GetRawText());
+                                    if (config != null)
+                                    {
+                                        _softwareLib[key] = config;
+                                    }
                                 }
                             }
                         }
+                        _logService.LogInfo($"已加载软件库配置，共 {_softwareLib.Count} 项");
                     }
-                    _logService.LogInfo($"已加载软件库配置，共 {_softwareLib.Count} 项");
+                    else
+                    {
+                        _logService.LogWarning($"软件库配置文件不存在: {softwareLibPath}");
+                    }
                 }
-                else
+                catch (Exception ex)
                 {
-                    _logService.LogWarning($"软件库配置文件不存在: {softwareLibPath}");
+                    _logService.LogError($"加载配置失败: {ex.Message}");
                 }
-            }
-            catch (Exception ex)
-            {
-                _logService.LogError($"加载配置失败: {ex.Message}");
             }
         }
 
         public List<DeploymentCategory> GetDeploymentCategories()
         {
-            if (_cachedCategories != null) return _cachedCategories;
+            lock (_lock)
+            {
+                if (_cachedCategories != null) return _cachedCategories;
 
             var categories = new List<DeploymentCategory>();
             var plansPath = GetPlansPath();
@@ -213,6 +219,7 @@ namespace SmartDeployTool.Services
             }
 
             return _cachedCategories = categories;
+            }
         }
 
         public DeploymentPlan? LoadPlan(string category, string name)
@@ -239,7 +246,9 @@ namespace SmartDeployTool.Services
 
         public List<SingleItemConfig> GetSingleItems()
         {
-            if (_cachedSingleItems != null) return _cachedSingleItems;
+            lock (_lock)
+            {
+                if (_cachedSingleItems != null) return _cachedSingleItems;
 
             var items = new List<SingleItemConfig>();
             var singleItemsPath = Path.Combine(GetConfigPath(), "单项功能.json");
@@ -265,6 +274,7 @@ namespace SmartDeployTool.Services
             }
 
             return _cachedSingleItems = items;
+            }
         }
 
         public SingleItemConfig? LoadSingleItem(string id)

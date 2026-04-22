@@ -181,10 +181,17 @@
                 </StackPanel>
             </Border>
 
-            <ItemsControl Grid.Row="3" ItemsSource="{Binding Devices}">
+            <ItemsControl Grid.Row="3" ItemsSource="{Binding Devices}"
+                          VirtualizingStackPanel.IsVirtualizing="True"
+                          VirtualizingStackPanel.VirtualizationMode="Recycling">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <VirtualizingStackPanel/>
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate DataType="{x:Type models:SdioDeviceInfo}">
-                        <Border Style="{StaticResource CardStyle}" Margin="0,0,0,8" Padding="16">
+                        <Border Style="{StaticResource CardStyleNoShadow}" Margin="0,0,0,8" Padding="16">
                             <Grid>
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto"/>

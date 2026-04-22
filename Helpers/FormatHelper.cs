@@ -78,11 +78,11 @@ namespace SmartDeployTool.Helpers
 
         public static string EscapeBatchArg(string arg)
         {
-            return arg.Replace("&", "^&")
+            return arg.Replace("^", "^^")
+                      .Replace("&", "^&")
                       .Replace("|", "^|")
                       .Replace("<", "^<")
                       .Replace(">", "^>")
-                      .Replace("^", "^^")
                       .Replace("%", "%%");
         }
     }

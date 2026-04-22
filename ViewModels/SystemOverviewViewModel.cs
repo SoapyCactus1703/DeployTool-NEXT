@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Linq.Expressions;
+using System.Reflection;
 using System.Windows.Input;
 using SmartDeployTool.Helpers;
 using SmartDeployTool.Services;
@@ -11,6 +13,7 @@ namespace SmartDeployTool.ViewModels
         private readonly IHardwareMonitorService _hardwareMonitor;
         private readonly IDialogService _dialogService;
         private readonly Dictionary<string, object?> _cachedValues = new();
+        private readonly Dictionary<string, Func<object?>> _propertyGetters = new();
 
         public event Action<float, float>? DataUpdated;
 
@@ -141,6 +144,27 @@ namespace SmartDeployTool.ViewModels
             PrevGpuCommand = new RelayCommand(_ => SwitchToPrevGpu(), _ => CanSwitchToPrevGpu);
             NextGpuCommand = new RelayCommand(_ => SwitchToNextGpu(), _ => CanSwitchToNextGpu);
             ShowDetailCommand = new RelayCommand(_ => ShowDetail());
+
+            CompilePropertyGetters();
+        }
+
+        private void CompilePropertyGetters()
+        {
+            var allProperties = _dynamicProperties.Concat(_staticProperties);
+            var param = Expression.Parameter(typeof(object), "obj");
+
+            foreach (var name in allProperties)
+            {
+                var prop = GetType().GetProperty(name, BindingFlags.Public | BindingFlags.Instance);
+                if (prop == null) continue;
+
+                var castThis = Expression.Convert(param, GetType());
+                var propAccess = Expression.Property(castThis, prop);
+                var castResult = Expression.Convert(propAccess, typeof(object));
+                var lambda = Expression.Lambda<Func<object?, object>>(castResult, param);
+                var compiled = lambda.Compile();
+                _propertyGetters[name] = () => compiled(this);
+            }
         }
 
         private void SwitchToPrevGpu()
@@ -211,7 +235,15 @@ namespace SmartDeployTool.ViewModels
 
         private void NotifyIfChanged(string propertyName)
         {
-            var value = GetType().GetProperty(propertyName)?.GetValue(this);
+            object? value;
+            if (_propertyGetters.TryGetValue(propertyName, out var getter))
+            {
+                value = getter();
+            }
+            else
+            {
+                value = GetType().GetProperty(propertyName)?.GetValue(this);
+            }
 
             if (_cachedValues.TryGetValue(propertyName, out var cached))
             {

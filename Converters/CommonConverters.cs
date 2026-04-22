@@ -7,6 +7,22 @@ using SmartDeployTool.Helpers;
 
 namespace SmartDeployTool.Converters
 {
+    internal static class FrozenBrushes
+    {
+        private static SolidColorBrush Freeze(byte r, byte g, byte b)
+        {
+            var brush = new SolidColorBrush(Color.FromRgb(r, g, b));
+            brush.Freeze();
+            return brush;
+        }
+
+        public static readonly SolidColorBrush Green = Freeze(0x22, 0xC5, 0x5E);
+        public static readonly SolidColorBrush Red = Freeze(0xEF, 0x44, 0x44);
+        public static readonly SolidColorBrush Blue = Freeze(0x00, 0x7A, 0xFF);
+        public static readonly SolidColorBrush Orange = Freeze(0xF5, 0x9E, 0x0B);
+        public static readonly SolidColorBrush Gray = Freeze(0x80, 0x80, 0x80);
+    }
+
     public class InverseBooleanToVisibilityConverter : IValueConverter
     {
         public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
@@ -68,9 +84,9 @@ namespace SmartDeployTool.Converters
         {
             if (value is bool boolValue && boolValue)
             {
-                return new SolidColorBrush(Color.FromRgb(0x22, 0xC5, 0x5E));
+                return FrozenBrushes.Green;
             }
-            return new SolidColorBrush(Color.FromRgb(0xEF, 0x44, 0x44));
+            return FrozenBrushes.Red;
         }
 
         public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
@@ -104,13 +120,13 @@ namespace SmartDeployTool.Converters
             {
                 return level switch
                 {
-                    "INFO" => new SolidColorBrush(Color.FromRgb(0x00, 0x7A, 0xFF)),
-                    "WARN" => new SolidColorBrush(Color.FromRgb(0xF5, 0x9E, 0x0B)),
-                    "ERROR" => new SolidColorBrush(Color.FromRgb(0xEF, 0x44, 0x44)),
-                    _ => new SolidColorBrush(Colors.Gray)
+                    "INFO" => FrozenBrushes.Blue,
+                    "WARN" => FrozenBrushes.Orange,
+                    "ERROR" => FrozenBrushes.Red,
+                    _ => FrozenBrushes.Gray
                 };
             }
-            return new SolidColorBrush(Colors.Gray);
+            return FrozenBrushes.Gray;
         }
 
         public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)

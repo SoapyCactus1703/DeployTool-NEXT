@@ -14,7 +14,19 @@ namespace SmartDeployTool.ViewModels
     {
         private readonly IUpdateService _updateService;
         private readonly ILogService _logService;
+        private readonly IDialogService _dialogService;
         private CancellationTokenSource? _cts;
+
+        private static SolidColorBrush CreateFrozenBrush(byte r, byte g, byte b)
+        {
+            var brush = new SolidColorBrush(Color.FromRgb(r, g, b));
+            brush.Freeze();
+            return brush;
+        }
+
+        private static readonly SolidColorBrush BlueBrush = CreateFrozenBrush(59, 130, 246);
+        private static readonly SolidColorBrush RedBrush = CreateFrozenBrush(239, 68, 68);
+        private static readonly SolidColorBrush GreenBrush = CreateFrozenBrush(16, 185, 129);
 
         public string CurrentVersionText => AppVersion.FullVersion;
         public string AuthorText => AppVersion.Author;
@@ -26,7 +38,7 @@ namespace SmartDeployTool.ViewModels
             set => SetProperty(ref _statusText, value);
         }
 
-        private Brush _statusDotFill = new SolidColorBrush(Color.FromRgb(59, 130, 246));
+        private Brush _statusDotFill = BlueBrush;
         public Brush StatusDotFill
         {
             get => _statusDotFill;
@@ -89,10 +101,11 @@ namespace SmartDeployTool.ViewModels
         public ICommand UpdateCommand { get; }
         public ICommand OpenReleasePageCommand { get; }
 
-        public UpdateViewModel(IUpdateService updateService, ILogService logService)
+        public UpdateViewModel(IUpdateService updateService, ILogService logService, IDialogService dialogService)
         {
             _updateService = updateService;
             _logService = logService;
+            _dialogService = dialogService;
 
             _updateService.DownloadProgressChanged += OnDownloadProgress;
             _updateService.UpdateError += OnUpdateError;
@@ -108,7 +121,7 @@ namespace SmartDeployTool.ViewModels
             {
                 IsCheckButtonEnabled = false;
                 StatusText = "正在检查...";
-                StatusDotFill = new SolidColorBrush(Color.FromRgb(59, 130, 246));
+                StatusDotFill = BlueBrush;
                 ReleaseNotes = "正在获取更新信息...";
 
                 var updateInfo = await _updateService.CheckForUpdateAsync();
@@ -129,13 +142,13 @@ namespace SmartDeployTool.ViewModels
 
                 if (!string.IsNullOrEmpty(updateInfo.DownloadUrl))
                 {
-                    StatusDotFill = new SolidColorBrush(Color.FromRgb(239, 68, 68));
+                    StatusDotFill = RedBrush;
                     StatusText = $"发现新版本 v{updateInfo.Version}";
                     IsUpdateButtonVisible = true;
                 }
                 else
                 {
-                    StatusDotFill = new SolidColorBrush(Color.FromRgb(16, 185, 129));
+                    StatusDotFill = GreenBrush;
                     StatusText = "当前已是最新版本";
                     IsUpdateButtonVisible = false;
                 }
@@ -153,7 +166,7 @@ namespace SmartDeployTool.ViewModels
         {
             if (_updateInfo == null || string.IsNullOrEmpty(_updateInfo.DownloadUrl))
             {
-                MessageBox.Show("下载地址无效", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+                _dialogService.ShowError("下载地址无效", "错误");
                 return;
             }
 
@@ -172,13 +185,11 @@ namespace SmartDeployTool.ViewModels
 
                 if (success)
                 {
-                    var result = MessageBox.Show(
+                    var result = _dialogService.ShowConfirm(
                         "下载完成，是否立即安装？\n程序将关闭并自动重启。",
-                        "安装更新",
-                        MessageBoxButton.YesNo,
-                        MessageBoxImage.Question);
+                        "安装更新");
 
-                    if (result == MessageBoxResult.Yes)
+                    if (result)
                     {
                         _updateService.InstallUpdate(temp);
                     }
@@ -196,7 +207,7 @@ namespace SmartDeployTool.ViewModels
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"下载失败: {ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+                _dialogService.ShowError($"下载失败: {ex.Message}", "错误");
                 IsUpdateButtonEnabled = true;
                 UpdateButtonText = "立即更新";
             }
@@ -220,7 +231,7 @@ namespace SmartDeployTool.ViewModels
 
         private void ShowError(string msg)
         {
-            StatusDotFill = new SolidColorBrush(Color.FromRgb(239, 68, 68));
+            StatusDotFill = RedBrush;
             StatusText = msg;
             ReleaseNotes = msg;
             IsCheckButtonEnabled = true;

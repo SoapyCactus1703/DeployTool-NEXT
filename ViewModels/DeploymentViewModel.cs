@@ -123,36 +123,50 @@ namespace SmartDeployTool.ViewModels
 
         private void LoadDeploymentPlans()
         {
-            Categories.Clear();
-
-            var categories = _configService.GetDeploymentCategories();
-
-            foreach (var category in categories)
+            try
             {
-                var group = new DeploymentCategoryGroup
-                {
-                    Name = category.DisplayName,
-                    Plans = new ObservableCollection<DeploymentPlanInfo>()
-                };
+                Categories.Clear();
 
-                foreach (var plan in category.Plans)
+                var categories = _configService.GetDeploymentCategories();
+
+                foreach (var category in categories)
                 {
-                    group.Plans.Add(plan);
+                    var group = new DeploymentCategoryGroup
+                    {
+                        Name = category.DisplayName,
+                        Plans = new ObservableCollection<DeploymentPlanInfo>()
+                    };
+
+                    foreach (var plan in category.Plans)
+                    {
+                        group.Plans.Add(plan);
+                    }
+
+                    Categories.Add(group);
                 }
-
-                Categories.Add(group);
+            }
+            catch (System.Exception ex)
+            {
+                HandleException(ex);
             }
         }
 
         private void LoadSingleItems()
         {
-            SingleItems.Clear();
-
-            var items = _configService.GetSingleItems();
-
-            foreach (var item in items)
+            try
             {
-                SingleItems.Add(item);
+                SingleItems.Clear();
+
+                var items = _configService.GetSingleItems();
+
+                foreach (var item in items)
+                {
+                    SingleItems.Add(item);
+                }
+            }
+            catch (System.Exception ex)
+            {
+                HandleException(ex);
             }
         }
 
