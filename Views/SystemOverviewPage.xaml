@@ -55,154 +55,170 @@
                 <Border Grid.Column="0" Style="{StaticResource CardStyle}" Padding="20">
                     <Grid>
                         <Grid.RowDefinitions>
-                            <RowDefinition Height="110"/>
+                            <RowDefinition Height="*"/>
                             <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="110"/>
+                            <RowDefinition Height="*"/>
                         </Grid.RowDefinitions>
 
                         <Grid Grid.Row="0">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="140"/>
-                                <ColumnDefinition Width="*"/>
-                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
 
-                            <StackPanel Grid.Column="0" VerticalAlignment="Top" Margin="0,2,8,0">
-                                <TextBlock Text="CPU" FontSize="12" FontWeight="Bold"
-                                           Foreground="{StaticResource SecondaryTextBrush}"
-                                           Margin="0,0,0,6"/>
-                                <TextBlock Text="{Binding CpuName, Mode=OneWay}" FontSize="12" 
-                                           Foreground="{StaticResource PrimaryTextBrush}"
-                                           TextWrapping="Wrap" MaxHeight="36"/>
-                                <TextBlock Text="{Binding CpuFrequencyText, Mode=OneWay}" FontSize="11" 
-                                           Foreground="{StaticResource SecondaryTextBrush}"
-                                           Margin="0,4,0,0"/>
-                            </StackPanel>
+                            <TextBlock Grid.Row="0" Text="CPU" FontSize="12" FontWeight="Bold"
+                                       Foreground="{StaticResource SecondaryTextBrush}"
+                                       Margin="0,0,0,8"/>
 
-                            <Grid Grid.Column="1">
+                            <Grid Grid.Row="1">
                                 <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="140"/>
                                     <ColumnDefinition Width="*"/>
                                 </Grid.ColumnDefinitions>
 
-                                <controls:CircularProgress Grid.Column="0" 
-                                                           Value="{Binding CpuLoad, Mode=OneWay}" 
-                                                           Text="{Binding CpuLoadText, Mode=OneWay}" 
-                                                           Width="100" Height="100"
-                                                           HorizontalAlignment="Center"
-                                                           ProgressColor="{StaticResource AccentBrush}"
-                                                           StrokeThickness="8"/>
-                                
-                                <controls:CircularProgress Grid.Column="1" 
-                                                           Value="{Binding CpuTemperaturePercent, Mode=OneWay}" 
-                                                           Text="{Binding CpuTemperaturePercentText, Mode=OneWay}" 
-                                                           Width="100" Height="100"
-                                                           HorizontalAlignment="Center"
-                                                           ProgressColor="{StaticResource WarningBrush}"
-                                                           StrokeThickness="8"/>
+                                <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,8,0">
+                                    <TextBlock Text="{Binding CpuName, Mode=OneWay}" FontSize="12" 
+                                               Foreground="{StaticResource PrimaryTextBrush}"
+                                               TextWrapping="Wrap" MaxHeight="36"/>
+                                    <TextBlock Text="{Binding CpuFrequencyText, Mode=OneWay}" FontSize="11" 
+                                               Foreground="{StaticResource SecondaryTextBrush}"
+                                               Margin="0,4,0,0"/>
+                                </StackPanel>
+
+                                <Grid Grid.Column="1" VerticalAlignment="Center">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <controls:CircularProgress Grid.Column="0" 
+                                                               Value="{Binding CpuLoad, Mode=OneWay}" 
+                                                               Text="{Binding CpuLoadText, Mode=OneWay}" 
+                                                               Width="100" Height="100"
+                                                               HorizontalAlignment="Center"
+                                                               ProgressColor="{StaticResource AccentBrush}"
+                                                               StrokeThickness="8"/>
+                                    
+                                    <controls:CircularProgress Grid.Column="1" 
+                                                               Value="{Binding CpuTemperaturePercent, Mode=OneWay}" 
+                                                               Text="{Binding CpuTemperaturePercentText, Mode=OneWay}" 
+                                                               Width="100" Height="100"
+                                                               HorizontalAlignment="Center"
+                                                               ProgressColor="{StaticResource WarningBrush}"
+                                                               StrokeThickness="8"/>
+                                </Grid>
                             </Grid>
                         </Grid>
 
-                        <Border Grid.Row="1" Height="1" Margin="0,8"
+                        <Border Grid.Row="1" Height="1" Margin="0,10"
                                 Background="{StaticResource DividerBrush}"/>
 
                         <Grid Grid.Row="2">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="140"/>
-                                <ColumnDefinition Width="*"/>
-                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
 
-                            <StackPanel Grid.Column="0" VerticalAlignment="Top" Margin="0,2,8,0">
-                                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
-                                    <Button Width="16" Height="16" 
-                                            Command="{Binding PrevGpuCommand}"
-                                            Visibility="{Binding HasMultipleGpus, Converter={StaticResource BoolToVis}}"
-                                            Content="‹" FontSize="11" Padding="0" Margin="0,0,2,0"
-                                            Background="Transparent" BorderThickness="0"
-                                            Foreground="{StaticResource SecondaryTextBrush}" Cursor="Hand">
-                                        <Button.Style>
-                                            <Style TargetType="Button">
-                                                <Setter Property="Template">
-                                                    <Setter.Value>
-                                                        <ControlTemplate TargetType="Button">
-                                                            <Border Background="{TemplateBinding Background}" CornerRadius="8">
-                                                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                                            </Border>
-                                                        </ControlTemplate>
-                                                    </Setter.Value>
-                                                </Setter>
-                                                <Style.Triggers>
-                                                    <Trigger Property="IsMouseOver" Value="True">
-                                                        <Setter Property="Background" Value="{StaticResource HoverBackgroundBrush}"/>
-                                                    </Trigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </Button.Style>
-                                    </Button>
-                                    <TextBlock Text="GPU" FontSize="12" FontWeight="Bold"
-                                               Foreground="{StaticResource SecondaryTextBrush}"
-                                               VerticalAlignment="Center"/>
-                                    <TextBlock Text="{Binding GpuIndexText, Mode=OneWay}" FontSize="10" 
-                                               Foreground="{StaticResource SecondaryTextBrush}" Margin="3,0,0,0"
-                                               Visibility="{Binding HasMultipleGpus, Converter={StaticResource BoolToVis}}"
-                                               VerticalAlignment="Center"/>
-                                    <Button Width="16" Height="16" 
-                                            Command="{Binding NextGpuCommand}"
-                                            Visibility="{Binding HasMultipleGpus, Converter={StaticResource BoolToVis}}"
-                                            Content="›" FontSize="11" Padding="0" Margin="2,0,0,0"
-                                            Background="Transparent" BorderThickness="0"
-                                            Foreground="{StaticResource SecondaryTextBrush}" Cursor="Hand">
-                                        <Button.Style>
-                                            <Style TargetType="Button">
-                                                <Setter Property="Template">
-                                                    <Setter.Value>
-                                                        <ControlTemplate TargetType="Button">
-                                                            <Border Background="{TemplateBinding Background}" CornerRadius="8">
-                                                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                                            </Border>
-                                                        </ControlTemplate>
-                                                    </Setter.Value>
-                                                </Setter>
-                                                <Style.Triggers>
-                                                    <Trigger Property="IsMouseOver" Value="True">
-                                                        <Setter Property="Background" Value="{StaticResource HoverBackgroundBrush}"/>
-                                                    </Trigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </Button.Style>
-                                    </Button>
-                                </StackPanel>
-                                <TextBlock Text="{Binding GpuName, Mode=OneWay}" FontSize="12" 
-                                           Foreground="{StaticResource PrimaryTextBrush}"
-                                           TextWrapping="Wrap" MaxHeight="36"/>
-                                <TextBlock Text="{Binding GpuMemoryText, Mode=OneWay}" FontSize="11" 
+                            <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,8">
+                                <Button Width="16" Height="16" 
+                                        Command="{Binding PrevGpuCommand}"
+                                        Visibility="{Binding HasMultipleGpus, Converter={StaticResource BoolToVis}}"
+                                        Content="‹" FontSize="11" Padding="0" Margin="0,0,2,0"
+                                        Background="Transparent" BorderThickness="0"
+                                        Foreground="{StaticResource SecondaryTextBrush}" Cursor="Hand">
+                                    <Button.Style>
+                                        <Style TargetType="Button">
+                                            <Setter Property="Template">
+                                                <Setter.Value>
+                                                    <ControlTemplate TargetType="Button">
+                                                        <Border Background="{TemplateBinding Background}" CornerRadius="8">
+                                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                        </Border>
+                                                    </ControlTemplate>
+                                                </Setter.Value>
+                                            </Setter>
+                                            <Style.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter Property="Background" Value="{StaticResource HoverBackgroundBrush}"/>
+                                                </Trigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                </Button>
+                                <TextBlock Text="GPU" FontSize="12" FontWeight="Bold"
                                            Foreground="{StaticResource SecondaryTextBrush}"
-                                           Margin="0,4,0,0"/>
-                                <TextBlock Text="{Binding GpuDriverVersion, Mode=OneWay}" FontSize="10" 
-                                           Foreground="{StaticResource SecondaryTextBrush}"
-                                           Margin="0,2,0,0"/>
+                                           VerticalAlignment="Center"/>
+                                <TextBlock Text="{Binding GpuIndexText, Mode=OneWay}" FontSize="10" 
+                                           Foreground="{StaticResource SecondaryTextBrush}" Margin="3,0,0,0"
+                                           Visibility="{Binding HasMultipleGpus, Converter={StaticResource BoolToVis}}"
+                                           VerticalAlignment="Center"/>
+                                <Button Width="16" Height="16" 
+                                        Command="{Binding NextGpuCommand}"
+                                        Visibility="{Binding HasMultipleGpus, Converter={StaticResource BoolToVis}}"
+                                        Content="›" FontSize="11" Padding="0" Margin="2,0,0,0"
+                                        Background="Transparent" BorderThickness="0"
+                                        Foreground="{StaticResource SecondaryTextBrush}" Cursor="Hand">
+                                    <Button.Style>
+                                        <Style TargetType="Button">
+                                            <Setter Property="Template">
+                                                <Setter.Value>
+                                                    <ControlTemplate TargetType="Button">
+                                                        <Border Background="{TemplateBinding Background}" CornerRadius="8">
+                                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                        </Border>
+                                                    </ControlTemplate>
+                                                </Setter.Value>
+                                            </Setter>
+                                            <Style.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter Property="Background" Value="{StaticResource HoverBackgroundBrush}"/>
+                                                </Trigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                </Button>
                             </StackPanel>
 
-                            <Grid Grid.Column="1">
+                            <Grid Grid.Row="1">
                                 <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="140"/>
                                     <ColumnDefinition Width="*"/>
                                 </Grid.ColumnDefinitions>
 
-                                <controls:CircularProgress Grid.Column="0" 
-                                                           Value="{Binding GpuLoad, Mode=OneWay}" 
-                                                           Text="{Binding GpuLoadText, Mode=OneWay}" 
-                                                           Width="100" Height="100"
-                                                           HorizontalAlignment="Center"
-                                                           ProgressColor="{StaticResource AccentBrush}"
-                                                           StrokeThickness="8"/>
-                                
-                                <controls:CircularProgress Grid.Column="1" 
-                                                           Value="{Binding GpuTemperaturePercent, Mode=OneWay}" 
-                                                           Text="{Binding GpuTemperaturePercentText, Mode=OneWay}" 
-                                                           Width="100" Height="100"
-                                                           HorizontalAlignment="Center"
-                                                           ProgressColor="{StaticResource WarningBrush}"
-                                                           StrokeThickness="8"/>
+                                <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,8,0">
+                                    <TextBlock Text="{Binding GpuName, Mode=OneWay}" FontSize="12" 
+                                               Foreground="{StaticResource PrimaryTextBrush}"
+                                               TextWrapping="Wrap" MaxHeight="36"/>
+                                    <TextBlock Text="{Binding GpuMemoryText, Mode=OneWay}" FontSize="11" 
+                                               Foreground="{StaticResource SecondaryTextBrush}"
+                                               Margin="0,4,0,0"/>
+                                    <TextBlock Text="{Binding GpuDriverVersion, Mode=OneWay}" FontSize="10" 
+                                               Foreground="{StaticResource SecondaryTextBrush}"
+                                               Margin="0,2,0,0"/>
+                                </StackPanel>
+
+                                <Grid Grid.Column="1" VerticalAlignment="Center">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <controls:CircularProgress Grid.Column="0" 
+                                                               Value="{Binding GpuLoad, Mode=OneWay}" 
+                                                               Text="{Binding GpuLoadText, Mode=OneWay}" 
+                                                               Width="100" Height="100"
+                                                               HorizontalAlignment="Center"
+                                                               ProgressColor="{StaticResource AccentBrush}"
+                                                               StrokeThickness="8"/>
+                                    
+                                    <controls:CircularProgress Grid.Column="1" 
+                                                               Value="{Binding GpuTemperaturePercent, Mode=OneWay}" 
+                                                               Text="{Binding GpuTemperaturePercentText, Mode=OneWay}" 
+                                                               Width="100" Height="100"
+                                                               HorizontalAlignment="Center"
+                                                               ProgressColor="{StaticResource WarningBrush}"
+                                                               StrokeThickness="8"/>
+                                </Grid>
                             </Grid>
                         </Grid>
                     </Grid>
