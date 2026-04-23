@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Linq.Expressions;
 using System.Reflection;
 using System.Windows.Input;
@@ -10,10 +11,15 @@ namespace SmartDeployTool.ViewModels
 {
     public class SystemOverviewViewModel : ViewModelBase
     {
+        private const int MaxNetworkHistoryPoints = 120;
+
         private readonly IHardwareMonitorService _hardwareMonitor;
         private readonly IDialogService _dialogService;
         private readonly Dictionary<string, object?> _cachedValues = new();
         private readonly Dictionary<string, Func<object?>> _propertyGetters = new();
+        private readonly Queue<double> _networkDownloadHistory = new();
+        private readonly Queue<double> _networkUploadHistory = new();
+        private double _networkPeakSpeed = 1;
 
         public event Action<float, float>? DataUpdated;
 
@@ -217,7 +223,27 @@ namespace SmartDeployTool.ViewModels
                 NotifyIfChanged(name);
             }
 
+            var dl = Math.Max(0, (double)TotalDownloadSpeed);
+            var ul = Math.Max(0, (double)TotalUploadSpeed);
+
+            _networkDownloadHistory.Enqueue(dl);
+            _networkUploadHistory.Enqueue(ul);
+
+            while (_networkDownloadHistory.Count > MaxNetworkHistoryPoints)
+                _networkDownloadHistory.Dequeue();
+            while (_networkUploadHistory.Count > MaxNetworkHistoryPoints)
+                _networkUploadHistory.Dequeue();
+
+            var currentMax = Math.Max(dl, ul);
+            _networkPeakSpeed = Math.Max(_networkPeakSpeed * 0.95, currentMax);
+            _networkPeakSpeed = Math.Max(_networkPeakSpeed, 1);
+
             DataUpdated?.Invoke(TotalDownloadSpeed, TotalUploadSpeed);
+        }
+
+        public (double[] Downloads, double[] Uploads, double PeakSpeed) GetNetworkHistory()
+        {
+            return (_networkDownloadHistory.ToArray(), _networkUploadHistory.ToArray(), _networkPeakSpeed);
         }
 
         public void InitializeData()

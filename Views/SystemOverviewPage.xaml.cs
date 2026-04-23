@@ -14,11 +14,21 @@ namespace SmartDeployTool.Views
             InitializeComponent();
             Loaded += OnLoaded;
             DataContextChanged += OnDataContextChanged;
+            Unloaded += OnUnloaded;
         }
 
         private void OnLoaded(object sender, System.Windows.RoutedEventArgs e)
         {
             _networkChart = NetworkChartControl;
+
+            if (_currentVm != null && _networkChart != null)
+            {
+                var (downloads, uploads, peakSpeed) = _currentVm.GetNetworkHistory();
+                if (downloads.Length > 0)
+                {
+                    _networkChart.LoadHistory(downloads, uploads, peakSpeed);
+                }
+            }
         }
 
         private void OnDataContextChanged(object sender, System.Windows.DependencyPropertyChangedEventArgs e)
@@ -31,6 +41,14 @@ namespace SmartDeployTool.Views
             {
                 _currentVm = newVm;
                 newVm.DataUpdated += OnDataUpdated;
+            }
+        }
+
+        private void OnUnloaded(object sender, System.Windows.RoutedEventArgs e)
+        {
+            if (_currentVm != null)
+            {
+                _currentVm.DataUpdated -= OnDataUpdated;
             }
         }
 

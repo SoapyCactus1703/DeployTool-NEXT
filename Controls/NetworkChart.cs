@@ -9,7 +9,7 @@ namespace SmartDeployTool.Controls
 {
     public class NetworkChart : Control
     {
-        private const int MaxPoints = 60;
+        private const int MaxPoints = 120;
         private readonly Queue<double> _downloadHistory = new();
         private readonly Queue<double> _uploadHistory = new();
         private double _peakSpeed = 1;
@@ -186,6 +186,26 @@ namespace SmartDeployTool.Controls
         {
             DownloadSpeed = downloadSpeed;
             UploadSpeed = uploadSpeed;
+        }
+
+        public void LoadHistory(double[] downloads, double[] uploads, double peakSpeed)
+        {
+            _downloadHistory.Clear();
+            _uploadHistory.Clear();
+
+            if (downloads != null)
+            {
+                foreach (var d in downloads)
+                    _downloadHistory.Enqueue(d);
+            }
+            if (uploads != null)
+            {
+                foreach (var u in uploads)
+                    _uploadHistory.Enqueue(u);
+            }
+
+            _peakSpeed = Math.Max(peakSpeed, 1);
+            UpdateChart();
         }
 
         protected override void OnRenderSizeChanged(SizeChangedInfo sizeInfo)
