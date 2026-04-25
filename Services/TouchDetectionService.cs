@@ -1,0 +1,40 @@
+using System.Runtime.InteropServices;
+
+namespace SmartDeployTool.Services
+{
+    public static class TouchDetectionService
+    {
+        private const int SM_DIGITIZER = 94;
+        private const int NID_READY = 0x80;
+        private const int NID_MULTI_INPUT = 0x40;
+
+        [DllImport("user32.dll")]
+        private static extern int GetSystemMetrics(int nIndex);
+
+        public static bool IsTouchDevice()
+        {
+            try
+            {
+                int digitizer = GetSystemMetrics(SM_DIGITIZER);
+                return (digitizer & NID_READY) != 0;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        public static int GetTouchInputCount()
+        {
+            try
+            {
+                int digitizer = GetSystemMetrics(SM_DIGITIZER);
+                return (digitizer & NID_MULTI_INPUT) != 0 ? digitizer & 0xFF : 0;
+            }
+            catch
+            {
+                return 0;
+            }
+        }
+    }
+}

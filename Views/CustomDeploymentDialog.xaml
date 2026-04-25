@@ -9,9 +9,9 @@
         WindowStyle="None"
         Background="Transparent">
 
-    <Border Background="{StaticResource CardBackgroundBrush}"
+    <Border Background="{DynamicResource CardBackgroundBrush}"
             CornerRadius="12"
-            BorderBrush="{StaticResource DividerBrush}"
+            BorderBrush="{DynamicResource DividerBrush}"
             BorderThickness="1">
         <Grid>
             <Grid.RowDefinitions>
@@ -20,31 +20,24 @@
                 <RowDefinition Height="64"/>
             </Grid.RowDefinitions>
 
-            <Border Grid.Row="0" Background="{StaticResource CardBackgroundBrush}"
+            <Border Grid.Row="0" Background="{DynamicResource CardBackgroundBrush}"
                     CornerRadius="12,12,0,0"
-                    BorderBrush="{StaticResource DividerBrush}"
+                    BorderBrush="{DynamicResource DividerBrush}"
                     BorderThickness="0,0,0,1">
                 <Grid Margin="20,0">
                     <StackPanel VerticalAlignment="Center">
                         <TextBlock Text="自定义部署"
                                    FontSize="18" FontWeight="Bold"
-                                   Foreground="{StaticResource PrimaryTextBrush}"/>
+                                   Foreground="{DynamicResource PrimaryTextBrush}"/>
                         <TextBlock Text="自由选择要安装的软件"
                                    FontSize="12"
-                                   Foreground="{StaticResource SecondaryTextBrush}"
+                                   Foreground="{DynamicResource SecondaryTextBrush}"
                                    Margin="0,2,0,0"/>
                     </StackPanel>
                     <Button x:Name="CloseButton"
-                            Width="32" Height="32"
+                            Style="{StaticResource DialogCloseButtonStyle}"
                             HorizontalAlignment="Right"
-                            Style="{StaticResource CloseButtonStyle}"
-                            Click="CloseButton_Click">
-                        <Path Data="M0,0 L10,10 M10,0 L0,10"
-                              Stroke="{StaticResource PrimaryTextBrush}"
-                              StrokeThickness="1.5"
-                              Stretch="None"
-                              Width="10" Height="10"/>
-                    </Button>
+                            Click="CloseButton_Click"/>
                 </Grid>
             </Border>
 
@@ -55,38 +48,48 @@
                     <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
 
-                <Border Grid.Column="0" Background="{StaticResource HoverBackgroundBrush}"
+                <Border Grid.Column="0" Background="{DynamicResource HoverBackgroundBrush}"
                         CornerRadius="8" Padding="16">
                     <ScrollViewer VerticalScrollBarVisibility="Auto">
                         <StackPanel>
                             <TextBlock Text="常用软件"
                                        FontSize="13" FontWeight="SemiBold"
-                                       Foreground="{StaticResource PrimaryTextBrush}"
+                                       Foreground="{DynamicResource PrimaryTextBrush}"
                                        Margin="0,0,0,12"/>
-                            <ItemsControl x:Name="CommonSoftwareList">
+                            <ItemsControl ItemsSource="{Binding CommonSoftware}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <VirtualizingStackPanel/>
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
                                         <CheckBox Content="{Binding Name}"
                                                   IsChecked="{Binding IsSelected, Mode=TwoWay}"
                                                   FontSize="13"
                                                   Margin="0,0,0,8"
-                                                  Foreground="{StaticResource PrimaryTextBrush}"/>
+                                                  Foreground="{DynamicResource PrimaryTextBrush}"/>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
 
                             <TextBlock Text="Microsoft应用"
                                        FontSize="13" FontWeight="SemiBold"
-                                       Foreground="{StaticResource PrimaryTextBrush}"
+                                       Foreground="{DynamicResource PrimaryTextBrush}"
                                        Margin="0,16,0,12"/>
-                            <ItemsControl x:Name="MsAppsList">
+                            <ItemsControl ItemsSource="{Binding MsApps}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <VirtualizingStackPanel/>
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
                                         <CheckBox Content="{Binding Name}"
                                                   IsChecked="{Binding IsSelected, Mode=TwoWay}"
                                                   FontSize="13"
                                                   Margin="0,0,0,8"
-                                                  Foreground="{StaticResource PrimaryTextBrush}"/>
+                                                  Foreground="{DynamicResource PrimaryTextBrush}"/>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
@@ -94,101 +97,114 @@
                     </ScrollViewer>
                 </Border>
 
-                <Border Grid.Column="2" Background="{StaticResource HoverBackgroundBrush}"
+                <Border Grid.Column="2" Background="{DynamicResource HoverBackgroundBrush}"
                         CornerRadius="8" Padding="16">
                     <ScrollViewer VerticalScrollBarVisibility="Auto">
                         <StackPanel>
                             <TextBlock Text="可选组件"
                                        FontSize="13" FontWeight="SemiBold"
-                                       Foreground="{StaticResource PrimaryTextBrush}"
+                                       Foreground="{DynamicResource PrimaryTextBrush}"
                                        Margin="0,0,0,12"/>
 
-                            <CheckBox x:Name="MigrateUsersCheckBox"
-                                      Content="迁移用户文件夹至D盘"
+                            <CheckBox Content="迁移用户文件夹至D盘"
+                                      Style="{StaticResource ToggleSwitchStyle}"
                                       FontSize="13"
                                       Margin="0,0,0,4"
-                                      Foreground="{StaticResource PrimaryTextBrush}"/>
+                                      Foreground="{DynamicResource PrimaryTextBrush}"
+                                      IsChecked="{Binding MigrateUsers, Mode=TwoWay}"/>
                             <TextBlock Text="将桌面、下载、文档等文件夹迁移至D盘"
                                        FontSize="11"
-                                       Foreground="{StaticResource SecondaryTextBrush}"
-                                       Margin="24,0,0,12"/>
+                                       Foreground="{DynamicResource SecondaryTextBrush}"
+                                       Margin="48,0,0,12"/>
 
                             <TextBlock Text="浏览器"
                                        FontSize="12"
-                                       Foreground="{StaticResource SecondaryTextBrush}"
+                                       Foreground="{DynamicResource SecondaryTextBrush}"
                                        Margin="0,0,0,8"/>
-                            <ComboBox x:Name="BrowserComboBox"
+                            <ComboBox SelectedIndex="{Binding BrowserSelectedIndex, Mode=TwoWay}"
                                       Width="NaN" HorizontalAlignment="Stretch"
                                       FontSize="13" Height="32"
                                       Style="{StaticResource ModernComboBoxStyle}"
+                                      ItemsSource="{Binding BrowserOptions}"
                                       Margin="0,0,0,12"/>
 
                             <TextBlock Text="WPS Office"
                                        FontSize="12"
-                                       Foreground="{StaticResource SecondaryTextBrush}"
+                                       Foreground="{DynamicResource SecondaryTextBrush}"
                                        Margin="0,0,0,8"/>
-                            <ComboBox x:Name="WpsComboBox"
+                            <ComboBox SelectedIndex="{Binding WpsSelectedIndex, Mode=TwoWay}"
                                       Width="NaN" HorizontalAlignment="Stretch"
                                       FontSize="13" Height="32"
                                       Style="{StaticResource ModernComboBoxStyle}"
+                                      ItemsSource="{Binding WpsOptions}"
                                       Margin="0,0,0,12"/>
 
                             <TextBlock Text="输入法"
                                        FontSize="12"
-                                       Foreground="{StaticResource SecondaryTextBrush}"
+                                       Foreground="{DynamicResource SecondaryTextBrush}"
                                        Margin="0,0,0,8"/>
-                            <ComboBox x:Name="InputMethodComboBox"
+                            <ComboBox SelectedIndex="{Binding InputMethodSelectedIndex, Mode=TwoWay}"
                                       Width="NaN" HorizontalAlignment="Stretch"
                                       FontSize="13" Height="32"
                                       Style="{StaticResource ModernComboBoxStyle}"
+                                      ItemsSource="{Binding InputMethodOptions}"
                                       Margin="0,0,0,12"/>
 
                             <TextBlock Text="Intel显卡驱动"
                                        FontSize="12"
-                                       Foreground="{StaticResource SecondaryTextBrush}"
+                                       Foreground="{DynamicResource SecondaryTextBrush}"
                                        Margin="0,0,0,4"/>
-                            <TextBlock x:Name="DriverStatusText"
+                            <TextBlock Text="{Binding DriverStatusText}"
                                        FontSize="11"
-                                       Foreground="{StaticResource SecondaryTextBrush}"
+                                       Foreground="{DynamicResource SecondaryTextBrush}"
                                        Margin="0,0,0,8"/>
-                            <ComboBox x:Name="DriverComboBox"
+                            <ComboBox SelectedIndex="{Binding DriverSelectedIndex, Mode=TwoWay}"
                                       Width="NaN" HorizontalAlignment="Stretch"
                                       FontSize="13" Height="32"
                                       Style="{StaticResource ModernComboBoxStyle}"
+                                      ItemsSource="{Binding DriverOptions}"
+                                      IsEnabled="{Binding DriverCanInstall}"
                                       Margin="0,0,0,12"/>
 
                             <TextBlock Text="安全软件"
                                        FontSize="12"
-                                       Foreground="{StaticResource SecondaryTextBrush}"
+                                       Foreground="{DynamicResource SecondaryTextBrush}"
                                        Margin="0,0,0,8"/>
-                            <ComboBox x:Name="SecurityComboBox"
+                            <ComboBox SelectedIndex="{Binding SecuritySelectedIndex, Mode=TwoWay}"
                                       Width="NaN" HorizontalAlignment="Stretch"
                                       FontSize="13" Height="32"
                                       Style="{StaticResource ModernComboBoxStyle}"
+                                      ItemsSource="{Binding SecurityOptions}"
                                       Margin="0,0,0,12"/>
 
                             <TextBlock Text="系统激活"
                                        FontSize="12"
-                                       Foreground="{StaticResource SecondaryTextBrush}"
+                                       Foreground="{DynamicResource SecondaryTextBrush}"
                                        Margin="0,0,0,8"/>
-                            <ComboBox x:Name="ActivationComboBox"
+                            <ComboBox SelectedIndex="{Binding ActivationSelectedIndex, Mode=TwoWay}"
                                       Width="NaN" HorizontalAlignment="Stretch"
                                       FontSize="13" Height="32"
                                       Style="{StaticResource ModernComboBoxStyle}"
+                                      ItemsSource="{Binding ActivationOptions}"
                                       Margin="0,0,0,12"/>
 
                             <TextBlock Text="优化脚本"
                                        FontSize="13" FontWeight="SemiBold"
-                                       Foreground="{StaticResource PrimaryTextBrush}"
+                                       Foreground="{DynamicResource PrimaryTextBrush}"
                                        Margin="0,16,0,12"/>
-                            <ItemsControl x:Name="ScriptList">
+                            <ItemsControl ItemsSource="{Binding Scripts}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <VirtualizingStackPanel/>
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
                                         <CheckBox Content="{Binding Name}"
                                                   IsChecked="{Binding IsSelected, Mode=TwoWay}"
                                                   FontSize="13"
                                                   Margin="0,0,0,8"
-                                                  Foreground="{StaticResource PrimaryTextBrush}"/>
+                                                  Foreground="{DynamicResource PrimaryTextBrush}"/>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
@@ -197,15 +213,14 @@
                 </Border>
             </Grid>
 
-            <Border Grid.Row="2" Background="{StaticResource CardBackgroundBrush}"
+            <Border Grid.Row="2" Background="{DynamicResource CardBackgroundBrush}"
                     CornerRadius="0,0,12,12"
-                    BorderBrush="{StaticResource DividerBrush}"
+                    BorderBrush="{DynamicResource DividerBrush}"
                     BorderThickness="0,1,0,0">
                 <Grid Margin="20,0">
-                    <TextBlock x:Name="SelectedCountText"
-                               Text="已选择 0 项"
+                    <TextBlock Text="{Binding SelectedCountText}"
                                FontSize="13"
-                               Foreground="{StaticResource SecondaryTextBrush}"
+                               Foreground="{DynamicResource SecondaryTextBrush}"
                                VerticalAlignment="Center"/>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                         <Button Content="取消" Style="{StaticResource SecondaryButtonStyle}"

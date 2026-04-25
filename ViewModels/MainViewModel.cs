@@ -16,6 +16,7 @@ namespace SmartDeployTool.ViewModels
         private readonly IDeploymentConfigService _configService;
         private readonly IDialogService _dialogService;
         private readonly ISdioService _sdioService;
+        private readonly IThemeService _themeService;
         private System.Timers.Timer? _updateTimer;
         private System.Windows.Threading.DispatcherTimer? _progressAnimationTimer;
         private double _targetProgress;
@@ -23,12 +24,15 @@ namespace SmartDeployTool.ViewModels
         private ViewModelBase _currentViewModel;
         private int _selectedNavIndex;
         private bool _isHamburgerMenuOpen;
+        private bool _isDarkMode;
 
         private bool _isInitializing = true;
         private string _initializationStatus = "正在初始化...";
         private double _initializationProgress;
         private bool _showInitializationProgress = true;
         private PawnIOInstallResult? _driverInstallResult = null;
+
+        private const int TotalInitSteps = 6;
 
         public ViewModelBase CurrentViewModel
         {
@@ -52,6 +56,12 @@ namespace SmartDeployTool.ViewModels
         {
             get => _isHamburgerMenuOpen;
             set => SetProperty(ref _isHamburgerMenuOpen, value);
+        }
+
+        public bool IsDarkMode
+        {
+            get => _isDarkMode;
+            set => SetProperty(ref _isDarkMode, value);
         }
 
         public bool IsInitializing
@@ -83,7 +93,10 @@ namespace SmartDeployTool.ViewModels
         public OptimizationViewModel OptimizationViewModel { get; }
         public DriverInstallViewModel DriverInstallViewModel { get; }
 
+        public string AppTitle => AppVersion.Title;
+
         public ICommand ToggleHamburgerMenuCommand { get; }
+        public ICommand ToggleThemeCommand { get; }
         public ICommand OpenSettingsCommand { get; }
         public ICommand OpenUpdateCommand { get; }
         public ICommand SelectNavCommand { get; }
@@ -97,6 +110,7 @@ namespace SmartDeployTool.ViewModels
             IDeploymentConfigService configService,
             IDialogService dialogService,
             ISdioService sdioService,
+            IThemeService themeService,
             SystemOverviewViewModel systemOverviewViewModel,
             DeploymentViewModel deploymentViewModel,
             OptimizationViewModel optimizationViewModel,
@@ -110,6 +124,7 @@ namespace SmartDeployTool.ViewModels
             _configService = configService;
             _dialogService = dialogService;
             _sdioService = sdioService;
+            _themeService = themeService;
 
             SystemOverviewViewModel = systemOverviewViewModel;
             DeploymentViewModel = deploymentViewModel;
@@ -118,8 +133,14 @@ namespace SmartDeployTool.ViewModels
 
             _currentViewModel = SystemOverviewViewModel;
             _selectedNavIndex = 1;
+            _isDarkMode = themeService.IsDarkMode;
 
             ToggleHamburgerMenuCommand = new RelayCommand(_ => IsHamburgerMenuOpen = !IsHamburgerMenuOpen);
+            ToggleThemeCommand = new RelayCommand(_ =>
+            {
+                _themeService.ToggleTheme();
+                IsDarkMode = _themeService.IsDarkMode;
+            });
             OpenSettingsCommand = new RelayCommand(_ => OpenSettingsWindow());
             OpenUpdateCommand = new RelayCommand(_ => OpenUpdateWindow());
             SelectNavCommand = new RelayCommand(param =>
@@ -168,83 +189,12 @@ namespace SmartDeployTool.ViewModels
             {
                 await UpdateProgressAsync("正在初始化...", 0);
 
-                await UpdateProgressAsync("正在连接服务器...", 5);
-                _logService.LogInfo("正在连接服务器...");
-                await _configService.InitializeAsync();
-
-                if (_configService.IsServerConnected)
-                {
-                    _logService.LogInfo("服务器连接成功，使用网络模式");
-                    _sdioService.RefreshPath();
-                    await UpdateProgressAsync("服务器连接成功", 15);
-                }
-                else
-                {
-                    _logService.LogInfo("服务器不可用，使用本地模式");
-                    await UpdateProgressAsync("使用本地模式", 15);
-                }
-
-                await UpdateProgressAsync("正在检测系统环境...", 22);
-                _logService.LogInfo("正在检测系统环境...");
-
-                var pawnIOInstalled = _pawnIOService.IsPawnIOInstalled();
-                _logService.LogInfo($"PawnIO驱动状态: {(pawnIOInstalled ? "已安装" : "未安装")}");
-
-                if (!pawnIOInstalled)
-                {
-                    await UpdateProgressAsync("正在安装 PawnIO 驱动...", 30);
-                    _logService.LogInfo("开始安装 PawnIO 驱动...");
-                    var installResult = await _pawnIOService.InstallPawnIOAsync();
-
-                    if (installResult == PawnIOInstallResult.Success)
-                    {
-                        await UpdateProgressAsync("驱动安装成功，正在等待系统响应...", 48);
-                        _logService.LogInfo("PawnIO 驱动安装成功");
-                        await Task.Delay(3000);
-                    }
-                    else if (installResult == PawnIOInstallResult.AlreadyInstalled)
-                    {
-                        await UpdateProgressAsync("PawnIO 驱动已安装", 48);
-                    }
-                    else
-                    {
-                        _driverInstallResult = installResult;
-                        await UpdateProgressAsync("驱动安装失败，继续加载...", 48);
-                        _logService.LogWarning($"PawnIO 驱动安装失败: {installResult}");
-                    }
-                }
-                else
-                {
-                    await UpdateProgressAsync("PawnIO 驱动已安装", 38);
-                }
-
-                await UpdateProgressAsync("正在初始化硬件监控...", 55);
-                _logService.LogInfo("正在初始化硬件监控...");
-                await _hardwareMonitor.InitializeAsync();
-                _logService.LogInfo("硬件监控初始化完成");
-
-                await UpdateProgressAsync("正在采集硬件数据...", 68);
-                _logService.LogInfo("正在采集硬件数据...");
-                _hardwareMonitor.Update();
-
-                await UpdateProgressAsync("正在加载系统概况...", 82);
-                _logService.LogInfo("正在加载系统概况...");
-
-                await System.Windows.Application.Current.Dispatcher.InvokeAsync(() =>
-                {
-                    SystemOverviewViewModel.InitializeData();
-                    SystemOverviewViewModel.UpdateData();
-                });
-
-                await UpdateProgressAsync("正在完成初始化...", 93);
-
-                if (_updateService.HasOldBackup())
-                {
-                    _updateService.DeleteOldBackup();
-                }
-
-                StartUpdateTimer();
-                _logService.LogInfo("数据更新定时器已启动");
+                await InitializeConfigAsync(1);
+                await InitializePawnIOAsync(2);
+                await InitializeHardwareMonitorAsync(3);
+                await InitializeSystemOverviewAsync(4);
+                await InitializePostSetupAsync(5);
+                await FinalizeInitializationAsync(6);
 
                 await UpdateProgressAsync("初始化完成", 100);
                 _logService.LogInfo("应用程序初始化完成");
@@ -279,6 +229,95 @@ namespace SmartDeployTool.ViewModels
 
                 _ = SafeInitAsync(DeploymentViewModel.InitializeAsync);
             }
+        }
+
+        private int CalcProgress(int step)
+        {
+            return (int)((double)step / TotalInitSteps * 95);
+        }
+
+        private async Task InitializeConfigAsync(int step)
+        {
+            await UpdateProgressAsync("正在初始化配置...", CalcProgress(step));
+            _logService.LogInfo("正在初始化配置...");
+            await _configService.InitializeAsync();
+        }
+
+        private async Task InitializePawnIOAsync(int step)
+        {
+            await UpdateProgressAsync("正在检测系统环境...", CalcProgress(step));
+            _logService.LogInfo("正在检测系统环境...");
+
+            var pawnIOInstalled = _pawnIOService.IsPawnIOInstalled();
+            _logService.LogInfo($"PawnIO驱动状态: {(pawnIOInstalled ? "已安装" : "未安装")}");
+
+            if (!pawnIOInstalled)
+            {
+                await UpdateProgressAsync("正在安装 PawnIO 驱动...", CalcProgress(step) + 5);
+                _logService.LogInfo("开始安装 PawnIO 驱动...");
+                var installResult = await _pawnIOService.InstallPawnIOAsync();
+
+                if (installResult == PawnIOInstallResult.Success)
+                {
+                    await UpdateProgressAsync("驱动安装成功，正在等待系统响应...", CalcProgress(step) + 10);
+                    _logService.LogInfo("PawnIO 驱动安装成功");
+                    await Task.Delay(3000);
+                }
+                else if (installResult == PawnIOInstallResult.AlreadyInstalled)
+                {
+                    await UpdateProgressAsync("PawnIO 驱动已安装", CalcProgress(step) + 10);
+                }
+                else
+                {
+                    _driverInstallResult = installResult;
+                    await UpdateProgressAsync("驱动安装失败，继续加载...", CalcProgress(step) + 10);
+                    _logService.LogWarning($"PawnIO 驱动安装失败: {installResult}");
+                }
+            }
+            else
+            {
+                await UpdateProgressAsync("PawnIO 驱动已安装", CalcProgress(step) + 5);
+            }
+        }
+
+        private async Task InitializeHardwareMonitorAsync(int step)
+        {
+            await UpdateProgressAsync("正在初始化硬件监控...", CalcProgress(step));
+            _logService.LogInfo("正在初始化硬件监控...");
+            await _hardwareMonitor.InitializeAsync();
+            _logService.LogInfo("硬件监控初始化完成");
+
+            await UpdateProgressAsync("正在采集硬件数据...", CalcProgress(step) + 5);
+            _logService.LogInfo("正在采集硬件数据...");
+            await Task.Run(() => _hardwareMonitor.Update());
+        }
+
+        private async Task InitializeSystemOverviewAsync(int step)
+        {
+            await UpdateProgressAsync("正在加载系统概况...", CalcProgress(step));
+            _logService.LogInfo("正在加载系统概况...");
+
+            await System.Windows.Application.Current.Dispatcher.InvokeAsync(() =>
+            {
+                SystemOverviewViewModel.InitializeData();
+                SystemOverviewViewModel.UpdateData();
+            });
+        }
+
+        private async Task InitializePostSetupAsync(int step)
+        {
+            await UpdateProgressAsync("正在完成初始化...", CalcProgress(step));
+
+            if (_updateService.HasOldBackup())
+            {
+                _updateService.DeleteOldBackup();
+            }
+        }
+
+        private async Task FinalizeInitializationAsync(int step)
+        {
+            StartUpdateTimer();
+            _logService.LogInfo("数据更新定时器已启动");
         }
 
         private async Task SafeInitAsync(Func<Task> action)
@@ -376,16 +415,26 @@ namespace SmartDeployTool.ViewModels
             try
             {
                 await UpdateHardwareDataAsync();
+                if (_updateTimer != null && _updateTimer.Interval != 1000)
+                {
+                    _updateTimer.Interval = 1000;
+                }
             }
+            catch (OperationCanceledException) { }
+            catch (ObjectDisposedException) { _updateTimer?.Stop(); }
             catch (Exception ex)
             {
                 _logService.LogError($"数据更新错误: {ex.Message}");
+                if (_updateTimer != null)
+                {
+                    _updateTimer.Interval = 5000;
+                }
             }
         }
 
         private async Task UpdateHardwareDataAsync()
         {
-            _hardwareMonitor.Update();
+            await Task.Run(() => _hardwareMonitor.Update()).ConfigureAwait(false);
 
             await System.Windows.Application.Current.Dispatcher.InvokeAsync(() =>
             {
@@ -405,6 +454,9 @@ namespace SmartDeployTool.ViewModels
             };
             _logService.LogInfo($"导航到: {pageName}");
 
+            if (CurrentViewModel is OptimizationViewModel prevOptVm)
+                prevOptVm.OnPageHidden();
+
             CurrentViewModel = index switch
             {
                 1 => SystemOverviewViewModel,
@@ -413,6 +465,14 @@ namespace SmartDeployTool.ViewModels
                 4 => DriverInstallViewModel,
                 _ => SystemOverviewViewModel
             };
+
+            if (index == 3 && CurrentViewModel is OptimizationViewModel optVm)
+                optVm.OnPageVisible();
+
+            if (index == 4)
+            {
+                _ = SafeInitAsync(DriverInstallViewModel.InitializeAsync);
+            }
         }
     }
 }

@@ -3,25 +3,27 @@ using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
-using System.Windows.Shapes;
+using Shapes = System.Windows.Shapes;
+using System.Windows.Threading;
 
 namespace SmartDeployTool.Controls
 {
     public class NetworkChart : Control
     {
         private const int MaxPoints = 120;
-
+        private const double FillOpacity = 0.12;
         private readonly Queue<double> _downloadHistory = new();
         private readonly Queue<double> _uploadHistory = new();
         private double _peakSpeed = 1;
+        private double[] _cachedArray = new double[MaxPoints];
 
-        private Path? _downloadFillPath;
-        private Path? _uploadFillPath;
-        private Path? _downloadPath;
-        private Path? _uploadPath;
-
-        private double _downloadSpeed;
-        private double _uploadSpeed;
+        private Shapes.Path? _dlPath;
+        private Shapes.Path? _ulPath;
+        private Shapes.Path? _dlFill;
+        private Shapes.Path? _ulFill;
+        private Brush? _dlFillBrush;
+        private Brush? _ulFillBrush;
+        private bool _updatePending;
 
         static NetworkChart()
         {
@@ -29,19 +31,52 @@ namespace SmartDeployTool.Controls
                 new FrameworkPropertyMetadata(typeof(NetworkChart)));
         }
 
+        public static readonly DependencyProperty DownloadSpeedProperty =
+            DependencyProperty.Register(nameof(DownloadSpeed), typeof(double), typeof(NetworkChart),
+                new FrameworkPropertyMetadata(0.0, OnSpeedChanged));
+
+        public static readonly DependencyProperty UploadSpeedProperty =
+            DependencyProperty.Register(nameof(UploadSpeed), typeof(double), typeof(NetworkChart),
+                new FrameworkPropertyMetadata(0.0, OnSpeedChanged));
+
+        public static readonly DependencyProperty DownloadSpeedTextProperty =
+            DependencyProperty.Register(nameof(DownloadSpeedText), typeof(string), typeof(NetworkChart),
+                new FrameworkPropertyMetadata("0 B/s"));
+
+        public static readonly DependencyProperty UploadSpeedTextProperty =
+            DependencyProperty.Register(nameof(UploadSpeedText), typeof(string), typeof(NetworkChart),
+                new FrameworkPropertyMetadata("0 B/s"));
+
         public static readonly DependencyProperty DownloadColorProperty =
             DependencyProperty.Register(nameof(DownloadColor), typeof(Brush), typeof(NetworkChart),
-                new FrameworkPropertyMetadata(CreateFrozenBrush(59, 130, 246)));
+                new FrameworkPropertyMetadata(new SolidColorBrush(Color.FromRgb(16, 185, 129)), OnColorChanged));
 
         public static readonly DependencyProperty UploadColorProperty =
             DependencyProperty.Register(nameof(UploadColor), typeof(Brush), typeof(NetworkChart),
-                new FrameworkPropertyMetadata(CreateFrozenBrush(16, 185, 129)));
+                new FrameworkPropertyMetadata(new SolidColorBrush(Color.FromRgb(59, 130, 246)), OnColorChanged));
 
-        private static SolidColorBrush CreateFrozenBrush(byte r, byte g, byte b)
+        public double DownloadSpeed
         {
-            var brush = new SolidColorBrush(Color.FromRgb(r, g, b));
-            brush.Freeze();
-            return brush;
+            get => (double)GetValue(DownloadSpeedProperty);
+            set => SetValue(DownloadSpeedProperty, value);
+        }
+
+        public double UploadSpeed
+        {
+            get => (double)GetValue(UploadSpeedProperty);
+            set => SetValue(UploadSpeedProperty, value);
+        }
+
+        public string DownloadSpeedText
+        {
+            get => (string)GetValue(DownloadSpeedTextProperty);
+            set => SetValue(DownloadSpeedTextProperty, value);
+        }
+
+        public string UploadSpeedText
+        {
+            get => (string)GetValue(UploadSpeedTextProperty);
+            set => SetValue(UploadSpeedTextProperty, value);
         }
 
         public Brush DownloadColor
@@ -56,52 +91,165 @@ namespace SmartDeployTool.Controls
             set => SetValue(UploadColorProperty, value);
         }
 
-        public double DownloadSpeed
+        private static void OnSpeedChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
         {
-            get => _downloadSpeed;
-            set
+            var chart = (NetworkChart)d;
+            if (chart._updatePending) return;
+
+            chart._updatePending = true;
+            chart.Dispatcher.BeginInvoke(() =>
             {
-                _downloadSpeed = value;
-                AddDataPoint(_downloadHistory, value);
-                UpdatePeakSpeed(value);
-                UpdateChart();
-            }
+                chart._updatePending = false;
+                chart.AddDataPoint();
+                chart.UpdateChart();
+            }, DispatcherPriority.Render);
         }
 
-        public double UploadSpeed
+        private static void OnColorChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
         {
-            get => _uploadSpeed;
-            set
+            var chart = (NetworkChart)d;
+            chart.UpdateFillBrushes();
+        }
+
+        private void UpdateFillBrushes()
+        {
+            _dlFillBrush = CreateFillBrush(DownloadColor);
+            _ulFillBrush = CreateFillBrush(UploadColor);
+
+            if (_dlFill != null) _dlFill.Fill = _dlFillBrush;
+            if (_ulFill != null) _ulFill.Fill = _ulFillBrush;
+        }
+
+        private static Brush CreateFillBrush(Brush source)
+        {
+            if (source is SolidColorBrush scb)
             {
-                _uploadSpeed = value;
-                AddDataPoint(_uploadHistory, value);
-                UpdatePeakSpeed(value);
-                UpdateChart();
+                var c = scb.Color;
+                var fillBrush = new SolidColorBrush(
+                    Color.FromArgb((byte)(c.A * FillOpacity), c.R, c.G, c.B));
+                fillBrush.Freeze();
+                return fillBrush;
             }
+            var clone = source.CloneCurrentValue();
+            clone.Opacity = FillOpacity;
+            clone.Freeze();
+            return clone;
         }
 
-        private void AddDataPoint(Queue<double> queue, double value)
+        private void AddDataPoint()
         {
-            queue.Enqueue(value);
-            while (queue.Count > MaxPoints)
-                queue.Dequeue();
-        }
+            var dl = Math.Max(0, DownloadSpeed);
+            var ul = Math.Max(0, UploadSpeed);
 
-        private void UpdatePeakSpeed(double value)
-        {
-            var currentMax = Math.Max(_downloadSpeed, _uploadSpeed);
+            _downloadHistory.Enqueue(dl);
+            _uploadHistory.Enqueue(ul);
+
+            while (_downloadHistory.Count > MaxPoints)
+                _downloadHistory.Dequeue();
+            while (_uploadHistory.Count > MaxPoints)
+                _uploadHistory.Dequeue();
+
+            var currentMax = Math.Max(dl, ul);
             _peakSpeed = Math.Max(_peakSpeed * 0.95, currentMax);
             _peakSpeed = Math.Max(_peakSpeed, 1);
+
+            DownloadSpeedText = Helpers.FormatHelper.FormatNetworkSpeed((float)dl);
+            UploadSpeedText = Helpers.FormatHelper.FormatNetworkSpeed((float)ul);
+        }
+
+        private void UpdateChart()
+        {
+            if (_dlPath == null || _ulPath == null || _dlFill == null || _ulFill == null) return;
+
+            var width = ActualWidth > 0 ? ActualWidth : Width;
+            var height = ActualHeight > 0 ? ActualHeight : Height;
+
+            if (width <= 0 || height <= 0) return;
+
+            var dlGeometry = CreateCurveGeometry(_downloadHistory, width, height, out var dlFigure);
+            var ulGeometry = CreateCurveGeometry(_uploadHistory, width, height, out var ulFigure);
+
+            dlGeometry.Freeze();
+            ulGeometry.Freeze();
+
+            _dlPath.Data = dlGeometry;
+            _ulPath.Data = ulGeometry;
+
+            var dlFillGeometry = CreateFillGeometry(dlFigure, width, height);
+            var ulFillGeometry = CreateFillGeometry(ulFigure, width, height);
+
+            dlFillGeometry.Freeze();
+            ulFillGeometry.Freeze();
+
+            _dlFill.Data = dlFillGeometry;
+            _ulFill.Data = ulFillGeometry;
+        }
+
+        private PathGeometry CreateCurveGeometry(Queue<double> data, double width, double height, out PathFigure figure)
+        {
+            var count = 0;
+            foreach (var d in data)
+            {
+                if (count < _cachedArray.Length)
+                    _cachedArray[count++] = d;
+            }
+
+            var points = new List<Point>(count);
+            var stepX = width / (MaxPoints - 1);
+            var startX = width - (count - 1) * stepX;
+
+            for (int i = 0; i < count; i++)
+            {
+                var x = startX + i * stepX;
+                var y = height - (_cachedArray[i] / _peakSpeed) * (height * 0.9) - height * 0.05;
+                y = Math.Max(height * 0.02, Math.Min(height * 0.98, y));
+                points.Add(new Point(x, y));
+            }
+
+            if (points.Count < 2)
+            {
+                figure = new PathFigure();
+                return new PathGeometry();
+            }
+
+            var segments = new PathSegmentCollection(points.Count - 1);
+            for (int i = 1; i < points.Count; i++)
+            {
+                var prev = points[i - 1];
+                var curr = points[i];
+                var midX = (prev.X + curr.X) / 2;
+
+                segments.Add(new BezierSegment(
+                    new Point(midX, prev.Y),
+                    new Point(midX, curr.Y),
+                    curr,
+                    true));
+            }
+
+            figure = new PathFigure(points[0], segments, false);
+            return new PathGeometry(new[] { figure });
+        }
+
+        private PathGeometry CreateFillGeometry(PathFigure curveFigure, double width, double height)
+        {
+            if (curveFigure.Segments.Count == 0)
+                return new PathGeometry();
+
+            var fillSegments = new PathSegmentCollection(curveFigure.Segments.Count + 2);
+            foreach (var seg in curveFigure.Segments)
+                fillSegments.Add(seg);
+
+            fillSegments.Add(new LineSegment(new Point(width, height), true));
+            fillSegments.Add(new LineSegment(new Point(curveFigure.StartPoint.X, height), true));
+
+            var fillFigure = new PathFigure(curveFigure.StartPoint, fillSegments, true);
+            return new PathGeometry(new[] { fillFigure });
         }
 
         public void PushData(double downloadSpeed, double uploadSpeed)
         {
-            _downloadSpeed = downloadSpeed;
-            _uploadSpeed = uploadSpeed;
-            AddDataPoint(_downloadHistory, downloadSpeed);
-            AddDataPoint(_uploadHistory, uploadSpeed);
-            UpdatePeakSpeed(Math.Max(downloadSpeed, uploadSpeed));
-            UpdateChart();
+            DownloadSpeed = downloadSpeed;
+            UploadSpeed = uploadSpeed;
         }
 
         public void LoadHistory(double[] downloads, double[] uploads, double peakSpeed)
@@ -124,91 +272,6 @@ namespace SmartDeployTool.Controls
             UpdateChart();
         }
 
-        private void UpdateChart()
-        {
-            if (_downloadFillPath == null || _uploadFillPath == null ||
-                _downloadPath == null || _uploadPath == null) return;
-
-            var width = ActualWidth > 0 ? ActualWidth : Width;
-            var height = ActualHeight > 0 ? ActualHeight : Height;
-
-            if (width <= 0 || height <= 0) return;
-
-            var padding = 4;
-            var chartWidth = width - padding * 2;
-            var chartHeight = height - padding * 2;
-
-            if (_downloadHistory.Count < 2)
-            {
-                _downloadFillPath.Data = Geometry.Empty;
-                _uploadFillPath.Data = Geometry.Empty;
-                _downloadPath.Data = Geometry.Empty;
-                _uploadPath.Data = Geometry.Empty;
-                return;
-            }
-
-            var downloadPoints = CreatePoints(_downloadHistory, chartWidth, chartHeight, padding);
-            var uploadPoints = CreatePoints(_uploadHistory, chartWidth, chartHeight, padding);
-
-            _downloadFillPath.Data = CreateFilledArea(downloadPoints, chartHeight, padding);
-            _uploadFillPath.Data = CreateFilledArea(uploadPoints, chartHeight, padding);
-            _downloadPath.Data = CreateLine(downloadPoints);
-            _uploadPath.Data = CreateLine(uploadPoints);
-        }
-
-        private Point[] CreatePoints(Queue<double> data, double chartWidth, double chartHeight, double padding)
-        {
-            var points = new Point[data.Count];
-            var i = 0;
-            var xStep = chartWidth / (MaxPoints - 1);
-            var startIndex = MaxPoints - data.Count;
-
-            foreach (var value in data)
-            {
-                var x = padding + (startIndex + i) * xStep;
-                var y = padding + chartHeight - (value / _peakSpeed) * chartHeight;
-                points[i++] = new Point(x, y);
-            }
-
-            return points;
-        }
-
-        private Geometry CreateLine(Point[] points)
-        {
-            if (points.Length < 2) return Geometry.Empty;
-
-            var geometry = new StreamGeometry();
-            using (var context = geometry.Open())
-            {
-                context.BeginFigure(points[0], false, false);
-                for (var i = 1; i < points.Length; i++)
-                {
-                    context.LineTo(points[i], true, false);
-                }
-            }
-            geometry.Freeze();
-            return geometry;
-        }
-
-        private Geometry CreateFilledArea(Point[] points, double chartHeight, double padding)
-        {
-            if (points.Length < 2) return Geometry.Empty;
-
-            var geometry = new StreamGeometry();
-            using (var context = geometry.Open())
-            {
-                context.BeginFigure(new Point(points[0].X, padding + chartHeight), true, true);
-                context.LineTo(points[0], true, false);
-                for (var i = 1; i < points.Length; i++)
-                {
-                    context.LineTo(points[i], true, false);
-                }
-                context.LineTo(new Point(points[^1].X, padding + chartHeight), true, false);
-            }
-            geometry.Freeze();
-            return geometry;
-        }
-
         protected override void OnRenderSizeChanged(SizeChangedInfo sizeInfo)
         {
             base.OnRenderSizeChanged(sizeInfo);
@@ -218,20 +281,13 @@ namespace SmartDeployTool.Controls
         public override void OnApplyTemplate()
         {
             base.OnApplyTemplate();
-            _downloadFillPath = GetTemplateChild("PART_DownloadFill") as Path;
-            _uploadFillPath = GetTemplateChild("PART_UploadFill") as Path;
-            _downloadPath = GetTemplateChild("PART_DownloadPath") as Path;
-            _uploadPath = GetTemplateChild("PART_UploadPath") as Path;
 
-            if (_downloadFillPath != null)
-                RenderOptions.SetCachingHint(_downloadFillPath, CachingHint.Cache);
-            if (_uploadFillPath != null)
-                RenderOptions.SetCachingHint(_uploadFillPath, CachingHint.Cache);
-            if (_downloadPath != null)
-                RenderOptions.SetCachingHint(_downloadPath, CachingHint.Cache);
-            if (_uploadPath != null)
-                RenderOptions.SetCachingHint(_uploadPath, CachingHint.Cache);
+            _dlPath = GetTemplateChild("PART_DownloadPath") as Shapes.Path;
+            _ulPath = GetTemplateChild("PART_UploadPath") as Shapes.Path;
+            _dlFill = GetTemplateChild("PART_DownloadFill") as Shapes.Path;
+            _ulFill = GetTemplateChild("PART_UploadFill") as Shapes.Path;
 
+            UpdateFillBrushes();
             UpdateChart();
         }
     }

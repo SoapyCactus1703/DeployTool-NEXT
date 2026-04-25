@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Microsoft.Extensions.DependencyInjection;
 using SmartDeployTool.Models;
+using SmartDeployTool.ViewModels;
 
 namespace SmartDeployTool.Services
 {
@@ -58,42 +59,67 @@ namespace SmartDeployTool.Services
 
         public void ShowFlowDeploymentDialog(DeploymentPlan plan)
         {
-            var dialog = new Views.FlowDeploymentDialog(_configService, plan, _cpuDetectionService, this);
+            var viewModel = new FlowDeploymentViewModel(_configService, plan, _cpuDetectionService, this);
+            var dialog = new Views.FlowDeploymentDialog(viewModel);
             dialog.Owner = GetMainWindow();
             dialog.ShowDialog();
         }
 
         public void ShowSingleItemDialog(SingleItemConfig item)
         {
-            var dialog = new Views.SingleItemDialog(item, this, _planBuilder);
-            dialog.Owner = GetMainWindow();
-            dialog.ShowDialog();
+            // 特殊处理：WPS 激活直接显示密码输入框
+            if (item.Id == "wps_activation")
+            {
+                var appConfigProvider = _serviceProvider.GetService(typeof(IAppConfigProvider)) as IAppConfigProvider;
+                appConfigProvider?.Reload();
+                var encryptedKey = appConfigProvider?.WpsActivationKey;
+                
+                if (string.IsNullOrEmpty(encryptedKey))
+                {
+                    ShowError("未配置 WPS 激活码", "错误");
+                    return;
+                }
+
+                var dialog = new Views.WpsActivationDialog(encryptedKey)
+                {
+                    Owner = GetMainWindow()
+                };
+                dialog.ShowDialog();
+                return;
+            }
+
+            // 其他单项功能正常显示确认对话框
+            var normalDialog = new Views.SingleItemDialog(item, this, _planBuilder);
+            normalDialog.Owner = GetMainWindow();
+            normalDialog.ShowDialog();
         }
 
         public void ShowCustomDeploymentDialog()
         {
-            var dialog = new Views.CustomDeploymentDialog(_configService, _cpuDetectionService, this, _planBuilder);
+            var viewModel = new CustomDeploymentViewModel(_configService, _cpuDetectionService, this, _planBuilder);
+            var dialog = new Views.CustomDeploymentDialog(viewModel);
             dialog.Owner = GetMainWindow();
             dialog.ShowDialog();
         }
 
         public void ShowDeploymentProgress(DeploymentPlan plan, Dictionary<string, string> userSelections)
         {
-            var progressWindow = new Views.DeploymentProgressWindow(_executor, plan, userSelections);
+            var viewModel = new DeploymentProgressViewModel(_executor, this, plan, userSelections);
+            var progressWindow = new Views.DeploymentProgressWindow(viewModel);
             progressWindow.Owner = GetMainWindow();
             progressWindow.ShowDialog();
         }
 
         public void ShowSettingsWindow()
         {
-            var settingsWindow = new Views.SettingsWindow(_settingsService, _logService);
+            var settingsWindow = new Views.SettingsWindow(_settingsService, _logService, (IAppConfigProvider)_serviceProvider.GetService(typeof(IAppConfigProvider))!);
             settingsWindow.Owner = GetMainWindow();
             settingsWindow.ShowDialog();
         }
 
         public void ShowUpdateWindow()
         {
-            var viewModel = _serviceProvider.GetRequiredService<ViewModels.UpdateViewModel>();
+            var viewModel = _serviceProvider.GetRequiredService<UpdateViewModel>();
             var updateWindow = new Views.UpdateWindow(viewModel);
             updateWindow.Owner = GetMainWindow();
             updateWindow.ShowDialog();
@@ -128,7 +154,7 @@ namespace SmartDeployTool.Services
 
         public void ShowSystemDetailWindow()
         {
-            var viewModel = _serviceProvider.GetRequiredService<ViewModels.SystemDetailViewModel>();
+            var viewModel = _serviceProvider.GetRequiredService<SystemDetailViewModel>();
             _systemDetailWindow = new Views.SystemDetailWindow
             {
                 DataContext = viewModel,

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Windows;
+using System.Windows.Input;
 using SmartDeployTool.Models;
 using SmartDeployTool.Services;
 
@@ -20,6 +21,11 @@ namespace SmartDeployTool.Views
             _item = item;
 
             InitializeUI();
+
+            KeyDown += (s, e) =>
+            {
+                if (e.Key == Key.Escape) DialogResult = false;
+            };
         }
 
         private void InitializeUI()
@@ -73,6 +79,7 @@ namespace SmartDeployTool.Views
 
             _dialogService.ShowDeploymentProgress(plan, new Dictionary<string, string>());
             DialogResult = true;
+            Close();
         }
     }
 }

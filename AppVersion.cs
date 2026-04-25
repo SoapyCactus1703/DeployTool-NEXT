@@ -5,7 +5,7 @@ namespace SmartDeployTool
     public static class AppVersion
     {
         private static readonly string _version = GetAssemblyVersion();
-        private static readonly string _suffix = "beta";
+        private static readonly string _suffix = GetAssemblyVersionSuffix();
 
         public static string Version => _version;
         public static string Suffix => _suffix;
@@ -21,6 +21,17 @@ namespace SmartDeployTool
         {
             var version = Assembly.GetExecutingAssembly().GetName().Version;
             return version != null ? $"{version.Major}.{version.Minor}.{version.Build}" : "1.0.0";
+        }
+
+        private static string GetAssemblyVersionSuffix()
+        {
+            var attr = Assembly.GetExecutingAssembly()
+                .GetCustomAttribute<AssemblyInformationalVersionAttribute>();
+            if (attr?.InformationalVersion == null) return "";
+
+            var infoVersion = attr.InformationalVersion;
+            var dashIndex = infoVersion.IndexOf('-');
+            return dashIndex >= 0 ? infoVersion[(dashIndex + 1)..] : "";
         }
     }
 }

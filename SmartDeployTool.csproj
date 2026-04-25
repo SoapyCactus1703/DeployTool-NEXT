@@ -9,10 +9,11 @@
     <ApplicationIcon>icon.ico</ApplicationIcon>
     <AssemblyName>西林民高系统工具箱</AssemblyName>
     <RootNamespace>SmartDeployTool</RootNamespace>
-    <Version>15.0.2</Version>
-    <AssemblyVersion>15.0.2.0</AssemblyVersion>
-    <FileVersion>15.0.2.0</FileVersion>
-    <InformationalVersion>15.0.2-beta</InformationalVersion>
+    <Version>15.5.1</Version>
+    <AssemblyVersion>15.5.1.0</AssemblyVersion>
+    <FileVersion>15.5.1.0</FileVersion>
+    <InformationalVersion>15.5.1</InformationalVersion>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <Authors>带点橘子味的馒头</Authors>
     <Company>西林县民族高级中学</Company>
     <Product>西林民高系统工具箱</Product>
@@ -44,9 +45,9 @@
 
   <ItemGroup>
     <PackageReference Include="LibreHardwareMonitorLib" Version="0.9.6" />
-    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.0" />
-    <PackageReference Include="System.Management" Version="10.0.2" />
-    <PackageReference Include="System.ServiceProcess.ServiceController" Version="10.0.2" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.7" />
+    <PackageReference Include="System.Management" Version="10.0.7" />
+    <PackageReference Include="System.ServiceProcess.ServiceController" Version="10.0.7" />
   </ItemGroup>
 
   <ItemGroup>
@@ -57,17 +58,16 @@
     <None Update="Data\Config\appsettings.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
-  </ItemGroup>
-
-  <ItemGroup>
-    <None Update="runtimes\**\*">
+    <None Update="Data\Plans\**\*">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
   </ItemGroup>
 
   <ItemGroup>
-    <Content Remove="Data\**\*"/>
-    <None Remove="Data\**\*"/>
+    <None Remove="Data\Config\appsettings.json"/>
+    <None Remove="Data\Files\**\*"/>
+    <Content Remove="Data\Files\**\*"/>
+    <EmbeddedResource Remove="Data\Files\**\*"/>
   </ItemGroup>
 
 </Project>

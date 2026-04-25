@@ -9,8 +9,8 @@
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type local:NetworkChart}">
                     <Grid Width="{TemplateBinding Width}" Height="{TemplateBinding Height}">
-                        <Path x:Name="PART_DownloadFill" Fill="{TemplateBinding DownloadColor}" Opacity="0.12"/>
-                        <Path x:Name="PART_UploadFill" Fill="{TemplateBinding UploadColor}" Opacity="0.12"/>
+                        <Path x:Name="PART_DownloadFill"/>
+                        <Path x:Name="PART_UploadFill"/>
                         <Path x:Name="PART_DownloadPath" Stroke="{TemplateBinding DownloadColor}"
                               StrokeThickness="2" Fill="Transparent"
                               StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>

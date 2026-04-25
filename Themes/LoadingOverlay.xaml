@@ -2,6 +2,8 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:local="clr-namespace:SmartDeployTool.Controls">
 
+    <BooleanToVisibilityConverter x:Key="BoolToVisibilityConverter"/>
+
     <Style TargetType="{x:Type local:LoadingOverlay}">
         <Setter Property="Template">
             <Setter.Value>
@@ -10,11 +12,11 @@
                         <ContentPresenter Content="{TemplateBinding Content}"/>
                         
                         <Grid x:Name="OverlayGrid" 
-                              Background="#CC000000" 
+                              Background="{DynamicResource OverlayBackgroundBrush}"
                               Visibility="Collapsed"
                               Panel.ZIndex="1000">
                             
-                            <Border Background="#F0F0F0" 
+                            <Border Background="{DynamicResource CardBackgroundBrush}"
                                     CornerRadius="8" 
                                     Padding="30,20"
                                     HorizontalAlignment="Center"
@@ -26,7 +28,7 @@
                                 <StackPanel Width="280">
                                     <TextBlock Text="{TemplateBinding LoadingText}"
                                                FontSize="14"
-                                               Foreground="#333"
+                                               Foreground="{DynamicResource PrimaryTextBrush}"
                                                TextWrapping="Wrap"
                                                TextAlignment="Center"
                                                Margin="0,0,0,15"/>
@@ -41,7 +43,7 @@
                                     <TextBlock x:Name="ProgressText"
                                                Text="{Binding Progress, RelativeSource={RelativeSource TemplatedParent}, StringFormat={}{0:F0}%}"
                                                FontSize="12"
-                                               Foreground="#666"
+                                               Foreground="{DynamicResource SecondaryTextBrush}"
                                                TextAlignment="Center"
                                                Margin="0,8,0,0"
                                                Visibility="{TemplateBinding ShowProgress, Converter={StaticResource BoolToVisibilityConverter}}"/>

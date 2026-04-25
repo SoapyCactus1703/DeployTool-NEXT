@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using System.Windows.Threading;
@@ -17,6 +18,32 @@ namespace SmartDeployTool.ViewModels
         private int _selectedUacIndex;
         private bool _isInitialized = false;
         private bool _isRefreshing = false;
+        private bool _isOperating;
+
+        public bool IsOperating
+        {
+            get => _isOperating;
+            set => SetProperty(ref _isOperating, value);
+        }
+
+        private record OptimizationAction(
+            string Name,
+            string ConfirmMessage,
+            string SuccessMessage,
+            Func<Task> ExecuteAsync
+        );
+
+        private record ToggleAction(
+            string Name,
+            string ConfirmTemplate,
+            string SuccessTemplate,
+            Func<int, Task> ExecuteAsync,
+            Func<Task<bool>> IsEnabledAsync,
+            string WarningMessage
+        );
+
+        private readonly List<OptimizationAction> _optimizationActions;
+        private readonly List<ToggleAction> _toggleActions;
 
         public int SelectedPowerPlanIndex
         {
@@ -25,7 +52,7 @@ namespace SmartDeployTool.ViewModels
             {
                 if (SetProperty(ref _selectedPowerPlanIndex, value))
                 {
-                    if (_isInitialized && !_isRefreshing)
+                    if (_isInitialized && !_isRefreshing && !_isOperating)
                     {
                         _ = SetPowerPlanAsync(value);
                     }
@@ -40,9 +67,9 @@ namespace SmartDeployTool.ViewModels
             {
                 if (SetProperty(ref _selectedAutoUpdateIndex, value))
                 {
-                    if (_isInitialized && !_isRefreshing)
+                    if (_isInitialized && !_isRefreshing && !_isOperating)
                     {
-                        _ = SetAutoUpdateAsync(value);
+                        _ = ExecuteToggleAsync(_toggleActions[0], value);
                     }
                 }
             }
@@ -55,9 +82,9 @@ namespace SmartDeployTool.ViewModels
             {
                 if (SetProperty(ref _selectedHibernateIndex, value))
                 {
-                    if (_isInitialized && !_isRefreshing)
+                    if (_isInitialized && !_isRefreshing && !_isOperating)
                     {
-                        _ = SetHibernateAsync(value);
+                        _ = ExecuteToggleAsync(_toggleActions[1], value);
                     }
                 }
             }
@@ -70,9 +97,9 @@ namespace SmartDeployTool.ViewModels
             {
                 if (SetProperty(ref _selectedUacIndex, value))
                 {
-                    if (_isInitialized && !_isRefreshing)
+                    if (_isInitialized && !_isRefreshing && !_isOperating)
                     {
-                        _ = SetUacAsync(value);
+                        _ = ExecuteToggleAsync(_toggleActions[2], value);
                     }
                 }
             }
@@ -92,29 +119,101 @@ namespace SmartDeployTool.ViewModels
             _optimizationService = optimizationService;
             _dialogService = dialogService;
 
-            CleanTempCommand = new AsyncRelayCommand(ExecuteCleanTempAsync);
-            ResetHostsCommand = new AsyncRelayCommand(ExecuteResetHostsAsync);
-            CleanWindowsUpdateCacheCommand = new AsyncRelayCommand(ExecuteCleanWindowsUpdateCacheAsync);
-            FlushDnsCommand = new AsyncRelayCommand(ExecuteFlushDnsAsync);
-            CleanThumbnailCacheCommand = new AsyncRelayCommand(ExecuteCleanThumbnailCacheAsync);
-            RestartExplorerCommand = new AsyncRelayCommand(ExecuteRestartExplorerAsync);
-            CleanUpdateResidueCommand = new AsyncRelayCommand(ExecuteCleanUpdateResidueAsync);
-            ResetLspCommand = new AsyncRelayCommand(ExecuteResetLspAsync);
+            _optimizationActions = new List<OptimizationAction>
+            {
+                new("清理临时文件",
+                    "将清理以下位置的临时文件：\n\n• 用户临时文件夹 (%TEMP%)\n• Windows临时文件夹\n\n部分正在使用的文件可能无法删除。\n\n确定要执行吗？",
+                    "临时文件清理完成！",
+                    _optimizationService.CleanTempFilesAsync),
+                new("重置HOSTS",
+                    "将重置HOSTS文件为Windows默认内容。\n\n当前的HOSTS文件内容将被覆盖，此操作不可撤销。\n\n确定要执行吗？",
+                    "HOSTS文件已重置为默认内容！",
+                    _optimizationService.ResetHostsFileAsync),
+                new("清理系统缓存",
+                    "将执行以下操作：\n\n• 停止 BITS 后台智能传输服务\n• 停止 Windows Update 服务\n• 清理 SoftwareDistribution\\Download 缓存\n• 重新启动相关服务\n\n如果正在下载更新，可能会导致更新失败。\n\n确定要执行吗？",
+                    "Windows更新缓存清理完成！",
+                    _optimizationService.CleanWindowsUpdateCacheAsync),
+                new("清理DNS缓存",
+                    "将刷新DNS解析缓存。\n\n这可以解决部分网络连接问题。\n\n确定要执行吗？",
+                    "DNS缓存已清理！",
+                    _optimizationService.FlushDnsAsync),
+                new("清理缩略图缓存",
+                    "将清理Windows缩略图缓存文件。\n\n缓存会在下次浏览图片时自动重建。\n\n确定要执行吗？",
+                    "缩略图缓存清理完成！",
+                    _optimizationService.CleanThumbnailCacheAsync),
+                new("重启资源管理器",
+                    "将重启Windows资源管理器进程。\n\n• 桌面临时会闪烁一下\n• 任务栏和桌面图标会重新加载\n• 未保存的文件夹窗口状态可能丢失\n\n确定要执行吗？",
+                    "",
+                    _optimizationService.RestartExplorerAsync),
+                new("清理更新残留",
+                    "将清理以下位置的更新残留文件：\n\n• SoftwareDistribution\\Download\n• WinSxS\\Backup\n• Windows\\Temp\n\n此操作会停止相关服务，完成后自动恢复。\n\n确定要执行吗？",
+                    "更新残留文件清理完成！",
+                    _optimizationService.CleanUpdateResidueAsync),
+                new("LSP修复/网络重置",
+                    "将执行以下网络重置操作：\n\n• 重置 Winsock 目录\n• 重置 IP 协议栈\n• 刷新 DNS 缓存\n\n此操作可以解决部分网络连接问题。\n建议在操作完成后重启计算机。\n\n确定要执行吗？",
+                    "网络重置完成！\n\n建议重启计算机以使更改生效。",
+                    _optimizationService.ResetLspAsync)
+            };
+
+            _toggleActions = new List<ToggleAction>
+            {
+                new("Windows自动更新",
+                    "确定要{0}Windows自动更新吗？",
+                    "Windows自动更新已{0}！",
+                    async idx => { if (idx == 0) await _optimizationService.DisableAutoUpdateAsync(); else await _optimizationService.EnableAutoUpdateAsync(); },
+                    _optimizationService.IsAutoUpdateEnabledAsync,
+                    ""),
+                new("系统休眠",
+                    "确定要{0}系统休眠吗？\n\n{1}",
+                    "系统休眠已{0}！",
+                    async idx => { if (idx == 0) await _optimizationService.DisableHibernateAsync(); else await _optimizationService.EnableHibernateAsync(); },
+                    _optimizationService.IsHibernateEnabledAsync,
+                    ""),
+                new("用户账户控制",
+                    "确定要{0}用户账户控制(UAC)吗？\n\n{1}",
+                    "用户账户控制已{0}！\n\n可能需要重启系统才能生效。",
+                    async idx => { if (idx == 0) await _optimizationService.DisableUacAsync(); else await _optimizationService.EnableUacAsync(); },
+                    _optimizationService.IsUacEnabledAsync,
+                    "⚠️ 关闭UAC会降低系统安全性，可能导致恶意软件更容易运行。")
+            };
+
+            CleanTempCommand = new AsyncRelayCommand(() => ExecuteOptimizationAsync(_optimizationActions[0]));
+            ResetHostsCommand = new AsyncRelayCommand(() => ExecuteOptimizationAsync(_optimizationActions[1]));
+            CleanWindowsUpdateCacheCommand = new AsyncRelayCommand(() => ExecuteOptimizationAsync(_optimizationActions[2]));
+            FlushDnsCommand = new AsyncRelayCommand(() => ExecuteOptimizationAsync(_optimizationActions[3]));
+            CleanThumbnailCacheCommand = new AsyncRelayCommand(() => ExecuteOptimizationAsync(_optimizationActions[4]));
+            RestartExplorerCommand = new AsyncRelayCommand(() => ExecuteOptimizationAsync(_optimizationActions[5]));
+            CleanUpdateResidueCommand = new AsyncRelayCommand(() => ExecuteOptimizationAsync(_optimizationActions[6]));
+            ResetLspCommand = new AsyncRelayCommand(() => ExecuteOptimizationAsync(_optimizationActions[7]));
 
             _refreshTimer = new DispatcherTimer
             {
-                Interval = TimeSpan.FromSeconds(3)
+                Interval = TimeSpan.FromSeconds(30)
             };
             _refreshTimer.Tick += RefreshTimer_Tick;
 
             _ = InitializeCurrentSettingsAsync();
-            _refreshTimer.Start();
         }
 
         public override void Dispose()
         {
-            _refreshTimer?.Stop();
+            if (_refreshTimer != null)
+            {
+                _refreshTimer.Stop();
+                _refreshTimer.Tick -= RefreshTimer_Tick;
+            }
             base.Dispose();
+        }
+
+        public void OnPageVisible()
+        {
+            _ = RefreshSystemStatusAsync();
+            _refreshTimer?.Start();
+        }
+
+        public void OnPageHidden()
+        {
+            _refreshTimer?.Stop();
         }
 
         private async void RefreshTimer_Tick(object? sender, EventArgs e)
@@ -196,122 +295,56 @@ namespace SmartDeployTool.ViewModels
             _isRefreshing = false;
         }
 
-        private async Task ExecuteCleanTempAsync()
+        private async Task ExecuteOptimizationAsync(OptimizationAction action)
         {
-            if (!_dialogService.ShowConfirm(
-                "将清理以下位置的临时文件：\n\n" +
-                "• 用户临时文件夹 (%TEMP%)\n" +
-                "• Windows临时文件夹\n\n" +
-                "部分正在使用的文件可能无法删除。\n\n" +
-                "确定要执行吗？",
-                "清理临时文件"))
-                return;
+            if (!_dialogService.ShowConfirm(action.ConfirmMessage, action.Name)) return;
 
-            await _optimizationService.CleanTempFilesAsync();
-            _dialogService.ShowInfo("临时文件清理完成！", "完成");
+            try
+            {
+                IsOperating = true;
+                await action.ExecuteAsync();
+                if (!string.IsNullOrEmpty(action.SuccessMessage))
+                {
+                    _dialogService.ShowInfo(action.SuccessMessage, "完成");
+                }
+            }
+            catch (Exception ex)
+            {
+                HandleException(ex);
+            }
+            finally
+            {
+                IsOperating = false;
+                await RefreshSystemStatusAsync();
+            }
         }
 
-        private async Task ExecuteResetHostsAsync()
+        private async Task ExecuteToggleAsync(ToggleAction action, int index)
         {
-            if (!_dialogService.ShowConfirm(
-                "将重置HOSTS文件为Windows默认内容。\n\n" +
-                "当前的HOSTS文件内容将被覆盖，此操作不可撤销。\n\n" +
-                "确定要执行吗？",
-                "重置HOSTS"))
+            var status = index == 1 ? "开启" : "关闭";
+            var warning = action.WarningMessage;
+            var extraInfo = index == 0 && !string.IsNullOrEmpty(warning) ? warning : "";
+            var confirmMessage = string.Format(action.ConfirmTemplate, status, extraInfo);
+
+            if (!_dialogService.ShowConfirm(confirmMessage, $"{action.Name}设置"))
+            {
+                await RefreshSystemStatusAsync();
                 return;
+            }
 
-            await _optimizationService.ResetHostsFileAsync();
-            _dialogService.ShowInfo("HOSTS文件已重置为默认内容！", "完成");
-        }
-
-        private async Task ExecuteCleanWindowsUpdateCacheAsync()
-        {
-            if (!_dialogService.ShowConfirm(
-                "将执行以下操作：\n\n" +
-                "• 停止 BITS 后台智能传输服务\n" +
-                "• 停止 Windows Update 服务\n" +
-                "• 清理 SoftwareDistribution\\Download 缓存\n" +
-                "• 重新启动相关服务\n\n" +
-                "如果正在下载更新，可能会导致更新失败。\n\n" +
-                "确定要执行吗？",
-                "清理系统缓存"))
-                return;
-
-            await _optimizationService.CleanWindowsUpdateCacheAsync();
-            _dialogService.ShowInfo("Windows更新缓存清理完成！", "完成");
-        }
-
-        private async Task ExecuteFlushDnsAsync()
-        {
-            if (!_dialogService.ShowConfirm(
-                "将刷新DNS解析缓存。\n\n" +
-                "这可以解决部分网络连接问题。\n\n" +
-                "确定要执行吗？",
-                "清理DNS缓存"))
-                return;
-
-            await _optimizationService.FlushDnsAsync();
-            _dialogService.ShowInfo("DNS缓存已清理！", "完成");
-        }
-
-        private async Task ExecuteCleanThumbnailCacheAsync()
-        {
-            if (!_dialogService.ShowConfirm(
-                "将清理Windows缩略图缓存文件。\n\n" +
-                "缓存会在下次浏览图片时自动重建。\n\n" +
-                "确定要执行吗？",
-                "清理缩略图缓存"))
-                return;
-
-            await _optimizationService.CleanThumbnailCacheAsync();
-            _dialogService.ShowInfo("缩略图缓存清理完成！", "完成");
-        }
-
-        private async Task ExecuteRestartExplorerAsync()
-        {
-            if (!_dialogService.ShowConfirm(
-                "将重启Windows资源管理器进程。\n\n" +
-                "• 桌面临时会闪烁一下\n" +
-                "• 任务栏和桌面图标会重新加载\n" +
-                "• 未保存的文件夹窗口状态可能丢失\n\n" +
-                "确定要执行吗？",
-                "重启资源管理器"))
-                return;
-
-            await _optimizationService.RestartExplorerAsync();
-        }
-
-        private async Task ExecuteCleanUpdateResidueAsync()
-        {
-            if (!_dialogService.ShowConfirm(
-                "将清理以下位置的更新残留文件：\n\n" +
-                "• SoftwareDistribution\\Download\n" +
-                "• WinSxS\\Backup\n" +
-                "• Windows\\Temp\n\n" +
-                "此操作会停止相关服务，完成后自动恢复。\n\n" +
-                "确定要执行吗？",
-                "清理更新残留"))
-                return;
-
-            await _optimizationService.CleanUpdateResidueAsync();
-            _dialogService.ShowInfo("更新残留文件清理完成！", "完成");
-        }
-
-        private async Task ExecuteResetLspAsync()
-        {
-            if (!_dialogService.ShowConfirm(
-                "将执行以下网络重置操作：\n\n" +
-                "• 重置 Winsock 目录\n" +
-                "• 重置 IP 协议栈\n" +
-                "• 刷新 DNS 缓存\n\n" +
-                "此操作可以解决部分网络连接问题。\n" +
-                "建议在操作完成后重启计算机。\n\n" +
-                "确定要执行吗？",
-                "LSP修复/网络重置"))
-                return;
-
-            await _optimizationService.ResetLspAsync();
-            _dialogService.ShowInfo("网络重置完成！\n\n建议重启计算机以使更改生效。", "完成");
+            try
+            {
+                await action.ExecuteAsync(index);
+                _dialogService.ShowInfo(string.Format(action.SuccessTemplate, status), "完成");
+            }
+            catch (Exception ex)
+            {
+                HandleException(ex);
+            }
+            finally
+            {
+                await RefreshSystemStatusAsync();
+            }
         }
 
         private async Task SetPowerPlanAsync(int index)
@@ -324,9 +357,7 @@ namespace SmartDeployTool.ViewModels
                 _ => "平衡"
             };
 
-            if (!_dialogService.ShowConfirm(
-                $"确定要将电源计划切换为【{planName}】吗？",
-                "切换电源计划"))
+            if (!_dialogService.ShowConfirm($"确定要将电源计划切换为【{planName}】吗？", "切换电源计划"))
             {
                 await RefreshSystemStatusAsync();
                 return;
@@ -339,70 +370,20 @@ namespace SmartDeployTool.ViewModels
                 2 => "Power Saver",
                 _ => "Balanced"
             };
-            await _optimizationService.SetPowerPlanAsync(actualPlanName);
-            _dialogService.ShowInfo($"电源计划已切换为【{planName}】！", "完成");
-        }
 
-        private async Task SetAutoUpdateAsync(int index)
-        {
-            var status = index == 1 ? "开启" : "关闭";
-
-            if (!_dialogService.ShowConfirm(
-                $"确定要{status}Windows自动更新吗？",
-                "Windows更新设置"))
+            try
+            {
+                await _optimizationService.SetPowerPlanAsync(actualPlanName);
+                _dialogService.ShowInfo($"电源计划已切换为【{planName}】！", "完成");
+            }
+            catch (Exception ex)
+            {
+                HandleException(ex);
+            }
+            finally
             {
                 await RefreshSystemStatusAsync();
-                return;
             }
-
-            if (index == 0)
-                await _optimizationService.DisableAutoUpdateAsync();
-            else
-                await _optimizationService.EnableAutoUpdateAsync();
-
-            _dialogService.ShowInfo($"Windows自动更新已{status}！", "完成");
-        }
-
-        private async Task SetHibernateAsync(int index)
-        {
-            var status = index == 1 ? "开启" : "关闭";
-
-            if (!_dialogService.ShowConfirm(
-                $"确定要{status}系统休眠吗？\n\n" +
-                (index == 1 ? "开启休眠会占用与内存大小相当的磁盘空间。" : "关闭休眠可以释放磁盘空间，但将无法使用快速启动功能。"),
-                "系统休眠设置"))
-            {
-                await RefreshSystemStatusAsync();
-                return;
-            }
-
-            if (index == 0)
-                await _optimizationService.DisableHibernateAsync();
-            else
-                await _optimizationService.EnableHibernateAsync();
-
-            _dialogService.ShowInfo($"系统休眠已{status}！", "完成");
-        }
-
-        private async Task SetUacAsync(int index)
-        {
-            var status = index == 1 ? "开启" : "关闭";
-
-            if (!_dialogService.ShowConfirm(
-                $"确定要{status}用户账户控制(UAC)吗？\n\n" +
-                (index == 0 ? "⚠️ 关闭UAC会降低系统安全性，可能导致恶意软件更容易运行。" : ""),
-                "用户账户控制设置"))
-            {
-                await RefreshSystemStatusAsync();
-                return;
-            }
-
-            if (index == 0)
-                await _optimizationService.DisableUacAsync();
-            else
-                await _optimizationService.EnableUacAsync();
-
-            _dialogService.ShowInfo($"用户账户控制已{status}！\n\n可能需要重启系统才能生效。", "完成");
         }
     }
 }

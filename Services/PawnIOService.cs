@@ -131,7 +131,7 @@ namespace SmartDeployTool.Services
         private string GetLocalSetupPath()
         {
             var appDir = AppDomain.CurrentDomain.BaseDirectory;
-            return Path.Combine(appDir, "Data", "Drivers", "PawnIO_setup.exe");
+            return Path.Combine(appDir, "Data", "Files", "Drivers", "PawnIO_setup.exe");
         }
     }
 }

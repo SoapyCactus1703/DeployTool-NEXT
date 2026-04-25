@@ -28,11 +28,7 @@ namespace SmartDeployTool.Helpers
             using var process = Process.Start(startInfo);
             if (process == null) return;
 
-            ct.Register(() =>
-            {
-                try { if (!process.HasExited) process.Kill(entireProcessTree: true); }
-                catch { }
-            });
+            RegisterCancellation(process, ct);
 
             await process.WaitForExitAsync(ct);
         }
@@ -46,20 +42,23 @@ namespace SmartDeployTool.Helpers
                 CreateNoWindow = true,
                 UseShellExecute = false,
                 RedirectStandardOutput = true,
-                StandardOutputEncoding = Encoding.GetEncoding(Console.OutputEncoding.CodePage)
+                RedirectStandardError = true,
+                StandardOutputEncoding = Encoding.GetEncoding(Console.OutputEncoding.CodePage),
+                StandardErrorEncoding = Encoding.GetEncoding(Console.OutputEncoding.CodePage)
             };
 
             using var process = Process.Start(startInfo);
             if (process == null) return string.Empty;
 
-            ct.Register(() =>
-            {
-                try { if (!process.HasExited) process.Kill(entireProcessTree: true); }
-                catch { }
-            });
+            RegisterCancellation(process, ct);
 
-            var output = await process.StandardOutput.ReadToEndAsync(ct);
+            var outputTask = process.StandardOutput.ReadToEndAsync(ct);
+            var errorTask = process.StandardError.ReadToEndAsync(ct);
+
             await process.WaitForExitAsync(ct);
+
+            var output = await outputTask;
+            _ = await errorTask;
             return output;
         }
 
@@ -83,14 +82,19 @@ namespace SmartDeployTool.Helpers
             if (startInfo.RedirectStandardError)
                 process.BeginErrorReadLine();
 
+            RegisterCancellation(process, ct);
+
+            await process.WaitForExitAsync(ct);
+            return process.ExitCode;
+        }
+
+        private static void RegisterCancellation(Process process, CancellationToken ct)
+        {
             ct.Register(() =>
             {
                 try { if (!process.HasExited) process.Kill(entireProcessTree: true); }
                 catch { }
             });
-
-            await process.WaitForExitAsync(ct);
-            return process.ExitCode;
         }
     }
 }

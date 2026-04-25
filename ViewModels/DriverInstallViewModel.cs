@@ -21,6 +21,8 @@ namespace SmartDeployTool.ViewModels
         public bool IsServerConnected => _connectionService.IsConnected;
         public string ConnectionStatus => _connectionService.StatusText;
         public string ConnectionStatusColor => _connectionService.StatusColor;
+        public bool IsOffline => !IsServerConnected;
+        public bool Is360DriverAvailable => _sdioService.Is360DriverAvailable;
 
         private string _sdioStatusText = "SDIO 未加载";
         public string SdioStatusText
@@ -40,8 +42,25 @@ namespace SmartDeployTool.ViewModels
         public bool ShowProgress
         {
             get => _showProgress;
-            set => SetProperty(ref _showProgress, value);
+            set
+            {
+                if (SetProperty(ref _showProgress, value))
+                    OnPropertyChanged(nameof(ShowInstallProgress));
+            }
         }
+
+        private bool _isScanning;
+        public bool IsScanning
+        {
+            get => _isScanning;
+            set
+            {
+                if (SetProperty(ref _isScanning, value))
+                    OnPropertyChanged(nameof(ShowInstallProgress));
+            }
+        }
+
+        public bool ShowInstallProgress => ShowProgress && !IsScanning;
 
         private double _scanProgress;
         public double ScanProgress
@@ -125,6 +144,7 @@ namespace SmartDeployTool.ViewModels
         public ICommand InstallAllCommand { get; }
         public ICommand CancelCommand { get; }
         public ICommand RefreshConnectionCommand { get; }
+        public ICommand Launch360DriverCommand { get; }
 
         public DriverInstallViewModel(
             ISdioService sdioService,
@@ -141,10 +161,11 @@ namespace SmartDeployTool.ViewModels
             _connectionService.ConnectionStateChanged += OnConnectionStateChanged;
             _sdioService.PathRefreshed += OnSdioPathRefreshed;
 
-            ScanCommand = new AsyncRelayCommand(ScanAsync, () => !ShowProgress && IsServerConnected);
+            ScanCommand = new AsyncRelayCommand(ScanAsync, () => !ShowProgress && _sdioService.IsSdioAvailable);
             InstallAllCommand = new AsyncRelayCommand(InstallAllAsync, () => HasInstallableDrivers && !ShowProgress);
             CancelCommand = new RelayCommand(_ => Cancel(), _ => ShowProgress);
             RefreshConnectionCommand = new AsyncRelayCommand(RefreshConnectionStatusAsync);
+            Launch360DriverCommand = new RelayCommand(_ => Launch360Driver(), _ => Is360DriverAvailable);
 
             UpdateSdioStatus();
         }
@@ -183,6 +204,8 @@ namespace SmartDeployTool.ViewModels
                 OnPropertyChanged(nameof(IsServerConnected));
                 OnPropertyChanged(nameof(ConnectionStatus));
                 OnPropertyChanged(nameof(ConnectionStatusColor));
+                OnPropertyChanged(nameof(IsOffline));
+                OnPropertyChanged(nameof(Is360DriverAvailable));
                 CommandManager.InvalidateRequerySuggested();
             });
         }
@@ -204,13 +227,15 @@ namespace SmartDeployTool.ViewModels
         private async Task ScanAsync()
         {
             ShowProgress = true;
+            IsScanning = true;
             StatusText = "正在扫描设备...";
             ScanProgress = 0;
             ScanProgressText = "0%";
             _cts?.Dispose();
             _cts = new CancellationTokenSource();
 
-            _sdioService.OutputReceived += OnSdioOutput;
+            EventHandler<string> scanOutputHandler = OnSdioOutput;
+            _sdioService.OutputReceived += scanOutputHandler;
 
             try
             {
@@ -245,7 +270,8 @@ namespace SmartDeployTool.ViewModels
             }
             finally
             {
-                _sdioService.OutputReceived -= OnSdioOutput;
+                _sdioService.OutputReceived -= scanOutputHandler;
+                IsScanning = false;
                 ShowProgress = false;
                 CommandManager.InvalidateRequerySuggested();
             }
@@ -276,6 +302,19 @@ namespace SmartDeployTool.ViewModels
                     return;
                 }
 
+                if (output.Contains("oping", StringComparison.OrdinalIgnoreCase) ||
+                    output.Contains("loading", StringComparison.OrdinalIgnoreCase) ||
+                    output.Contains("opening", StringComparison.OrdinalIgnoreCase))
+                {
+                    return;
+                }
+
+                if (output.Contains("Snappy Driver Installer", StringComparison.OrdinalIgnoreCase) ||
+                    output.StartsWith("v1.", StringComparison.OrdinalIgnoreCase))
+                {
+                    return;
+                }
+
                 if (output.Length < 80)
                 {
                     StatusText = output;
@@ -299,7 +338,8 @@ namespace SmartDeployTool.ViewModels
             _cts?.Dispose();
             _cts = new CancellationTokenSource();
 
-            _sdioService.OutputReceived += OnSdioOutput;
+            EventHandler<string>? installOutputHandler = OnSdioOutput;
+            _sdioService.OutputReceived += installOutputHandler;
 
             try
             {
@@ -310,6 +350,9 @@ namespace SmartDeployTool.ViewModels
                     StatusText = "安装完成，正在重新扫描设备...";
                     ScanProgress = 100;
                     ScanProgressText = "100%";
+
+                    _sdioService.OutputReceived -= installOutputHandler;
+                    installOutputHandler = null;
 
                     await Task.Delay(2000);
 
@@ -336,7 +379,10 @@ namespace SmartDeployTool.ViewModels
             }
             finally
             {
-                _sdioService.OutputReceived -= OnSdioOutput;
+                if (installOutputHandler != null)
+                {
+                    _sdioService.OutputReceived -= installOutputHandler;
+                }
                 ShowProgress = false;
                 CommandManager.InvalidateRequerySuggested();
             }
@@ -345,6 +391,18 @@ namespace SmartDeployTool.ViewModels
         private void Cancel()
         {
             _cts?.Cancel();
+        }
+
+        private void Launch360Driver()
+        {
+            if (_sdioService.Launch360DriverMaster())
+            {
+                StatusText = "已启动360驱动大师（备用方案）";
+            }
+            else
+            {
+                StatusText = "启动360驱动大师失败";
+            }
         }
 
         private void UpdateSelectedCount()

@@ -16,14 +16,23 @@ namespace SmartDeployTool.Services
     {
         private readonly INetworkConfigService? _networkService;
         private readonly ILogService _logService;
-        private volatile bool _isConnected;
+        private readonly object _statusLock = new();
+        private bool _isConnected;
         private string _statusText = "检测中...";
         private string _statusColor = "#FFA500";
-        private readonly object _statusLock = new();
 
-        public bool IsConnected => _isConnected;
-        public string StatusText => _statusText;
-        public string StatusColor => _statusColor;
+        public bool IsConnected
+        {
+            get { lock (_statusLock) { return _isConnected; } }
+        }
+        public string StatusText
+        {
+            get { lock (_statusLock) { return _statusText; } }
+        }
+        public string StatusColor
+        {
+            get { lock (_statusLock) { return _statusColor; } }
+        }
 
         public event EventHandler? ConnectionStateChanged;
 

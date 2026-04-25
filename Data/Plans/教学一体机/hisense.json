@@ -1,0 +1,8 @@
+{
+  "name": "Hisense 教学一体机",
+  "description": "海信教学一体机标准部署方案（未适配）",
+  "version": "0.1",
+  "category": "教学一体机",
+  "brand": "Hisense",
+  "not_adapted": true
+}

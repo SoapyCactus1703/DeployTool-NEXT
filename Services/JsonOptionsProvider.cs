@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using System.Text;
 using System.Text.Json;
@@ -37,8 +38,14 @@ namespace SmartDeployTool.Services
                 var json = ReadJsonFile(path);
                 return JsonSerializer.Deserialize<T>(json, options ?? Relaxed);
             }
-            catch
+            catch (JsonException ex)
             {
+                System.Diagnostics.Debug.WriteLine($"[JsonOptions] 反序列化失败 {path}: {ex.Message}");
+                return default;
+            }
+            catch (IOException ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[JsonOptions] 读取文件失败 {path}: {ex.Message}");
                 return default;
             }
         }

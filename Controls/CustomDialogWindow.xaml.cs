@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 
 namespace SmartDeployTool.Controls
 {
@@ -34,6 +35,15 @@ namespace SmartDeployTool.Controls
             IconText.Text = GetIconText(icon);
             IconText.Foreground = GetIconColor(icon);
             IconBorder.Background = GetIconBackground(icon);
+
+            KeyDown += (s, e) =>
+            {
+                if (e.Key == Key.Escape)
+                {
+                    DialogResult = CustomDialogResult.Cancel;
+                    Close();
+                }
+            };
 
             if (!string.IsNullOrEmpty(detail))
             {
@@ -76,8 +86,8 @@ namespace SmartDeployTool.Controls
             return icon switch
             {
                 CustomDialogIcon.Info => (System.Windows.Media.Brush)FindResource("AccentBrush"),
-                CustomDialogIcon.Warning => new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(234, 179, 8)),
-                CustomDialogIcon.Error => new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(239, 68, 68)),
+                CustomDialogIcon.Warning => (System.Windows.Media.Brush)FindResource("WarningBrush"),
+                CustomDialogIcon.Error => (System.Windows.Media.Brush)FindResource("ErrorBrush"),
                 CustomDialogIcon.Question => (System.Windows.Media.Brush)FindResource("AccentBrush"),
                 _ => (System.Windows.Media.Brush)FindResource("AccentBrush")
             };
@@ -88,8 +98,8 @@ namespace SmartDeployTool.Controls
             return icon switch
             {
                 CustomDialogIcon.Info => (System.Windows.Media.Brush)FindResource("HoverBackgroundBrush"),
-                CustomDialogIcon.Warning => new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(254, 243, 199)),
-                CustomDialogIcon.Error => new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(254, 226, 226)),
+                CustomDialogIcon.Warning => (System.Windows.Media.Brush)FindResource("IconBackgroundOrangeBrush"),
+                CustomDialogIcon.Error => (System.Windows.Media.Brush)FindResource("DangerBackgroundBrush"),
                 CustomDialogIcon.Question => (System.Windows.Media.Brush)FindResource("HoverBackgroundBrush"),
                 _ => (System.Windows.Media.Brush)FindResource("HoverBackgroundBrush")
             };

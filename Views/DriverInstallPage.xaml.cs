@@ -1,5 +1,4 @@
 using System.Windows.Controls;
-using System.Windows.Input;
 
 namespace SmartDeployTool.Views
 {
@@ -8,12 +7,6 @@ namespace SmartDeployTool.Views
         public DriverInstallPage()
         {
             InitializeComponent();
-        }
-
-        private void ConnectionStatus_Click(object sender, MouseButtonEventArgs e)
-        {
-            var viewModel = DataContext as ViewModels.DriverInstallViewModel;
-            viewModel?.RefreshConnectionCommand.Execute(null);
         }
     }
 }

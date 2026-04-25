@@ -29,6 +29,7 @@ namespace SmartDeployTool.Services
         private readonly object _lock = new();
         private readonly Timer? _cleanupTimer;
         private readonly StreamWriter? _logWriter;
+        private volatile bool _isDisposed;
 
         public ObservableCollection<LogEntry> LogEntries { get; } = new();
         public string LogFilePath => _currentLogFile;
@@ -78,6 +79,8 @@ namespace SmartDeployTool.Services
 
         private void AddLog(string level, string message)
         {
+            if (_isDisposed) return;
+
             var entry = new LogEntry
             {
                 Timestamp = DateTime.Now,
@@ -85,14 +88,29 @@ namespace SmartDeployTool.Services
                 Message = message
             };
 
-            System.Windows.Application.Current?.Dispatcher.InvokeAsync(() =>
+            try
             {
-                while (LogEntries.Count > 1000)
+                var dispatcher = System.Windows.Application.Current?.Dispatcher;
+                if (dispatcher != null && !dispatcher.HasShutdownStarted)
                 {
-                    LogEntries.RemoveAt(0);
+                    dispatcher.InvokeAsync(() =>
+                    {
+                        if (LogEntries.Count > 1000)
+                        {
+                            var removeCount = LogEntries.Count - 900;
+                            for (int i = 0; i < removeCount; i++)
+                            {
+                                LogEntries.RemoveAt(0);
+                            }
+                        }
+                        LogEntries.Add(entry);
+                    });
                 }
-                LogEntries.Add(entry);
-            });
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[LogService] UI日志添加失败: {ex.Message}");
+            }
 
             WriteToFile(entry);
         }
@@ -143,6 +161,7 @@ namespace SmartDeployTool.Services
 
         public void Dispose()
         {
+            _isDisposed = true;
             _cleanupTimer?.Dispose();
             
             try

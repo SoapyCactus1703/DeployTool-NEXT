@@ -1,5 +1,6 @@
 using System;
 using System.Windows;
+using System.Windows.Input;
 using SmartDeployTool.Controls;
 using SmartDeployTool.ViewModels;
 
@@ -15,6 +16,15 @@ namespace SmartDeployTool.Views
             _viewModel = viewModel;
             DataContext = _viewModel;
             Loaded += UpdateWindow_Loaded;
+
+            KeyDown += (s, e) =>
+            {
+                if (e.Key == Key.Escape)
+                {
+                    _viewModel.CancelDownload();
+                    Close();
+                }
+            };
         }
 
         private async void UpdateWindow_Loaded(object sender, RoutedEventArgs e)
@@ -33,6 +43,12 @@ namespace SmartDeployTool.Views
         {
             _viewModel.CancelDownload();
             Close();
+        }
+
+        protected override void OnClosed(EventArgs e)
+        {
+            _viewModel.Dispose();
+            base.OnClosed(e);
         }
     }
 }

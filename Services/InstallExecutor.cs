@@ -26,43 +26,7 @@ namespace SmartDeployTool.Services
         private CancellationTokenSource? _cts;
         private readonly object _ctsLock = new();
         private bool _disposed;
-
-        private readonly object _wpsKeyLock = new();
-        private string? _wpsActivationKey;
-        private bool _wpsKeyResolved;
-
-        private string WpsActivationKey
-        {
-            get
-            {
-                if (!_wpsKeyResolved)
-                {
-                    lock (_wpsKeyLock)
-                    {
-                        if (!_wpsKeyResolved)
-                        {
-                            _wpsActivationKey = ResolveWpsActivationKey();
-                            _wpsKeyResolved = true;
-                        }
-                    }
-                }
-                return _wpsActivationKey ?? string.Empty;
-            }
-        }
-
-        private const string WpsActivationTemplate = @"WPS Office 2019 专业版激活
-
-激活密钥：{0}
-
-激活步骤：
-1. 打开WPS Office
-2. 点击右上角「设置」→「配置和激活」
-3. 选择「激活产品」
-4. 输入上述激活密钥
-5. 点击「激活」完成激活
-
-注意：请妥善保管激活密钥
-生成时间：{1}";
+        private bool _isExecuting;
 
         public event EventHandler<InstallProgress>? ProgressChanged;
         public event EventHandler<InstallResult>? InstallCompleted;
@@ -78,48 +42,9 @@ namespace SmartDeployTool.Services
             _appConfigProvider = appConfigProvider;
         }
 
-        private string ResolveWpsActivationKey()
-        {
-            if (!string.IsNullOrEmpty(_appConfigProvider.WpsActivationKey))
-            {
-                return _appConfigProvider.WpsActivationKey;
-            }
-
-            try
-            {
-                var configPath = _configService.UseNetworkMode && _configService.IsServerConnected
-                    ? Path.Combine(_configService.GetDataPath(), "..", "Config", "软件库.json")
-                    : Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Data", "Config", "软件库.json");
-
-                if (File.Exists(configPath))
-                {
-                    var json = JsonOptionsProvider.ReadJsonFile(configPath);
-                    using var doc = System.Text.Json.JsonDocument.Parse(json);
-                    if (doc.RootElement.TryGetProperty("software", out var software))
-                    {
-                        foreach (var category in software.EnumerateObject())
-                        {
-                            foreach (var sw in category.Value.EnumerateObject())
-                            {
-                                if (sw.Value.TryGetProperty("activation_key", out var keyElement))
-                                {
-                                    var key = keyElement.GetString();
-                                    if (!string.IsNullOrEmpty(key)) return key;
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                _logService.LogWarning($"从软件库读取WPS激活密钥失败: {ex.Message}");
-            }
-
-            _logService.LogWarning("未配置WPS激活密钥，WPS激活功能将不可用");
-            return string.Empty;
-        }
-
+        /// <summary>
+        /// 获取数据目录路径
+        /// </summary>
         private string DataPath => _configService.GetDataPath();
 
         public void Cancel()
@@ -128,7 +53,6 @@ namespace SmartDeployTool.Services
             {
                 _cts?.Cancel();
             }
-            Log("部署已取消");
         }
 
         private void Log(string message)
@@ -144,9 +68,17 @@ namespace SmartDeployTool.Services
         {
             lock (_ctsLock)
             {
+                if (_isExecuting)
+                    throw new InvalidOperationException("已有部署任务正在执行，请等待完成或取消后再试");
+
+                var oldCts = _cts;
                 _cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                oldCts?.Dispose();
+                _isExecuting = true;
             }
 
+            try
+            {
             var result = new DeploymentResult
             {
                 PlanName = plan.Name,
@@ -165,12 +97,21 @@ namespace SmartDeployTool.Services
             {
                 if (_cts.Token.IsCancellationRequested)
                 {
-                    result.Results.Add(new InstallResult
+                    var remaining = installList.Count - currentIndex;
+                    for (int i = currentIndex; i < installList.Count; i++)
                     {
-                        SoftwareName = item.Name,
-                        Status = InstallStatus.Cancelled,
-                        Message = "已取消"
-                    });
+                        Log($"○ 跳过: {installList[i].Name} (用户取消部署)");
+                        result.Results.Add(new InstallResult
+                        {
+                            SoftwareName = installList[i].Name,
+                            Status = InstallStatus.Cancelled,
+                            Message = "用户取消部署，未执行"
+                        });
+                    }
+                    if (remaining > 0)
+                    {
+                        Log($"已跳过剩余 {remaining} 个任务");
+                    }
                     break;
                 }
 
@@ -192,17 +133,12 @@ namespace SmartDeployTool.Services
                 {
                     installResult = item.InstallerType switch
                     {
-                        "appx" => await InstallMsAppAsync(item, _cts.Token),
-                        "batch" => await ExecuteBatchScriptAsync(item, _cts.Token),
-                        "open_txt" => await OpenTextFileAsync(item, _cts.Token),
-                        "inf_driver" => await InstallInfDriverAsync(item, _cts.Token),
-                        _ => await InstallSoftwareAsync(item, _cts.Token)
+                        "appx" => await InstallMsAppAsync(item, _cts.Token).ConfigureAwait(false),
+                        "batch" => await ExecuteBatchScriptAsync(item, _cts.Token).ConfigureAwait(false),
+                        "open_txt" => await OpenTextFileAsync(item, _cts.Token).ConfigureAwait(false),
+                        "inf_driver" => await InstallInfDriverAsync(item, _cts.Token).ConfigureAwait(false),
+                        _ => await InstallSoftwareAsync(item, _cts.Token).ConfigureAwait(false)
                     };
-
-                    if (item.RequiresActivation && installResult.IsSuccess)
-                    {
-                        OpenWpsActivationFile();
-                    }
                 }
                 catch (Exception ex)
                 {
@@ -227,6 +163,14 @@ namespace SmartDeployTool.Services
             Log($"部署完成，成功: {result.SuccessCount}，失败: {result.FailedCount}，跳过: {result.SkippedCount}");
 
             return result;
+            }
+            finally
+            {
+                lock (_ctsLock)
+                {
+                    _isExecuting = false;
+                }
+            }
         }
 
         private string GetStatusMessage(SoftwareInfo item)
@@ -352,7 +296,7 @@ namespace SmartDeployTool.Services
                 InstallerType = installerType ?? config?.InstallerType ?? (archiveType ?? "nsis"),
                 CommandPrefix = config?.CommandPrefix ?? "",
                 WaitForExit = config?.WaitForExit ?? true,
-                TimeoutSeconds = config?.TimeoutSeconds > 0 ? config.TimeoutSeconds : 300,
+                TimeoutSeconds = config?.TimeoutSeconds > 0 ? Math.Max(config.TimeoutSeconds, 30) : 300,
                 Order = order,
                 IsArchive = archiveType != null,
                 ArchiveType = archiveType ?? "",
@@ -396,7 +340,7 @@ namespace SmartDeployTool.Services
                 process.Start();
 
                 var timeout = TimeSpan.FromSeconds(item.TimeoutSeconds);
-                var completed = await Task.Run(() => process.WaitForExit((int)timeout.TotalMilliseconds), ct);
+                var completed = await Task.Run(() => process.WaitForExit((int)timeout.TotalMilliseconds), ct).ConfigureAwait(false);
 
                 if (!completed)
                 {
@@ -437,8 +381,8 @@ namespace SmartDeployTool.Services
 
         private async Task<InstallResult> InstallMsAppAsync(SoftwareInfo app, CancellationToken ct)
         {
-            var scriptPath = Path.Combine(DataPath, "MsApps", "Install-MsApps.ps1");
-            var appPath = Path.Combine(DataPath, "MsApps", app.File);
+            var scriptPath = Path.Combine(DataPath, "Files", "MsApps", "Install-MsApps.ps1");
+            var appPath = Path.Combine(DataPath, "Files", "MsApps", app.File);
 
             if (!File.Exists(scriptPath))
             {
@@ -460,7 +404,7 @@ namespace SmartDeployTool.Services
                 RedirectStandardError = true
             };
 
-            var result = await ExecuteProcessAsync(app, startInfo, "安装成功", "安装", ct);
+            var result = await ExecuteProcessAsync(app, startInfo, "安装成功", "安装", ct).ConfigureAwait(false);
 
             if (result.Status == InstallStatus.Failed && result.ExitCode != -1)
             {
@@ -482,12 +426,14 @@ namespace SmartDeployTool.Services
 
             try
             {
-                var txtPath = Path.Combine(DataPath, item.File);
+                var txtPath = Path.Combine(DataPath, "Files", item.File);
 
                 if (!File.Exists(txtPath))
                 {
-                    var content = string.Format(WpsActivationTemplate, WpsActivationKey, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
-                    File.WriteAllText(txtPath, content);
+                    result.Status = InstallStatus.Failed;
+                    result.Message = $"文件不存在：{txtPath}";
+                    _logService.LogWarning($"文本文件不存在：{txtPath}");
+                    return result;
                 }
 
                 Process.Start(new ProcessStartInfo
@@ -498,7 +444,7 @@ namespace SmartDeployTool.Services
                 })?.Dispose();
 
                 result.Status = InstallStatus.Success;
-                result.Message = "已打开激活说明文件";
+                result.Message = "已打开文本文件";
                 _logService.LogInfo($"已打开文本文件: {txtPath}");
             }
             catch (Exception ex)
@@ -514,7 +460,7 @@ namespace SmartDeployTool.Services
 
         private async Task<InstallResult> ExecuteBatchScriptAsync(SoftwareInfo script, CancellationToken ct)
         {
-            var scriptPath = Path.Combine(DataPath, script.Category, script.File);
+            var scriptPath = Path.Combine(DataPath, "Files", "Scripts", script.File);
 
             if (!File.Exists(scriptPath))
             {
@@ -531,12 +477,12 @@ namespace SmartDeployTool.Services
                 RedirectStandardError = true
             };
 
-            return await ExecuteProcessAsync(script, startInfo, "执行成功", "执行", ct);
+            return await ExecuteProcessAsync(script, startInfo, "执行成功", "执行", ct).ConfigureAwait(false);
         }
 
         private async Task<InstallResult> InstallSoftwareAsync(SoftwareInfo software, CancellationToken ct)
         {
-            var filePath = Path.Combine(DataPath, software.Category, software.File);
+            var filePath = Path.Combine(DataPath, "Files", software.Category, software.File);
 
             if (!File.Exists(filePath))
             {
@@ -573,12 +519,12 @@ namespace SmartDeployTool.Services
                 startInfo.Arguments = $"{(prefixParts.Length > 1 ? prefixParts[1] + " " : "")}\"{filePath}\" {software.SilentArgs}";
             }
 
-            return await ExecuteProcessAsync(software, startInfo, "安装成功", "安装", ct);
+            return await ExecuteProcessAsync(software, startInfo, "安装成功", "安装", ct).ConfigureAwait(false);
         }
 
         private async Task<InstallResult> InstallInfDriverAsync(SoftwareInfo driver, CancellationToken ct)
         {
-            var driverPath = Path.Combine(DataPath, driver.Category, driver.File);
+            var driverPath = Path.Combine(DataPath, "Files", "Drivers", driver.File);
 
             if (!Directory.Exists(driverPath))
             {
@@ -614,32 +560,64 @@ namespace SmartDeployTool.Services
                 Verb = "runas"
             };
 
-            var result = await ExecuteProcessAsync(driver, startInfo, "驱动安装成功", "驱动安装", ct);
-            Log($"驱动安装完成，退出码: {result.ExitCode}");
-            return result;
-        }
-
-        private void OpenWpsActivationFile()
-        {
-            var activationFile = Path.Combine(DataPath, "WPS专业版激活.txt");
-            var content = string.Format(WpsActivationTemplate, WpsActivationKey, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
-            File.WriteAllText(activationFile, content);
+            var result = new InstallResult
+            {
+                SoftwareName = driver.Name,
+                FileName = driver.File,
+                StartTime = DateTime.Now,
+                Status = InstallStatus.Running
+            };
 
             try
             {
-                Process.Start(new ProcessStartInfo
+                using var process = Process.Start(startInfo);
+                if (process == null)
                 {
-                    FileName = "notepad.exe",
-                    Arguments = activationFile,
-                    UseShellExecute = true
-                })?.Dispose();
+                    result.Status = InstallStatus.Failed;
+                    result.Message = "无法启动驱动安装进程";
+                    result.ExitCode = -1;
+                    return result;
+                }
 
-                _logService.LogInfo($"已打开WPS激活说明文件: {activationFile}");
+                var timeout = TimeSpan.FromSeconds(driver.TimeoutSeconds);
+                var completed = await Task.Run(() => process.WaitForExit((int)timeout.TotalMilliseconds), ct).ConfigureAwait(false);
+
+                if (!completed)
+                {
+                    process.Kill();
+                    result.Status = InstallStatus.Timeout;
+                    result.Message = "驱动安装超时";
+                    result.ExitCode = -1;
+                }
+                else
+                {
+                    result.ExitCode = process.ExitCode;
+                    result.Status = process.ExitCode == 0 || process.ExitCode == 3010
+                        ? InstallStatus.Success
+                        : InstallStatus.Failed;
+                    result.Message = process.ExitCode == 0
+                        ? "驱动安装成功"
+                        : process.ExitCode == 3010
+                            ? "驱动安装成功，需要重启"
+                            : $"驱动安装失败，退出码: {process.ExitCode}";
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                result.Status = InstallStatus.Cancelled;
+                result.Message = "驱动安装已取消";
+                result.ExitCode = -1;
             }
             catch (Exception ex)
             {
-                _logService.LogError($"打开WPS激活说明文件失败: {ex.Message}");
+                result.Status = InstallStatus.Failed;
+                result.Message = $"驱动安装异常: {ex.Message}";
+                result.ExitCode = -1;
             }
+
+            result.EndTime = DateTime.Now;
+            Log($"驱动安装完成，退出码: {result.ExitCode}");
+            return result;
         }
 
         private static InstallResult CreateFailedResult(SoftwareInfo item, string message)

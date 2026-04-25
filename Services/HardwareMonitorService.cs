@@ -2,6 +2,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using LibreHardwareMonitor.Hardware;
 
@@ -20,74 +21,135 @@ namespace SmartDeployTool.Services
 
         private DiskInfo[] _disks = Array.Empty<DiskInfo>();
 
-        public string CpuName { get; private set; } = "Unknown CPU";
-        public float CpuLoad { get; private set; }
-        public float CpuTemperature { get; private set; }
-        public float CpuFrequency { get; private set; }
+        private readonly object _dataLock = new();
+
+        private volatile string _cpuName = "Unknown CPU";
+        public string CpuName => _cpuName;
+
+        private float _cpuLoad;
+        public float CpuLoad => Interlocked.CompareExchange(ref _cpuLoad, 0, 0);
+
+        private float _cpuTemperature;
+        public float CpuTemperature => Interlocked.CompareExchange(ref _cpuTemperature, 0, 0);
+
+        private float _cpuFrequency;
+        public float CpuFrequency => Interlocked.CompareExchange(ref _cpuFrequency, 0, 0);
 
         private GpuInfo[] _gpus = Array.Empty<GpuInfo>();
-        public GpuInfo[] Gpus => _gpus;
-        public int GpuCount => _gpus.Length;
+        public GpuInfo[] Gpus { get { lock (_dataLock) return _gpus; } }
+        public int GpuCount { get { lock (_dataLock) return _gpus.Length; } }
         private int _currentGpuIndex;
-        public int CurrentGpuIndex => _currentGpuIndex;
+        public int CurrentGpuIndex => Volatile.Read(ref _currentGpuIndex);
 
         public void SwitchGpu(int index)
         {
-            if (index >= 0 && index < _gpus.Length)
+            lock (_dataLock)
             {
-                _currentGpuIndex = index;
+                if (index >= 0 && index < _gpus.Length)
+                {
+                    Volatile.Write(ref _currentGpuIndex, index);
+                }
             }
         }
 
-        public string GpuName => _gpus.Length > _currentGpuIndex ? _gpus[_currentGpuIndex].Name : "Unknown GPU";
-        public float GpuLoad => _gpus.Length > _currentGpuIndex ? _gpus[_currentGpuIndex].Load : 0;
-        public float GpuTemperature => _gpus.Length > _currentGpuIndex ? _gpus[_currentGpuIndex].Temperature : 0;
-        public float GpuMemoryUsed => _gpus.Length > _currentGpuIndex ? _gpus[_currentGpuIndex].MemoryUsed : 0;
-        public float GpuMemoryTotal => _gpus.Length > _currentGpuIndex ? _gpus[_currentGpuIndex].MemoryTotal : 0;
-        public float GpuMemoryFree => _gpus.Length > _currentGpuIndex ? _gpus[_currentGpuIndex].MemoryFree : 0;
-        public string GpuDriverVersion => _gpus.Length > _currentGpuIndex ? _gpus[_currentGpuIndex].DriverVersion : "";
+        private GpuInfo? GetCurrentGpu()
+        {
+            lock (_dataLock)
+            {
+                int idx = _currentGpuIndex;
+                return idx >= 0 && idx < _gpus.Length ? _gpus[idx] : null;
+            }
+        }
 
-        public float MemoryLoad { get; private set; }
-        public float MemoryAvailable { get; private set; }
-        public float MemoryTotal { get; private set; }
-        public string MemoryInfo { get; private set; } = "内存";
+        public string GpuName => GetCurrentGpu()?.Name ?? "Unknown GPU";
+        public float GpuLoad => GetCurrentGpu()?.Load ?? 0;
+        public float GpuTemperature => GetCurrentGpu()?.Temperature ?? 0;
+        public float GpuMemoryUsed => GetCurrentGpu()?.MemoryUsed ?? 0;
+        public float GpuMemoryTotal => GetCurrentGpu()?.MemoryTotal ?? 0;
+        public float GpuMemoryFree => GetCurrentGpu()?.MemoryFree ?? 0;
+        public string GpuDriverVersion => GetCurrentGpu()?.DriverVersion ?? "";
 
-        public float CpuFanSpeed { get; private set; }
-        public float GpuFanSpeed { get; private set; }
+        private float _memoryLoad;
+        public float MemoryLoad => Interlocked.CompareExchange(ref _memoryLoad, 0, 0);
 
-        public DiskInfo[] Disks => _disks;
-        public NetworkInfo[] Networks => _networks;
-        public string OsName { get; private set; } = "Unknown OS";
-        public string OsVersion { get; private set; } = "";
-        public string OsInstallDate { get; private set; } = "";
-        public bool WindowsActivated { get; private set; }
-        public bool OfficeInstalled { get; private set; }
-        public bool OfficeActivated { get; private set; }
+        private float _memoryAvailable;
+        public float MemoryAvailable => Interlocked.CompareExchange(ref _memoryAvailable, 0, 0);
 
-        public string MotherboardName { get; private set; } = "Unknown";
-        public string BiosVersion { get; private set; } = "Unknown";
-        public string CpuId { get; private set; } = "";
-        public int CpuCoreCount { get; private set; }
-        public int CpuThreadCount { get; private set; }
-        public string OsArchitecture { get; private set; } = "";
-        public string SystemUptime { get; private set; } = "";
+        private float _memoryTotal;
+        public float MemoryTotal => Interlocked.CompareExchange(ref _memoryTotal, 0, 0);
+
+        private volatile string _memoryInfo = "内存";
+        public string MemoryInfo => _memoryInfo;
+
+        private float _cpuFanSpeed;
+        public float CpuFanSpeed => Interlocked.CompareExchange(ref _cpuFanSpeed, 0, 0);
+
+        private float _gpuFanSpeed;
+        public float GpuFanSpeed => Interlocked.CompareExchange(ref _gpuFanSpeed, 0, 0);
+
+        public DiskInfo[] Disks { get { lock (_dataLock) return _disks; } }
+        public NetworkInfo[] Networks { get { lock (_dataLock) return _networks; } }
+
+        private volatile string _osName = "Unknown OS";
+        public string OsName => _osName;
+
+        private volatile string _osVersion = "";
+        public string OsVersion => _osVersion;
+
+        private volatile string _osInstallDate = "";
+        public string OsInstallDate => _osInstallDate;
+
+        private volatile bool _windowsActivated;
+        public bool WindowsActivated => _windowsActivated;
+
+        private volatile bool _officeInstalled;
+        public bool OfficeInstalled => _officeInstalled;
+
+        private volatile bool _officeActivated;
+        public bool OfficeActivated => _officeActivated;
+
+        private volatile string _motherboardName = "Unknown";
+        public string MotherboardName => _motherboardName;
+
+        private volatile string _biosVersion = "Unknown";
+        public string BiosVersion => _biosVersion;
+
+        private volatile string _cpuId = "";
+        public string CpuId => _cpuId;
+
+        private int _cpuCoreCount;
+        public int CpuCoreCount => Volatile.Read(ref _cpuCoreCount);
+
+        private int _cpuThreadCount;
+        public int CpuThreadCount => Volatile.Read(ref _cpuThreadCount);
+
+        private volatile string _osArchitecture = "";
+        public string OsArchitecture => _osArchitecture;
+
+        private volatile string _systemUptime = "";
+        public string SystemUptime => _systemUptime;
 
         private RamStickInfo[] _ramSticks = Array.Empty<RamStickInfo>();
-        public RamStickInfo[] RamSticks => _ramSticks;
+        public RamStickInfo[] RamSticks { get { lock (_dataLock) return _ramSticks; } }
 
         private AudioDeviceInfo[] _audioDevices = Array.Empty<AudioDeviceInfo>();
-        public AudioDeviceInfo[] AudioDevices => _audioDevices;
+        public AudioDeviceInfo[] AudioDevices { get { lock (_dataLock) return _audioDevices; } }
 
         private MonitorInfo[] _monitors = Array.Empty<MonitorInfo>();
-        public MonitorInfo[] Monitors => _monitors;
+        public MonitorInfo[] Monitors { get { lock (_dataLock) return _monitors; } }
 
-        public string MachineName { get; private set; } = Environment.MachineName;
-        public string UserName { get; private set; } = Environment.UserName;
-        public string MonitorDebugInfo { get; private set; } = "";
+        private volatile string _machineName = Environment.MachineName;
+        public string MachineName => _machineName;
+
+        private volatile string _userName = Environment.UserName;
+        public string UserName => _userName;
+
+        private volatile string _monitorDebugInfo = "";
+        public string MonitorDebugInfo => _monitorDebugInfo;
 
         public async Task InitializeAsync()
         {
-            MonitorDebugInfo = "初始化中...";
+            _monitorDebugInfo = "初始化中...";
 
             GetCpuNameFromWmi();
             GetGpuNameFromWmi();
@@ -106,14 +168,17 @@ namespace SmartDeployTool.Services
                 Task.Run(() => GetMonitorInfo())
             };
 
-            await Task.WhenAll(tasks);
+            await Task.WhenAll(tasks).ConfigureAwait(false);
         }
 
         public void Update()
         {
-            UpdateHardwareSensors();
-            UpdateNetworkSpeed();
-            UpdateUptime();
+            lock (_dataLock)
+            {
+                UpdateHardwareSensors();
+                UpdateNetworkSpeed();
+                UpdateUptime();
+            }
         }
 
         public void Dispose()
@@ -133,7 +198,7 @@ namespace SmartDeployTool.Services
         {
             try
             {
-                MonitorDebugInfo = "正在打开硬件监控...";
+                _monitorDebugInfo = "正在打开硬件监控...";
                 LogDebug("[LHM] 开始初始化硬件监控");
 
                 _computer = new Computer
@@ -173,14 +238,14 @@ namespace SmartDeployTool.Services
                     }
                 }
 
-                MonitorDebugInfo = debugInfo;
+                _monitorDebugInfo = debugInfo;
             }
             catch (Exception ex)
             {
                 var errorMsg = $"初始化错误: {ex.Message}";
                 LogDebug($"[LHM] {errorMsg}");
                 LogDebug($"[LHM] 堆栈: {ex.StackTrace}");
-                MonitorDebugInfo = errorMsg;
+                _monitorDebugInfo = errorMsg;
             }
         }
 

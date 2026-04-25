@@ -20,10 +20,10 @@
                               StrokeEndLineCap="Round"
                               Fill="Transparent"/>
                         <TextBlock Text="{TemplateBinding Text}"
-                                   FontFamily="{StaticResource MonospaceFontFamily}"
+                                   FontFamily="{DynamicResource MonospaceFontFamily}"
                                    FontSize="18"
                                    FontWeight="Bold"
-                                   Foreground="{StaticResource PrimaryTextBrush}"
+                                   Foreground="{DynamicResource PrimaryTextBrush}"
                                    HorizontalAlignment="Center"
                                    VerticalAlignment="Center"/>
                     </Grid>

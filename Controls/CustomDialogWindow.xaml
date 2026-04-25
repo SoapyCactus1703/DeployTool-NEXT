@@ -10,9 +10,9 @@
         WindowStyle="None"
         Background="Transparent">
 
-    <Border Background="{StaticResource CardBackgroundBrush}"
+    <Border Background="{DynamicResource CardBackgroundBrush}"
             CornerRadius="12"
-            BorderBrush="{StaticResource DividerBrush}"
+            BorderBrush="{DynamicResource DividerBrush}"
             BorderThickness="1">
         <Grid>
             <Grid.RowDefinitions>
@@ -22,26 +22,19 @@
                 <RowDefinition Height="60"/>
             </Grid.RowDefinitions>
 
-            <Border Grid.Row="0" Background="{StaticResource CardBackgroundBrush}"
+            <Border Grid.Row="0" Background="{DynamicResource CardBackgroundBrush}"
                     CornerRadius="12,12,0,0"
-                    BorderBrush="{StaticResource DividerBrush}"
+                    BorderBrush="{DynamicResource DividerBrush}"
                     BorderThickness="0,0,0,1">
                 <Grid Margin="16,0">
                     <TextBlock x:Name="TitleText" Text="{Binding Title, RelativeSource={RelativeSource AncestorType=Window}}"
                                FontSize="15" FontWeight="SemiBold"
                                VerticalAlignment="Center"
-                               Foreground="{StaticResource PrimaryTextBrush}"/>
+                               Foreground="{DynamicResource PrimaryTextBrush}"/>
                     <Button x:Name="CloseBtn"
-                            Width="28" Height="28"
+                            Style="{StaticResource DialogCloseButtonStyle}"
                             HorizontalAlignment="Right"
-                            Style="{StaticResource CloseButtonStyle}"
-                            Click="CloseButton_Click">
-                        <Path Data="M0,0 L10,10 M10,0 L0,10"
-                              Stroke="{StaticResource PrimaryTextBrush}"
-                              StrokeThickness="1.5"
-                              Stretch="None"
-                              Width="10" Height="10"/>
-                    </Button>
+                            Click="CloseButton_Click"/>
                 </Grid>
             </Border>
 
@@ -52,21 +45,21 @@
                 </Grid.ColumnDefinitions>
 
                 <Border x:Name="IconBorder" Width="48" Height="48" CornerRadius="24"
-                        Background="{StaticResource HoverBackgroundBrush}"
+                        Background="{DynamicResource HoverBackgroundBrush}"
                         VerticalAlignment="Top" Margin="0,0,16,0">
                     <TextBlock x:Name="IconText" Text="i" FontSize="24" FontWeight="Bold"
                                HorizontalAlignment="Center" VerticalAlignment="Center"
-                               Foreground="{StaticResource AccentBrush}"/>
+                               Foreground="{DynamicResource AccentBrush}"/>
                 </Border>
 
                 <TextBlock x:Name="MessageText" Grid.Column="1"
                            TextWrapping="Wrap" FontSize="14" LineHeight="22"
                            VerticalAlignment="Center"
-                           Foreground="{StaticResource PrimaryTextBrush}"/>
+                           Foreground="{DynamicResource PrimaryTextBrush}"/>
             </Grid>
 
             <Border x:Name="DetailPanel" Grid.Row="2"
-                    Background="{StaticResource HoverBackgroundBrush}"
+                    Background="{DynamicResource HoverBackgroundBrush}"
                     CornerRadius="8" Margin="24,0,24,16"
                     Visibility="Collapsed"
                     MaxHeight="260">
@@ -80,7 +73,7 @@
                                   Padding="12,10" MaxHeight="220">
                         <TextBlock x:Name="DetailText"
                                    FontSize="12" FontFamily="Consolas, Courier New"
-                                   Foreground="{StaticResource SecondaryTextBrush}"
+                                   Foreground="{DynamicResource SecondaryTextBrush}"
                                    TextWrapping="Wrap" LineHeight="18"/>
                     </ScrollViewer>
 
@@ -94,29 +87,29 @@
                 </Grid>
             </Border>
 
-            <Border Grid.Row="3" Background="{StaticResource CardBackgroundBrush}"
+            <Border Grid.Row="3" Background="{DynamicResource CardBackgroundBrush}"
                     CornerRadius="0,0,12,12"
-                    BorderBrush="{StaticResource DividerBrush}"
+                    BorderBrush="{DynamicResource DividerBrush}"
                     BorderThickness="0,1,0,0">
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="16,0">
                     <Button x:Name="YesButton" Content="是"
                             Style="{StaticResource PrimaryButtonStyle}"
-                            Width="72" Height="32"
+                            MinWidth="100" Height="40"
                             Visibility="Collapsed" Click="YesButton_Click"
                             Margin="0,0,8,0"/>
                     <Button x:Name="NoButton" Content="否"
                             Style="{StaticResource SecondaryButtonStyle}"
-                            Width="72" Height="32"
+                            MinWidth="100" Height="40"
                             Visibility="Collapsed" Click="NoButton_Click"
                             Margin="0,0,8,0"/>
                     <Button x:Name="OkButton" Content="确定"
                             Style="{StaticResource PrimaryButtonStyle}"
-                            Width="72" Height="32"
+                            MinWidth="100" Height="40"
                             Click="OkButton_Click"
                             Margin="0,0,8,0"/>
                     <Button x:Name="CancelButton" Content="取消"
                             Style="{StaticResource SecondaryButtonStyle}"
-                            Width="72" Height="32"
+                            MinWidth="100" Height="40"
                             Visibility="Collapsed" Click="CancelButton_Click"/>
                 </StackPanel>
             </Border>

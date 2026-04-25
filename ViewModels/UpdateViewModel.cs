@@ -181,7 +181,7 @@ namespace SmartDeployTool.ViewModels
                 _downloadPath = temp;
 
                 _cts = new CancellationTokenSource();
-                var success = await _updateService.DownloadUpdateAsync(_updateInfo.DownloadUrl, temp, _cts.Token);
+                var success = await _updateService.DownloadUpdateAsync(_updateInfo.DownloadUrl, temp, _updateInfo.Sha256, _cts.Token);
 
                 if (success)
                 {
@@ -221,7 +221,10 @@ namespace SmartDeployTool.ViewModels
 
         private void OnDownloadProgress(object? sender, DownloadProgressEventArgs e)
         {
-            DownloadProgress = e.ProgressPercentage;
+            Application.Current?.Dispatcher.InvokeAsync(() =>
+            {
+                DownloadProgress = e.ProgressPercentage;
+            });
         }
 
         private void OnUpdateError(object? sender, string error)

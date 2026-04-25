@@ -69,7 +69,7 @@ namespace SmartDeployTool.Services
                 {
                     _logService.LogWarning($"清理临时文件失败: {ex.Message}");
                 }
-            });
+            }).ConfigureAwait(false);
         }
 
         private void DeleteDirectoryContents(string path)
@@ -121,8 +121,8 @@ namespace SmartDeployTool.Services
 # This is a sample HOSTS file used by Microsoft TCP/IP for Windows.
 #
 # This file contains the mappings of IP addresses to host names. Each
-# entry should be kept on an individual line. The IP address should be
-# placed in the first column followed by the corresponding host name.
+# entry should be kept on an individual line. The IP address should
+# be placed in the first column followed by the corresponding host name.
 # The IP address and the host name should be separated by at least one
 # space.
 #
@@ -138,7 +138,7 @@ namespace SmartDeployTool.Services
 #	127.0.0.1       localhost
 #	::1             localhost
 ";
-                await Task.Run(() => File.WriteAllText(hostsPath, defaultHostsContent, Encoding.UTF8));
+                await Task.Run(() => File.WriteAllText(hostsPath, defaultHostsContent, Encoding.UTF8)).ConfigureAwait(false);
             }
             catch (Exception ex)
             {
@@ -157,7 +157,7 @@ namespace SmartDeployTool.Services
                     _ => "381b4222-f694-41f0-9685-ff5bb260df2e"
                 };
 
-                await RunProcessAsync("powercfg", $"/setactive {guid}");
+                await RunProcessAsync("powercfg", $"/setactive {guid}").ConfigureAwait(false);
             }
             catch (Exception ex)
             {
@@ -169,7 +169,7 @@ namespace SmartDeployTool.Services
         {
             try
             {
-                var output = await RunProcessWithOutputAsync("powercfg", "/getactivescheme");
+                var output = await RunProcessWithOutputAsync("powercfg", "/getactivescheme").ConfigureAwait(false);
 
                 if (output.Contains("8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c", StringComparison.OrdinalIgnoreCase))
                     return "High Performance";
@@ -190,16 +190,16 @@ namespace SmartDeployTool.Services
         {
             try
             {
-                await RunProcessAsync("cmd.exe", "/c net stop bits && net stop wuauserv", runAs: true);
-                await Task.Delay(1000);
+                await RunProcessAsync("cmd.exe", "/c net stop bits && net stop wuauserv", runAs: true).ConfigureAwait(false);
+                await Task.Delay(1000).ConfigureAwait(false);
 
                 var softwareDistribution = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "SoftwareDistribution", "Download");
                 if (Directory.Exists(softwareDistribution))
                 {
-                    await Task.Run(() => DeleteDirectoryContents(softwareDistribution));
+                    await Task.Run(() => DeleteDirectoryContents(softwareDistribution)).ConfigureAwait(false);
                 }
 
-                await RunProcessAsync("cmd.exe", "/c net start wuauserv && net start bits", runAs: true);
+                await RunProcessAsync("cmd.exe", "/c net start wuauserv && net start bits", runAs: true).ConfigureAwait(false);
             }
             catch (Exception ex)
             {
@@ -211,7 +211,7 @@ namespace SmartDeployTool.Services
         {
             try
             {
-                await RunProcessAsync("ipconfig", "/flushdns");
+                await RunProcessAsync("ipconfig", "/flushdns").ConfigureAwait(false);
             }
             catch (Exception ex)
             {
@@ -232,7 +232,7 @@ namespace SmartDeployTool.Services
                         {
                             TryDeleteFile(file);
                         }
-                    });
+                    }).ConfigureAwait(false);
                 }
             }
             catch (Exception ex)
@@ -258,7 +258,7 @@ namespace SmartDeployTool.Services
                             _logService.LogInfo($"清理进程内存失败（权限不足）: {process.ProcessName} - {ex.Message}");
                         }
                     }
-                });
+                }).ConfigureAwait(false);
             }
             catch (Exception ex)
             {
@@ -270,14 +270,22 @@ namespace SmartDeployTool.Services
         {
             try
             {
-                await RunProcessAsync("taskkill", "/f /im explorer.exe");
-                await Task.Delay(500);
+                await RunProcessAsync("taskkill", "/f /im explorer.exe").ConfigureAwait(false);
+                await Task.Delay(500).ConfigureAwait(false);
 
-                using (Process.Start(new ProcessStartInfo
+                var process = Process.Start(new ProcessStartInfo
                 {
                     FileName = "explorer.exe",
                     UseShellExecute = true
-                })) { }
+                });
+                if (process == null)
+                {
+                    _logService.LogWarning("启动资源管理器失败: Process.Start 返回 null");
+                }
+                else
+                {
+                    process.Dispose();
+                }
             }
             catch (Exception ex)
             {
@@ -291,7 +299,7 @@ namespace SmartDeployTool.Services
             {
                 await RunProcessAsync("reg.exe",
                     "add \"HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate\\AU\" /v NoAutoUpdate /t REG_DWORD /d 1 /f",
-                    runAs: true);
+                    runAs: true).ConfigureAwait(false);
             }
             catch (Exception ex)
             {
@@ -305,7 +313,7 @@ namespace SmartDeployTool.Services
             {
                 await RunProcessAsync("reg.exe",
                     "add \"HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate\\AU\" /v NoAutoUpdate /t REG_DWORD /d 0 /f",
-                    runAs: true);
+                    runAs: true).ConfigureAwait(false);
             }
             catch (Exception ex)
             {
@@ -335,14 +343,14 @@ namespace SmartDeployTool.Services
                     _logService.LogInfo($"查询自动更新状态失败: {ex.Message}");
                     return true;
                 }
-            });
+            }).ConfigureAwait(false);
         }
 
         public async Task EnableHibernateAsync()
         {
             try
             {
-                await RunProcessAsync("powercfg", "/hibernate on", runAs: true);
+                await RunProcessAsync("powercfg", "/hibernate on", runAs: true).ConfigureAwait(false);
             }
             catch (Exception ex)
             {
@@ -354,7 +362,7 @@ namespace SmartDeployTool.Services
         {
             try
             {
-                await RunProcessAsync("powercfg", "/hibernate off", runAs: true);
+                await RunProcessAsync("powercfg", "/hibernate off", runAs: true).ConfigureAwait(false);
             }
             catch (Exception ex)
             {
@@ -366,7 +374,7 @@ namespace SmartDeployTool.Services
         {
             try
             {
-                var output = await RunProcessWithOutputAsync("powercfg", "/a");
+                var output = await RunProcessWithOutputAsync("powercfg", "/a").ConfigureAwait(false);
 
                 return output.Contains("休眠已启用", StringComparison.OrdinalIgnoreCase) ||
                        (!output.Contains("Hibernation has not been enabled", StringComparison.OrdinalIgnoreCase) &&
@@ -390,8 +398,8 @@ namespace SmartDeployTool.Services
                     Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Temp")
                 };
 
-                await RunProcessAsync("cmd.exe", "/c net stop bits && net stop wuauserv", runAs: true);
-                await Task.Delay(1000);
+                await RunProcessAsync("cmd.exe", "/c net stop bits && net stop wuauserv", runAs: true).ConfigureAwait(false);
+                await Task.Delay(1000).ConfigureAwait(false);
 
                 foreach (var path in paths)
                 {
@@ -399,7 +407,7 @@ namespace SmartDeployTool.Services
                     {
                         try
                         {
-                            await Task.Run(() => DeleteDirectoryContents(path));
+                            await Task.Run(() => DeleteDirectoryContents(path)).ConfigureAwait(false);
                         }
                         catch (Exception ex)
                         {
@@ -408,7 +416,7 @@ namespace SmartDeployTool.Services
                     }
                 }
 
-                await RunProcessAsync("cmd.exe", "/c net start wuauserv && net start bits", runAs: true);
+                await RunProcessAsync("cmd.exe", "/c net start wuauserv && net start bits", runAs: true).ConfigureAwait(false);
             }
             catch (Exception ex)
             {
@@ -420,9 +428,9 @@ namespace SmartDeployTool.Services
         {
             try
             {
-                await RunProcessAsync("netsh", "winsock reset", runAs: true);
-                await RunProcessAsync("netsh", "int ip reset", runAs: true);
-                await RunProcessAsync("ipconfig", "/flushdns");
+                await RunProcessAsync("netsh", "winsock reset", runAs: true).ConfigureAwait(false);
+                await RunProcessAsync("netsh", "int ip reset", runAs: true).ConfigureAwait(false);
+                await RunProcessAsync("ipconfig", "/flushdns").ConfigureAwait(false);
             }
             catch (Exception ex)
             {
@@ -436,7 +444,7 @@ namespace SmartDeployTool.Services
             {
                 await RunProcessAsync("reg.exe",
                     "add \"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System\" /v EnableLUA /t REG_DWORD /d 1 /f",
-                    runAs: true);
+                    runAs: true).ConfigureAwait(false);
             }
             catch (Exception ex)
             {
@@ -450,7 +458,7 @@ namespace SmartDeployTool.Services
             {
                 await RunProcessAsync("reg.exe",
                     "add \"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System\" /v EnableLUA /t REG_DWORD /d 0 /f",
-                    runAs: true);
+                    runAs: true).ConfigureAwait(false);
             }
             catch (Exception ex)
             {
@@ -480,7 +488,7 @@ namespace SmartDeployTool.Services
                     _logService.LogInfo($"查询UAC状态失败: {ex.Message}");
                     return true;
                 }
-            });
+            }).ConfigureAwait(false);
         }
 
         private static Task RunProcessAsync(string fileName, string arguments, bool runAs = false)

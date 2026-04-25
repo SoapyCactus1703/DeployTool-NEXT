@@ -134,15 +134,13 @@
         "timeout_seconds": 600
       },
       "WPS_Office_2019_Pro.exe": {
-        "name": "WPS Office 2019专业版",
+        "name": "WPS Office 2019 专业版",
         "silent_args": "/S",
         "installer_type": "nsis",
         "wait_for_exit": true,
         "timeout_seconds": 600,
         "requires_activation": true,
-        "activation_key": "",
-        "activation_script": "Scripts/ActivateWPS.bat",
-        "note": "安装后需激活，密钥请配置于appsettings.json"
+        "note": "安装后需激活"
       },
       "WeChatWin_4.1.8.exe": {
         "name": "微信",
@@ -253,14 +251,7 @@
         "installer_type": "batch",
         "wait_for_exit": true,
         "timeout_seconds": 60,
-        "note": "同步系统时间到NTP服务器"
-      },
-      "ActivateWPS.bat": {
-        "name": "WPS激活",
-        "installer_type": "batch",
-        "wait_for_exit": true,
-        "timeout_seconds": 60,
-        "note": "WPS Office 2019专业版激活"
+        "note": "同步系统时间到 NTP 服务器"
       }
     }
   },

@@ -1,78 +1,32 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Linq.Expressions;
-using System.Reflection;
 using System.Windows.Input;
 using SmartDeployTool.Helpers;
 using SmartDeployTool.Services;
 
 namespace SmartDeployTool.ViewModels
 {
-    public class SystemOverviewViewModel : ViewModelBase
+    public class SystemOverviewViewModel : HardwareViewModelBase
     {
         private const int MaxNetworkHistoryPoints = 120;
 
-        private readonly IHardwareMonitorService _hardwareMonitor;
-        private readonly IDialogService _dialogService;
-        private readonly Dictionary<string, object?> _cachedValues = new();
-        private readonly Dictionary<string, Func<object?>> _propertyGetters = new();
         private readonly Queue<double> _networkDownloadHistory = new();
         private readonly Queue<double> _networkUploadHistory = new();
         private double _networkPeakSpeed = 1;
 
         public event Action<float, float>? DataUpdated;
 
-        public string CpuName => _hardwareMonitor.CpuName;
-        public float CpuLoad => _hardwareMonitor.CpuLoad;
-        public float CpuTemperature => _hardwareMonitor.CpuTemperature;
-        public float CpuFrequency => _hardwareMonitor.CpuFrequency;
-        public string CpuLoadText => FormatHelper.FormatPercent(CpuLoad);
-        public string CpuTemperatureText => FormatHelper.FormatTemperature(CpuTemperature);
-        public string CpuFrequencyText => FormatHelper.FormatFrequency(CpuFrequency);
-
         public double CpuTemperaturePercent => Math.Min(CpuTemperature, 100);
         public string CpuTemperaturePercentText => FormatHelper.FormatTemperature(CpuTemperature);
-
-        public string GpuName => _hardwareMonitor.GpuName;
-        public float GpuLoad => _hardwareMonitor.GpuLoad;
-        public float GpuTemperature => _hardwareMonitor.GpuTemperature;
-        public float GpuMemoryUsed => _hardwareMonitor.GpuMemoryUsed;
-        public float GpuMemoryTotal => _hardwareMonitor.GpuMemoryTotal;
-        public float GpuMemoryFree => _hardwareMonitor.GpuMemoryFree;
-        public string GpuDriverVersion => _hardwareMonitor.GpuDriverVersion;
-        public string GpuLoadText => FormatHelper.FormatPercent(GpuLoad);
-        public string GpuTemperatureText => FormatHelper.FormatTemperature(GpuTemperature);
-        public string GpuMemoryText => FormatHelper.FormatGpuMemory(GpuMemoryUsed, GpuMemoryTotal);
 
         public double GpuTemperaturePercent => Math.Min(GpuTemperature, 100);
         public string GpuTemperaturePercentText => FormatHelper.FormatTemperature(GpuTemperature);
 
-        public int GpuCount => _hardwareMonitor.GpuCount;
-        public int CurrentGpuIndex => _hardwareMonitor.CurrentGpuIndex;
-        public bool HasMultipleGpus => _hardwareMonitor.GpuCount > 1;
         public bool CanSwitchToPrevGpu => _hardwareMonitor.CurrentGpuIndex > 0;
         public bool CanSwitchToNextGpu => _hardwareMonitor.CurrentGpuIndex < _hardwareMonitor.GpuCount - 1;
-        public string GpuIndexText => GpuCount > 1 ? $"{CurrentGpuIndex + 1}/{GpuCount}" : "";
 
-        public ICommand PrevGpuCommand { get; }
-        public ICommand NextGpuCommand { get; }
-        public ICommand ShowDetailCommand { get; }
-
-        public float MemoryLoad => _hardwareMonitor.MemoryLoad;
-        public float MemoryAvailable => _hardwareMonitor.MemoryAvailable;
-        public float MemoryTotal => _hardwareMonitor.MemoryTotal;
-        public string MemoryInfo => _hardwareMonitor.MemoryInfo;
         public string MemoryLoadText => MemoryInfo;
         public string MemoryAvailableText => $"可用：{MemoryAvailable:F1} GB";
-
-        public float CpuFanSpeed => _hardwareMonitor.CpuFanSpeed;
-        public float GpuFanSpeed => _hardwareMonitor.GpuFanSpeed;
-        public string CpuFanSpeedText => CpuFanSpeed > 0 ? $"{(int)CpuFanSpeed} RPM" : "-- RPM";
-        public string GpuFanSpeedText => GpuFanSpeed > 0 ? $"{(int)GpuFanSpeed} RPM" : "-- RPM";
-
-        public DiskInfo[] Disks => _hardwareMonitor.Disks;
-        public NetworkInfo[] Networks => _hardwareMonitor.Networks;
 
         public float TotalDownloadSpeed
         {
@@ -101,20 +55,11 @@ namespace SmartDeployTool.ViewModels
         public string TotalDownloadSpeedText => FormatHelper.FormatNetworkSpeed(TotalDownloadSpeed);
         public string TotalUploadSpeedText => FormatHelper.FormatNetworkSpeed(TotalUploadSpeed);
 
-        public string OsName => _hardwareMonitor.OsName;
-        public string OsVersion => _hardwareMonitor.OsVersion;
-        public string OsInstallDate => _hardwareMonitor.OsInstallDate;
-        public bool WindowsActivated => _hardwareMonitor.WindowsActivated;
-        public bool OfficeInstalled => _hardwareMonitor.OfficeInstalled;
-        public bool OfficeActivated => _hardwareMonitor.OfficeActivated;
-        public string WindowsActivationText => WindowsActivated ? "已激活" : "未激活";
-        public string OfficeActivationText => OfficeInstalled
-            ? (OfficeActivated ? "已激活" : "未激活")
-            : "未安装";
-
-        public string MachineName => _hardwareMonitor.MachineName;
-        public string UserName => _hardwareMonitor.UserName;
         public string MonitorDebugInfo => _hardwareMonitor.MonitorDebugInfo;
+
+        public ICommand PrevGpuCommand { get; }
+        public ICommand NextGpuCommand { get; }
+        public ICommand ShowDetailCommand { get; }
 
         private static readonly string[] _dynamicProperties =
         {
@@ -144,33 +89,13 @@ namespace SmartDeployTool.ViewModels
         };
 
         public SystemOverviewViewModel(IHardwareMonitorService hardwareMonitor, IDialogService dialogService)
+            : base(hardwareMonitor, dialogService)
         {
-            _hardwareMonitor = hardwareMonitor;
-            _dialogService = dialogService;
             PrevGpuCommand = new RelayCommand(_ => SwitchToPrevGpu(), _ => CanSwitchToPrevGpu);
             NextGpuCommand = new RelayCommand(_ => SwitchToNextGpu(), _ => CanSwitchToNextGpu);
             ShowDetailCommand = new RelayCommand(_ => ShowDetail());
 
-            CompilePropertyGetters();
-        }
-
-        private void CompilePropertyGetters()
-        {
-            var allProperties = _dynamicProperties.Concat(_staticProperties);
-            var param = Expression.Parameter(typeof(object), "obj");
-
-            foreach (var name in allProperties)
-            {
-                var prop = GetType().GetProperty(name, BindingFlags.Public | BindingFlags.Instance);
-                if (prop == null) continue;
-
-                var castThis = Expression.Convert(param, GetType());
-                var propAccess = Expression.Property(castThis, prop);
-                var castResult = Expression.Convert(propAccess, typeof(object));
-                var lambda = Expression.Lambda<Func<object?, object>>(castResult, param);
-                var compiled = lambda.Compile();
-                _propertyGetters[name] = () => compiled(this);
-            }
+            CompilePropertyGetters(_dynamicProperties, _staticProperties);
         }
 
         private void SwitchToPrevGpu()
@@ -179,6 +104,8 @@ namespace SmartDeployTool.ViewModels
             {
                 _hardwareMonitor.SwitchGpu(_hardwareMonitor.CurrentGpuIndex - 1);
                 NotifyGpuChanged();
+                OnPropertyChanged(nameof(CanSwitchToPrevGpu));
+                OnPropertyChanged(nameof(CanSwitchToNextGpu));
             }
         }
 
@@ -188,27 +115,9 @@ namespace SmartDeployTool.ViewModels
             {
                 _hardwareMonitor.SwitchGpu(_hardwareMonitor.CurrentGpuIndex + 1);
                 NotifyGpuChanged();
+                OnPropertyChanged(nameof(CanSwitchToPrevGpu));
+                OnPropertyChanged(nameof(CanSwitchToNextGpu));
             }
-        }
-
-        private void NotifyGpuChanged()
-        {
-            OnPropertyChanged(nameof(GpuName));
-            OnPropertyChanged(nameof(GpuLoad));
-            OnPropertyChanged(nameof(GpuTemperature));
-            OnPropertyChanged(nameof(GpuMemoryUsed));
-            OnPropertyChanged(nameof(GpuMemoryTotal));
-            OnPropertyChanged(nameof(GpuMemoryFree));
-            OnPropertyChanged(nameof(GpuDriverVersion));
-            OnPropertyChanged(nameof(GpuLoadText));
-            OnPropertyChanged(nameof(GpuTemperatureText));
-            OnPropertyChanged(nameof(GpuMemoryText));
-            OnPropertyChanged(nameof(GpuTemperaturePercent));
-            OnPropertyChanged(nameof(GpuTemperaturePercentText));
-            OnPropertyChanged(nameof(CurrentGpuIndex));
-            OnPropertyChanged(nameof(CanSwitchToPrevGpu));
-            OnPropertyChanged(nameof(CanSwitchToNextGpu));
-            OnPropertyChanged(nameof(GpuIndexText));
         }
 
         private void ShowDetail()
@@ -218,10 +127,7 @@ namespace SmartDeployTool.ViewModels
 
         public void UpdateData()
         {
-            foreach (var name in _dynamicProperties)
-            {
-                NotifyIfChanged(name);
-            }
+            UpdateDynamicProperties(_dynamicProperties);
 
             var dl = Math.Max(0, (double)TotalDownloadSpeed);
             var ul = Math.Max(0, (double)TotalUploadSpeed);
@@ -248,40 +154,12 @@ namespace SmartDeployTool.ViewModels
 
         public void InitializeData()
         {
-            foreach (var name in _staticProperties)
-            {
-                OnPropertyChanged(name);
-            }
+            InitializeStaticProperties(_staticProperties);
             foreach (var name in _dynamicProperties)
             {
                 OnPropertyChanged(name);
                 _cachedValues.Remove(name);
             }
         }
-
-        private void NotifyIfChanged(string propertyName)
-        {
-            object? value;
-            if (_propertyGetters.TryGetValue(propertyName, out var getter))
-            {
-                value = getter();
-            }
-            else
-            {
-                value = GetType().GetProperty(propertyName)?.GetValue(this);
-            }
-
-            if (_cachedValues.TryGetValue(propertyName, out var cached))
-            {
-                if (Equals(cached, value)) return;
-            }
-
-            _cachedValues[propertyName] = value;
-            OnPropertyChanged(propertyName);
-        }
-
-        public string FormatDiskSize(long bytes) => FormatHelper.FormatDiskSize(bytes);
-
-        public string FormatNetworkSpeed(float bytesPerSecond) => FormatHelper.FormatNetworkSpeed(bytesPerSecond);
     }
 }

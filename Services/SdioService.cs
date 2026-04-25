@@ -14,10 +14,12 @@ namespace SmartDeployTool.Services
     {
         string SdioPath { get; }
         bool IsSdioAvailable { get; }
+        bool Is360DriverAvailable { get; }
         void RefreshPath();
         Task<SdioScanResult> ScanAsync(CancellationToken ct = default);
         Task<bool> InstallAllAsync(CancellationToken ct = default);
         Task<bool> InstallDriverAsync(string hwid, string infFile, CancellationToken ct = default);
+        bool Launch360DriverMaster();
         event EventHandler<string>? OutputReceived;
         event EventHandler<bool>? InstallCompleted;
         event EventHandler? PathRefreshed;
@@ -26,7 +28,7 @@ namespace SmartDeployTool.Services
     public class SdioService : ISdioService
     {
         private readonly ILogService _logService;
-        private readonly INetworkConfigService? _networkService;
+        private readonly IAppConfigProvider _appConfigProvider;
         private string _sdioBasePath;
         private bool _isSdioAvailable;
         private readonly object _processLock = new();
@@ -71,15 +73,16 @@ namespace SmartDeployTool.Services
 
         public string SdioPath => _sdioBasePath;
         public bool IsSdioAvailable => _isSdioAvailable;
+        public bool Is360DriverAvailable => File.Exists(Get360DriverPath());
 
         public event EventHandler<string>? OutputReceived;
         public event EventHandler<bool>? InstallCompleted;
         public event EventHandler? PathRefreshed;
 
-        public SdioService(ILogService logService, INetworkConfigService? networkService = null)
+        public SdioService(ILogService logService, IAppConfigProvider appConfigProvider)
         {
             _logService = logService;
-            _networkService = networkService;
+            _appConfigProvider = appConfigProvider;
             System.Text.Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance);
             (_sdioBasePath, _isSdioAvailable) = DetectSdioPath();
             _logService.LogInfo($"SDIO路径: {_sdioBasePath} (可用: {_isSdioAvailable})");
@@ -92,19 +95,45 @@ namespace SmartDeployTool.Services
             PathRefreshed?.Invoke(this, EventArgs.Empty);
         }
 
+        private string Get360DriverPath()
+        {
+            var appDir = AppDomain.CurrentDomain.BaseDirectory;
+            return Path.Combine(appDir, "Data", "Files", "Drivers", _appConfigProvider.Driver360Filename);
+        }
+
+        public bool Launch360DriverMaster()
+        {
+            var exePath = Get360DriverPath();
+            if (!File.Exists(exePath))
+            {
+                _logService.LogError($"360驱动大师未找到: {exePath}");
+                return false;
+            }
+
+            try
+            {
+                var startInfo = new ProcessStartInfo
+                {
+                    FileName = exePath,
+                    Arguments = "-q",
+                    UseShellExecute = false,
+                    CreateNoWindow = true
+                };
+                using var process = Process.Start(startInfo);
+                _logService.LogInfo($"已启动360驱动大师: {exePath} -q");
+                return true;
+            }
+            catch (Exception ex)
+            {
+                _logService.LogError($"启动360驱动大师失败: {ex.Message}");
+                return false;
+            }
+        }
+
         private (string path, bool available) DetectSdioPath()
         {
             var appDir = AppDomain.CurrentDomain.BaseDirectory;
-            var localSdioPath = Path.Combine(appDir, "Data", "Drivers", "SDIO_Client");
-
-            if (_networkService != null && _networkService.IsServerAvailable)
-            {
-                var networkSdioPath = Path.Combine(_networkService.NetworkDriversPath, "SDIO");
-                if (Directory.Exists(networkSdioPath) && CheckSdioExecutable(networkSdioPath))
-                {
-                    return (networkSdioPath, true);
-                }
-            }
+            var localSdioPath = Path.Combine(appDir, "Data", "Files", "Drivers", "SDIO_Client");
 
             if (Directory.Exists(localSdioPath) && CheckSdioExecutable(localSdioPath))
             {
@@ -130,8 +159,10 @@ namespace SmartDeployTool.Services
 
         private static bool CheckSdioExecutable(string path)
         {
-            if (File.Exists(Path.Combine(path, "SDIO_x64_R829.exe"))) return true;
-            if (File.Exists(Path.Combine(path, "SDIO_R829.exe"))) return true;
+            foreach (var exe in new[] { "SDIO_x64_R829.exe", "SDIO_R829.exe" })
+            {
+                if (File.Exists(Path.Combine(path, exe))) return true;
+            }
             if (Directory.GetFiles(path, "SDIO_x64_*.exe").Length > 0) return true;
             if (Directory.GetFiles(path, "SDIO_*.exe").Length > 0) return true;
             return false;
@@ -174,7 +205,7 @@ namespace SmartDeployTool.Services
 
             try
             {
-                await RunProcessAsync(startInfo, ct);
+                await RunProcessAsync(startInfo, ct).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
             {
@@ -187,7 +218,7 @@ namespace SmartDeployTool.Services
                 return new SdioScanResult();
             }
 
-            await Task.Delay(1000, ct);
+            await Task.Delay(1000, ct).ConfigureAwait(false);
 
             var afterFiles = Directory.Exists(logsDir)
                 ? Directory.GetFiles(logsDir, "*_log.txt").ToList()
@@ -240,7 +271,7 @@ namespace SmartDeployTool.Services
 
             try
             {
-                var exitCode = await RunProcessAsync(startInfo, ct);
+                var exitCode = await RunProcessAsync(startInfo, ct).ConfigureAwait(false);
                 var success = exitCode == 0 || exitCode == 1;
                 _logService.LogInfo($"SDIO自动安装完成, 退出码: {exitCode}");
                 InstallCompleted?.Invoke(this, success);
@@ -281,7 +312,7 @@ namespace SmartDeployTool.Services
 
             try
             {
-                var exitCode = await RunProcessAsync(startInfo, ct);
+                var exitCode = await RunProcessAsync(startInfo, ct).ConfigureAwait(false);
                 var success = exitCode == 1 || exitCode == unchecked((int)0x80000001);
                 _logService.LogInfo($"驱动安装完成, 退出码: {exitCode}, 成功: {success}");
                 return success;
@@ -295,11 +326,11 @@ namespace SmartDeployTool.Services
 
         private string? GetSdioExePath()
         {
-            var x64Path = Path.Combine(_sdioBasePath, "SDIO_x64_R829.exe");
-            if (File.Exists(x64Path)) return x64Path;
-
-            var x86Path = Path.Combine(_sdioBasePath, "SDIO_R829.exe");
-            if (File.Exists(x86Path)) return x86Path;
+            foreach (var exe in _appConfigProvider.SdioExecutables)
+            {
+                var path = Path.Combine(_sdioBasePath, exe);
+                if (File.Exists(path)) return path;
+            }
 
             var anyExe = Directory.GetFiles(_sdioBasePath, "SDIO_x64_*.exe")
                 .Concat(Directory.GetFiles(_sdioBasePath, "SDIO_*.exe"))
@@ -350,12 +381,18 @@ namespace SmartDeployTool.Services
                 }
             });
 
-            await process.WaitForExitAsync(ct);
-            lock (_processLock)
+            try
             {
-                _currentProcess = null;
+                await process.WaitForExitAsync(ct).ConfigureAwait(false);
+                return process.ExitCode;
             }
-            return process.ExitCode;
+            finally
+            {
+                lock (_processLock)
+                {
+                    _currentProcess = null;
+                }
+            }
         }
 
         internal SdioScanResult ParseLog(string logPath)

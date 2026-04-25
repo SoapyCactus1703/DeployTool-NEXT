@@ -9,9 +9,9 @@
         WindowStyle="None"
         Background="Transparent">
 
-    <Border Background="{StaticResource CardBackgroundBrush}"
+    <Border Background="{DynamicResource CardBackgroundBrush}"
             CornerRadius="12"
-            BorderBrush="{StaticResource DividerBrush}"
+            BorderBrush="{DynamicResource DividerBrush}"
             BorderThickness="1">
         <Grid>
             <Grid.RowDefinitions>
@@ -21,18 +21,18 @@
                 <RowDefinition Height="64"/>
             </Grid.RowDefinitions>
 
-            <Border Grid.Row="0" Background="{StaticResource CardBackgroundBrush}"
+            <Border Grid.Row="0" Background="{DynamicResource CardBackgroundBrush}"
                     CornerRadius="12,12,0,0"
-                    BorderBrush="{StaticResource DividerBrush}"
+                    BorderBrush="{DynamicResource DividerBrush}"
                     BorderThickness="0,0,0,1">
                 <Grid Margin="20,0">
                     <StackPanel VerticalAlignment="Center">
                         <TextBlock x:Name="TitleText" Text="部署进度"
                                    FontSize="18" FontWeight="Bold"
-                                   Foreground="{StaticResource PrimaryTextBrush}"/>
+                                   Foreground="{DynamicResource PrimaryTextBrush}"/>
                         <TextBlock x:Name="SubtitleText" Text="正在执行部署..."
                                    FontSize="12"
-                                   Foreground="{StaticResource SecondaryTextBrush}"
+                                   Foreground="{DynamicResource SecondaryTextBrush}"
                                    Margin="0,2,0,0"/>
                     </StackPanel>
                 </Grid>
@@ -42,30 +42,61 @@
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
 
-                <TextBlock Grid.Row="0" x:Name="CurrentTaskText" Text="准备中..."
-                           FontSize="13" FontWeight="Medium"
-                           Foreground="{StaticResource PrimaryTextBrush}"
-                           Margin="0,0,0,8"/>
-
-                <Grid Grid.Row="1">
-                    <ProgressBar x:Name="ProgressBar" Height="8" Minimum="0" Maximum="100"
-                                 Foreground="{StaticResource AccentBrush}"/>
+                <Grid Grid.Row="0" Margin="0,0,0,8">
+                    <TextBlock x:Name="CurrentTaskText" Text="准备中..."
+                               FontSize="13" FontWeight="Medium"
+                               Foreground="{DynamicResource PrimaryTextBrush}"
+                               VerticalAlignment="Center"/>
                     <TextBlock x:Name="ProgressText" Text="0%"
-                               HorizontalAlignment="Right" Margin="0,12,0,0"
-                               FontSize="11" Foreground="{StaticResource SecondaryTextBrush}"/>
+                               HorizontalAlignment="Right"
+                               FontSize="13" FontWeight="SemiBold"
+                               Foreground="{DynamicResource AccentBrush}"
+                               VerticalAlignment="Center"/>
                 </Grid>
+
+                <ProgressBar Grid.Row="1" x:Name="ProgressBar"
+                             Height="20" Minimum="0" Maximum="100"
+                             Foreground="{DynamicResource AccentBrush}"
+                             Background="{DynamicResource HoverBackgroundBrush}"
+                             Margin="0,0,0,4">
+                    <ProgressBar.Template>
+                        <ControlTemplate TargetType="ProgressBar">
+                            <Border Background="{TemplateBinding Background}"
+                                    CornerRadius="10"
+                                    ClipToBounds="True">
+                                <Border x:Name="PART_Track"
+                                        CornerRadius="10">
+                                    <Border x:Name="PART_Indicator"
+                                            HorizontalAlignment="Left"
+                                            Background="{TemplateBinding Foreground}"
+                                            CornerRadius="10"/>
+                                </Border>
+                            </Border>
+                        </ControlTemplate>
+                    </ProgressBar.Template>
+                </ProgressBar>
+
+                <TextBlock Grid.Row="2" x:Name="StatusText" Text=""
+                           FontSize="11"
+                           Foreground="{DynamicResource SecondaryTextBrush}"/>
             </Grid>
 
-            <Border Grid.Row="2" Margin="20,16" Background="{StaticResource HoverBackgroundBrush}"
+            <Border Grid.Row="2" Margin="20,8,20,16" Background="{DynamicResource HoverBackgroundBrush}"
                     CornerRadius="8" Padding="12">
                 <ScrollViewer x:Name="LogScrollViewer" VerticalScrollBarVisibility="Auto">
                     <ItemsControl x:Name="LogItemsControl">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <VirtualizingStackPanel/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
                                 <TextBlock Text="{Binding}" FontSize="11" FontFamily="Consolas"
-                                           Foreground="{StaticResource PrimaryTextBrush}"
+                                           Foreground="{DynamicResource PrimaryTextBrush}"
                                            TextWrapping="Wrap" Margin="0,1"/>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
@@ -73,22 +104,18 @@
                 </ScrollViewer>
             </Border>
 
-            <Border Grid.Row="3" Background="{StaticResource CardBackgroundBrush}"
+            <Border Grid.Row="3" Background="{DynamicResource CardBackgroundBrush}"
                     CornerRadius="0,0,12,12"
-                    BorderBrush="{StaticResource DividerBrush}"
+                    BorderBrush="{DynamicResource DividerBrush}"
                     BorderThickness="0,1,0,0">
                 <Grid Margin="20,0">
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                        <TextBlock x:Name="StatusText" Text=""
-                                   VerticalAlignment="Center"
-                                   Foreground="{StaticResource SecondaryTextBrush}"
-                                   Margin="0,0,16,0"/>
                         <Button x:Name="CancelButton" Content="取消"
                                 Style="{StaticResource SecondaryButtonStyle}"
                                 Width="90" Height="36"
                                 Click="CancelButton_Click"
                                 Margin="0,0,12,0"/>
-                        <Button x:Name="ConfirmButton" Content="确定"
+                        <Button x:Name="ConfirmButton" Content="退出"
                                 Style="{StaticResource PrimaryButtonStyle}"
                                 Width="90" Height="36"
                                 Click="ConfirmButton_Click"

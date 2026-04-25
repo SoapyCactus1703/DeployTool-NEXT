@@ -8,6 +8,9 @@ using SmartDeployTool.Models;
 
 namespace SmartDeployTool.Services
 {
+    /// <summary>
+    /// 部署配置服务接口 - 提供部署方案、软件库等配置的读取和管理
+    /// </summary>
     public interface IDeploymentConfigService
     {
         List<DeploymentCategory> GetDeploymentCategories();
@@ -21,8 +24,6 @@ namespace SmartDeployTool.Services
         SoftwareConfig? GetSoftwareConfig(string category, string file);
         Task InitializeAsync();
         Task ReloadConfigsAsync();
-        bool UseNetworkMode { get; }
-        bool IsServerConnected { get; }
         string GetDataPath();
     }
 
@@ -30,95 +31,38 @@ namespace SmartDeployTool.Services
     {
         private readonly string _localDataPath;
         private readonly ILogService _logService;
-        private readonly INetworkConfigService? _networkService;
         private readonly object _lock = new();
         private Dictionary<string, SoftwareConfig> _softwareLib = new();
         private List<DeploymentCategory>? _cachedCategories;
         private List<SingleItemConfig>? _cachedSingleItems;
-        private bool _useNetworkMode;
-        private bool _isServerConnected;
         private bool _isInitialized;
 
-        public bool UseNetworkMode => _useNetworkMode;
-        public bool IsServerConnected => _isServerConnected;
-
-        public DeploymentConfigService(ILogService logService, INetworkConfigService? networkService = null)
+        public DeploymentConfigService(ILogService logService)
         {
             _logService = logService;
-            _networkService = networkService;
             _localDataPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Data");
             _isInitialized = false;
-            _isServerConnected = false;
-            _useNetworkMode = false;
-
-            LoadConfigs();
         }
 
         public async Task InitializeAsync()
         {
             if (_isInitialized) return;
-
-            if (_networkService != null)
-            {
-                try
-                {
-                    _isServerConnected = await _networkService.CheckServerConnectionAsync();
-
-                    if (_isServerConnected)
-                    {
-                        _useNetworkMode = true;
-                        _logService.LogInfo("使用网络模式加载配置");
-                        LoadConfigs();
-                    }
-                    else
-                    {
-                        _logService.LogWarning("服务器不可用，使用本地模式");
-                    }
-                }
-                catch (Exception ex)
-                {
-                    _logService.LogError($"网络初始化失败: {ex.Message}");
-                    _isServerConnected = false;
-                }
-            }
-
+            LoadConfigs();
             _isInitialized = true;
         }
 
         private string GetConfigPath()
         {
-            if (_useNetworkMode && _networkService != null)
-            {
-                return _networkService.NetworkConfigPath;
-            }
             return Path.Combine(_localDataPath, "Config");
         }
 
         private string GetPlansPath()
         {
-            if (_useNetworkMode && _networkService != null)
-            {
-                return _networkService.NetworkPlansPath;
-            }
             return Path.Combine(_localDataPath, "Plans");
         }
 
         public async Task ReloadConfigsAsync()
         {
-            if (_networkService != null)
-            {
-                try
-                {
-                    _isServerConnected = await _networkService.CheckServerConnectionAsync();
-                    _useNetworkMode = _isServerConnected;
-                }
-                catch (Exception ex)
-                {
-                    _logService.LogWarning($"重连服务器失败: {ex.Message}");
-                    _isServerConnected = false;
-                    _useNetworkMode = false;
-                }
-            }
             LoadConfigs();
         }
 
@@ -172,8 +116,16 @@ namespace SmartDeployTool.Services
         {
             lock (_lock)
             {
-                if (_cachedCategories != null) return _cachedCategories;
+                if (_cachedCategories != null) return new List<DeploymentCategory>(_cachedCategories);
 
+                var categories = LoadDeploymentCategoriesInternal();
+                _cachedCategories = categories;
+                return new List<DeploymentCategory>(categories);
+            }
+        }
+
+        private List<DeploymentCategory> LoadDeploymentCategoriesInternal()
+        {
             var categories = new List<DeploymentCategory>();
             var plansPath = GetPlansPath();
 
@@ -218,8 +170,7 @@ namespace SmartDeployTool.Services
                 }
             }
 
-            return _cachedCategories = categories;
-            }
+            return categories;
         }
 
         public DeploymentPlan? LoadPlan(string category, string name)
@@ -248,7 +199,7 @@ namespace SmartDeployTool.Services
         {
             lock (_lock)
             {
-                if (_cachedSingleItems != null) return _cachedSingleItems;
+                if (_cachedSingleItems != null) return new List<SingleItemConfig>(_cachedSingleItems);
 
             var items = new List<SingleItemConfig>();
             var singleItemsPath = Path.Combine(GetConfigPath(), "单项功能.json");
@@ -337,10 +288,6 @@ namespace SmartDeployTool.Services
 
         public string GetDataPath()
         {
-            if (_useNetworkMode && _networkService != null)
-            {
-                return _networkService.NetworkFilesPath;
-            }
             return _localDataPath;
         }
 

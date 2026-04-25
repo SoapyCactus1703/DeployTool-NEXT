@@ -4,7 +4,7 @@
 
     <Style TargetType="{x:Type local:NavButton}">
         <Setter Property="Width" Value="64"/>
-        <Setter Property="Height" Value="48"/>
+        <Setter Property="Height" Value="56"/>
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="BorderThickness" Value="0"/>
         <Setter Property="Cursor" Value="Hand"/>
@@ -13,9 +13,9 @@
         <Setter Property="ToolTip">
             <Setter.Value>
                 <ToolTip Content="{Binding TooltipText, RelativeSource={RelativeSource TemplatedParent}}"
-                         Background="{StaticResource CardBackgroundBrush}"
-                         Foreground="{StaticResource PrimaryTextBrush}"
-                         BorderBrush="{StaticResource DividerBrush}"
+                         Background="{DynamicResource CardBackgroundBrush}"
+                         Foreground="{DynamicResource PrimaryTextBrush}"
+                         BorderBrush="{DynamicResource DividerBrush}"
                          BorderThickness="1"
                          Padding="8,4"
                          FontSize="13"/>
@@ -28,12 +28,12 @@
                         <Border x:Name="selectionIndicator"
                                 Width="3"
                                 HorizontalAlignment="Left"
-                                Background="{StaticResource AccentBrush}"
+                                Background="{DynamicResource AccentBrush}"
                                 CornerRadius="0,2,2,0"
                                 Opacity="0"/>
                         <Path x:Name="iconPath"
                               Data="{TemplateBinding IconPath}"
-                              Fill="{StaticResource SecondaryTextBrush}"
+                              Fill="{DynamicResource SecondaryTextBrush}"
                               Stretch="Uniform"
                               Width="24"
                               Height="24"
@@ -41,19 +41,27 @@
                               VerticalAlignment="Center"/>
                     </Grid>
                     <ControlTemplate.Triggers>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="iconPath" Property="RenderTransformOrigin" Value="0.5,0.5"/>
+                            <Setter TargetName="iconPath" Property="RenderTransform">
+                                <Setter.Value>
+                                    <ScaleTransform ScaleX="0.9" ScaleY="0.9"/>
+                                </Setter.Value>
+                            </Setter>
+                        </Trigger>
                         <Trigger Property="IsSelected" Value="True">
                             <Setter TargetName="selectionIndicator" Property="Opacity" Value="1"/>
-                            <Setter TargetName="iconPath" Property="Fill" Value="{StaticResource AccentBrush}"/>
+                            <Setter TargetName="iconPath" Property="Fill" Value="{DynamicResource AccentBrush}"/>
                         </Trigger>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="iconPath" Property="Fill" Value="{StaticResource PrimaryTextBrush}"/>
+                            <Setter TargetName="iconPath" Property="Fill" Value="{DynamicResource PrimaryTextBrush}"/>
                         </Trigger>
                         <MultiTrigger>
                             <MultiTrigger.Conditions>
                                 <Condition Property="IsMouseOver" Value="True"/>
                                 <Condition Property="IsSelected" Value="False"/>
                             </MultiTrigger.Conditions>
-                            <Setter TargetName="iconPath" Property="Fill" Value="#4D5761"/>
+                            <Setter TargetName="iconPath" Property="Fill" Value="{DynamicResource IconMutedBrush}"/>
                         </MultiTrigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

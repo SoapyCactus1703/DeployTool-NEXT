@@ -9,9 +9,9 @@
         WindowStyle="None"
         Background="Transparent">
 
-    <Border Background="{StaticResource CardBackgroundBrush}"
+    <Border Background="{DynamicResource CardBackgroundBrush}"
             CornerRadius="12"
-            BorderBrush="{StaticResource DividerBrush}"
+            BorderBrush="{DynamicResource DividerBrush}"
             BorderThickness="1">
         <Grid>
             <Grid.RowDefinitions>
@@ -20,26 +20,19 @@
                 <RowDefinition Height="56"/>
             </Grid.RowDefinitions>
 
-            <Border Grid.Row="0" Background="{StaticResource CardBackgroundBrush}"
+            <Border Grid.Row="0" Background="{DynamicResource CardBackgroundBrush}"
                     CornerRadius="12,12,0,0"
-                    BorderBrush="{StaticResource DividerBrush}"
+                    BorderBrush="{DynamicResource DividerBrush}"
                     BorderThickness="0,0,0,1">
                 <Grid Margin="16,0">
                     <TextBlock Text="部署详情"
                                FontSize="15" FontWeight="SemiBold"
                                VerticalAlignment="Center"
-                               Foreground="{StaticResource PrimaryTextBrush}"/>
+                               Foreground="{DynamicResource PrimaryTextBrush}"/>
                     <Button x:Name="CloseButton"
-                            Width="28" Height="28"
+                            Style="{StaticResource DialogCloseButtonStyle}"
                             HorizontalAlignment="Right"
-                            Style="{StaticResource CloseButtonStyle}"
-                            Click="CloseButton_Click">
-                        <Path Data="M0,0 L10,10 M10,0 L0,10"
-                              Stroke="{StaticResource PrimaryTextBrush}"
-                              StrokeThickness="1.5"
-                              Stretch="None"
-                              Width="10" Height="10"/>
-                    </Button>
+                            Click="CloseButton_Click"/>
                 </Grid>
             </Border>
 
@@ -51,16 +44,21 @@
 
                 <TextBlock Grid.Row="0" x:Name="SummaryText"
                            FontSize="12"
-                           Foreground="{StaticResource SecondaryTextBrush}"
+                           Foreground="{DynamicResource SecondaryTextBrush}"
                            Margin="0,0,0,12"/>
 
-                <Border Grid.Row="1" Background="{StaticResource HoverBackgroundBrush}"
+                <Border Grid.Row="1" Background="{DynamicResource HoverBackgroundBrush}"
                         CornerRadius="8" Padding="12">
                     <ScrollViewer VerticalScrollBarVisibility="Auto">
                         <ItemsControl x:Name="SoftwareList">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <VirtualizingStackPanel/>
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Border Background="{StaticResource CardBackgroundBrush}"
+                                    <Border Background="{DynamicResource CardBackgroundBrush}"
                                             CornerRadius="6" Padding="10,8"
                                             Margin="0,0,0,6">
                                         <Grid>
@@ -71,7 +69,7 @@
                                             </Grid.ColumnDefinitions>
 
                                             <Border Grid.Column="0" Width="24" Height="24"
-                                                    Background="{StaticResource AccentBrush}"
+                                                    Background="{DynamicResource AccentBrush}"
                                                     CornerRadius="4" Margin="0,0,10,0">
                                                 <TextBlock Text="{Binding Order}"
                                                            FontSize="11" FontWeight="SemiBold"
@@ -82,17 +80,17 @@
                                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                                 <TextBlock Text="{Binding Name}"
                                                            FontSize="13" FontWeight="Medium"
-                                                           Foreground="{StaticResource PrimaryTextBrush}"/>
+                                                           Foreground="{DynamicResource PrimaryTextBrush}"/>
                                                 <TextBlock Text="{Binding Category}"
                                                            FontSize="11"
-                                                           Foreground="{StaticResource SecondaryTextBrush}"
+                                                           Foreground="{DynamicResource SecondaryTextBrush}"
                                                            Margin="0,2,0,0"/>
                                             </StackPanel>
 
                                             <TextBlock Grid.Column="2"
                                                        Text="{Binding Status}"
                                                        FontSize="11"
-                                                       Foreground="{StaticResource SecondaryTextBrush}"
+                                                       Foreground="{DynamicResource SecondaryTextBrush}"
                                                        VerticalAlignment="Center"
                                                        Margin="8,0,0,0"/>
                                         </Grid>
@@ -104,9 +102,9 @@
                 </Border>
             </Grid>
 
-            <Border Grid.Row="2" Background="{StaticResource CardBackgroundBrush}"
+            <Border Grid.Row="2" Background="{DynamicResource CardBackgroundBrush}"
                     CornerRadius="0,0,12,12"
-                    BorderBrush="{StaticResource DividerBrush}"
+                    BorderBrush="{DynamicResource DividerBrush}"
                     BorderThickness="0,1,0,0">
                 <Grid Margin="16,0">
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">

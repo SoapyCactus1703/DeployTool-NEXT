@@ -1,0 +1,15 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:system="clr-namespace:System;assembly=mscorlib"
+                    xmlns:behaviors="clr-namespace:SmartDeployTool.Behaviors">
+
+    <system:Double x:Key="TouchButtonHeight">44</system:Double>
+    <system:Double x:Key="TouchControlHeight">44</system:Double>
+    <Thickness x:Key="TouchControlPadding">16,12</Thickness>
+    <system:Double x:Key="TouchItemSpacing">16</system:Double>
+
+    <Style TargetType="ScrollViewer" BasedOn="{StaticResource ThinScrollBarStyle}">
+        <Setter Property="behaviors:TouchScrollBehavior.IsEnabled" Value="True"/>
+    </Style>
+
+</ResourceDictionary>

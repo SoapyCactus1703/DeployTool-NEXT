@@ -1,6 +1,5 @@
 using System.Collections.ObjectModel;
 using System.Threading.Tasks;
-using System.Windows;
 using System.Windows.Input;
 using SmartDeployTool.Models;
 using SmartDeployTool.Services;
@@ -11,15 +10,11 @@ namespace SmartDeployTool.ViewModels
     {
         private readonly IDeploymentConfigService _configService;
         private readonly IDialogService _dialogService;
-        private readonly IServerConnectionService _connectionService;
         private bool _isInitialized;
+        private bool _isLoading;
 
         public ObservableCollection<DeploymentCategoryGroup> Categories { get; }
         public ObservableCollection<SingleItemConfig> SingleItems { get; }
-
-        public bool IsServerConnected => _connectionService.IsConnected;
-        public string ConnectionStatus => _connectionService.StatusText;
-        public string ConnectionStatusColor => _connectionService.StatusColor;
 
         private bool _hasCustomDeployment;
         public bool HasCustomDeployment
@@ -28,26 +23,27 @@ namespace SmartDeployTool.ViewModels
             set => SetProperty(ref _hasCustomDeployment, value);
         }
 
+        public bool IsLoading
+        {
+            get => _isLoading;
+            set => SetProperty(ref _isLoading, value);
+        }
+
         public ICommand OpenFlowDialogCommand { get; }
         public ICommand OpenSingleDialogCommand { get; }
         public ICommand OpenCustomDeploymentCommand { get; }
-        public ICommand RefreshConnectionCommand { get; }
 
         public DeploymentViewModel(
             IDeploymentConfigService configService,
-            IDialogService dialogService,
-            IServerConnectionService connectionService)
+            IDialogService dialogService)
         {
             _configService = configService;
             _dialogService = dialogService;
-            _connectionService = connectionService;
 
             Categories = new ObservableCollection<DeploymentCategoryGroup>();
             SingleItems = new ObservableCollection<SingleItemConfig>();
 
             _isInitialized = false;
-
-            _connectionService.ConnectionStateChanged += OnConnectionStateChanged;
 
             OpenFlowDialogCommand = new RelayCommand(param =>
             {
@@ -70,26 +66,8 @@ namespace SmartDeployTool.ViewModels
                 OpenCustomDeploymentDialog();
             });
 
-            RefreshConnectionCommand = new AsyncRelayCommand(RefreshConnectionStatusAsync);
-
             LoadDeploymentPlans();
             LoadSingleItems();
-        }
-
-        public override void Dispose()
-        {
-            _connectionService.ConnectionStateChanged -= OnConnectionStateChanged;
-            base.Dispose();
-        }
-
-        private void OnConnectionStateChanged(object? sender, EventArgs e)
-        {
-            Application.Current?.Dispatcher.InvokeAsync(() =>
-            {
-                OnPropertyChanged(nameof(IsServerConnected));
-                OnPropertyChanged(nameof(ConnectionStatus));
-                OnPropertyChanged(nameof(ConnectionStatusColor));
-            });
         }
 
         public async Task InitializeAsync()
@@ -97,28 +75,16 @@ namespace SmartDeployTool.ViewModels
             if (_isInitialized) return;
             _isInitialized = true;
 
-            await RefreshConnectionStatusAsync();
-        }
-
-        private void UpdateConnectionStatus()
-        {
-            HasCustomDeployment = _configService.HasCustomDeploymentConfig;
-            OnPropertyChanged(nameof(IsServerConnected));
-            OnPropertyChanged(nameof(ConnectionStatus));
-            OnPropertyChanged(nameof(ConnectionStatusColor));
-        }
-
-        private async Task RefreshConnectionStatusAsync()
-        {
-            await _connectionService.RefreshAsync();
-            await _configService.ReloadConfigsAsync();
-
-            await Application.Current.Dispatcher.InvokeAsync(() =>
+            IsLoading = true;
+            try
             {
-                UpdateConnectionStatus();
-                LoadDeploymentPlans();
-                LoadSingleItems();
-            });
+                HasCustomDeployment = _configService.HasCustomDeploymentConfig;
+                await Task.CompletedTask;
+            }
+            finally
+            {
+                IsLoading = false;
+            }
         }
 
         private void LoadDeploymentPlans()
@@ -172,10 +138,18 @@ namespace SmartDeployTool.ViewModels
 
         private void OpenFlowDialog(DeploymentPlanInfo planInfo)
         {
+            if (planInfo.NotAdapted)
+            {
+                _dialogService.ShowWarning(
+                    $"抱歉，{planInfo.Name} 暂未适配，敬请期待后续版本更新。", 
+                    "未适配提示");
+                return;
+            }
+
             var plan = _configService.LoadPlan(planInfo.Category, planInfo.FileName);
             if (plan == null)
             {
-                _dialogService.ShowError($"无法加载部署方案: {planInfo.Name}", "错误");
+                _dialogService.ShowError($"无法加载部署方案：{planInfo.Name}", "错误");
                 return;
             }
 

@@ -62,19 +62,19 @@ namespace SmartDeployTool.Services
             {
                 try
                 {
-                    var serverPath = $"\\\\{_serverIp}\\{_shareName}\\Config";
+                    var driversPath = $"\\\\{_serverIp}\\{_shareName}\\SDIO_Server\\drivers";
 
-                    if (Directory.Exists(serverPath))
+                    if (Directory.Exists(driversPath))
                     {
                         _isServerAvailable = true;
-                        _logService.LogInfo($"服务器连接成功: {serverPath}");
-                        StatusChanged?.Invoke(this, "服务器连接成功");
+                        _logService.LogInfo($"驱动库连接成功：{driversPath}");
+                        StatusChanged?.Invoke(this, "驱动库连接成功");
                         return true;
                     }
 
                     _isServerAvailable = false;
-                    _logService.LogWarning($"服务器目录不存在: {serverPath}");
-                    StatusChanged?.Invoke(this, "服务器目录不存在");
+                    _logService.LogWarning($"驱动库路径不存在：{driversPath}");
+                    StatusChanged?.Invoke(this, "驱动库路径不存在");
                     return false;
                 }
                 catch (Exception ex)

@@ -4,7 +4,7 @@
         xmlns:vm="clr-namespace:SmartDeployTool.ViewModels"
         xmlns:controls="clr-namespace:SmartDeployTool.Controls"
         xmlns:views="clr-namespace:SmartDeployTool.Views"
-        Title="西林民高系统工具箱 v14.0.1 Beta"
+        Title="{Binding AppTitle}"
         Width="1100" Height="650"
         MinWidth="900" MinHeight="550"
         Background="Transparent"
@@ -18,9 +18,9 @@
     </Window.Resources>
 
     <Border x:Name="MainBorder"
-            Background="{StaticResource PrimaryBackgroundBrush}"
+            Background="{DynamicResource PrimaryBackgroundBrush}"
             CornerRadius="12"
-            Effect="{StaticResource WindowShadowEffect}">
+            Effect="{DynamicResource WindowShadowEffect}">
         <Border.Clip>
             <RectangleGeometry RadiusX="12" RadiusY="12">
                 <RectangleGeometry.Rect>
@@ -44,8 +44,8 @@
 
             <!-- 标题栏 -->
             <Border x:Name="TitleBarBorder" Grid.Row="0" Grid.ColumnSpan="2"
-                    Background="{StaticResource CardBackgroundBrush}"
-                    BorderBrush="{StaticResource DividerBrush}"
+                    Background="{DynamicResource CardBackgroundBrush}"
+                    BorderBrush="{DynamicResource DividerBrush}"
                     BorderThickness="0,0,0,1"
                     MouseLeftButtonDown="TitleBarBorder_MouseDown">
                 <Grid>
@@ -53,7 +53,7 @@
                                VerticalAlignment="Center"
                                Margin="16,0,0,0"
                                FontSize="13"
-                               Foreground="{StaticResource PrimaryTextBrush}"/>
+                               Foreground="{DynamicResource PrimaryTextBrush}"/>
 
                     <!-- 窗口控制按钮 -->
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Stretch">
@@ -62,7 +62,7 @@
                                 ToolTip="最小化"
                                 Click="MinimizeButton_Click">
                             <Path Data="M0,5 L10,5"
-                                  Stroke="{StaticResource PrimaryTextBrush}"
+                                  Stroke="{DynamicResource PrimaryTextBrush}"
                                   StrokeThickness="1.5"
                                   Stretch="None"
                                   Width="10" Height="10"/>
@@ -72,7 +72,7 @@
                                 ToolTip="最大化"
                                 Click="MaximizeButton_Click">
                             <Rectangle Width="9" Height="9"
-                                       Stroke="{StaticResource PrimaryTextBrush}"
+                                       Stroke="{DynamicResource PrimaryTextBrush}"
                                        StrokeThickness="1.5"
                                        Fill="Transparent"/>
                         </Button>
@@ -81,7 +81,7 @@
                                 ToolTip="关闭"
                                 Click="CloseButton_Click">
                             <Path x:Name="CloseIcon" Data="M0,0 L10,10 M10,0 L0,10"
-                                  Stroke="#1A1D1F"
+                                  Stroke="{DynamicResource PrimaryTextBrush}"
                                   StrokeThickness="1.5"
                                   Stretch="None"
                                   Width="10" Height="10"/>
@@ -99,7 +99,7 @@
                 </Grid>
             </Border>
 
-            <Border Grid.Row="1" Grid.Column="0" Background="{StaticResource CardBackgroundBrush}">
+            <Border Grid.Row="1" Grid.Column="0" Background="{DynamicResource CardBackgroundBrush}">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
@@ -142,8 +142,9 @@
                 </Grid>
             </Border>
 
-            <Border Grid.Row="1" Grid.Column="1" BorderBrush="{StaticResource DividerBrush}" BorderThickness="1,0,0,0">
-                <ContentControl x:Name="MainContentControl" Content="{Binding CurrentViewModel}">
+            <Border Grid.Row="1" Grid.Column="1" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="1,0,0,0">
+                <Grid x:Name="PageContainer">
+                    <ContentControl x:Name="MainContentControl" Content="{Binding CurrentViewModel}">
                     <ContentControl.Resources>
                         <DataTemplate DataType="{x:Type vm:SystemOverviewViewModel}">
                             <views:SystemOverviewPage/>
@@ -159,19 +160,30 @@
                         </DataTemplate>
                     </ContentControl.Resources>
                 </ContentControl>
+                </Grid>
             </Border>
 
             <Popup Grid.Row="1" Grid.Column="0" Placement="Top" PlacementTarget="{Binding ElementName=HamburgerButton}"
                    IsOpen="{Binding IsHamburgerMenuOpen}" StaysOpen="False"
                    AllowsTransparency="True" PopupAnimation="Slide"
                    VerticalOffset="-8">
-                <Border Background="{StaticResource CardBackgroundBrush}"
-                        BorderBrush="{StaticResource DividerBrush}"
+                <Border Background="{DynamicResource CardBackgroundBrush}"
+                        BorderBrush="{DynamicResource DividerBrush}"
                         BorderThickness="1"
                         CornerRadius="8"
-                        Effect="{StaticResource MenuShadowEffect}"
+                        Effect="{DynamicResource MenuShadowEffect}"
                         MinWidth="160" Padding="8">
                     <StackPanel>
+                        <Button Style="{StaticResource BaseButtonStyle}"
+                                Command="{Binding ToggleThemeCommand}"
+                                HorizontalContentAlignment="Left" Padding="12,10">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Data="{StaticResource MoonIcon}" Width="16" Height="16"
+                                      Stretch="Uniform" Fill="{DynamicResource PrimaryTextBrush}"
+                                      VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                <TextBlock Text="切换主题" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
                         <Button Content="关于软件" Style="{StaticResource BaseButtonStyle}"
                                 Command="{Binding OpenUpdateCommand}"
                                 HorizontalContentAlignment="Left" Padding="12,10"/>
@@ -184,32 +196,32 @@
             </Grid>
             
             <Grid x:Name="InitializationOverlay"
-              Background="{StaticResource PrimaryBackgroundBrush}"
+              Background="{DynamicResource PrimaryBackgroundBrush}"
               Visibility="{Binding IsInitializing, Converter={StaticResource BoolToVis}}"
               Panel.ZIndex="2000">
-            <Border Background="{StaticResource CardBackgroundBrush}"
+            <Border Background="{DynamicResource CardBackgroundBrush}"
                     CornerRadius="12"
                     Padding="48,36"
                     HorizontalAlignment="Center"
                     VerticalAlignment="Center"
-                    BorderBrush="{StaticResource DividerBrush}"
+                    BorderBrush="{DynamicResource DividerBrush}"
                     BorderThickness="1">
                 <StackPanel Width="340">
                     <TextBlock Text="西林民高系统工具箱"
                                FontSize="22"
                                FontWeight="Bold"
-                               Foreground="{StaticResource PrimaryTextBrush}"
+                               Foreground="{DynamicResource PrimaryTextBrush}"
                                TextAlignment="Center"
                                Margin="0,0,0,6"/>
 
                     <TextBlock Text="正在初始化系统..."
                                FontSize="13"
-                               Foreground="{StaticResource SecondaryTextBrush}"
+                               Foreground="{DynamicResource SecondaryTextBrush}"
                                TextAlignment="Center"
                                Margin="0,0,0,24"/>
                     
                     <Grid Height="40" Margin="0,0,0,16">
-                        <Border Background="{StaticResource HoverBackgroundBrush}"
+                        <Border Background="{DynamicResource HoverBackgroundBrush}"
                                 CornerRadius="20" ClipToBounds="True"/>
                         
                         <ProgressBar Minimum="0" Maximum="100"
@@ -220,7 +232,7 @@
                                     <Grid>
                                         <Border x:Name="PART_Track" Background="Transparent"/>
                                         <Border x:Name="PART_Indicator"
-                                                Background="{StaticResource AccentBrush}"
+                                                Background="{DynamicResource AccentBrush}"
                                                 CornerRadius="20"
                                                 HorizontalAlignment="Left"/>
                                     </Grid>
@@ -230,14 +242,14 @@
                         
                         <TextBlock Text="{Binding InitializationProgress, StringFormat={}{0:F0}%}"
                                    FontSize="14" FontWeight="SemiBold"
-                                   Foreground="{StaticResource PrimaryTextBrush}"
+                                   Foreground="{DynamicResource PrimaryTextBrush}"
                                    HorizontalAlignment="Center"
                                    VerticalAlignment="Center"/>
                     </Grid>
                     
                     <TextBlock Text="{Binding InitializationStatus}"
                                FontSize="13"
-                               Foreground="{StaticResource SecondaryTextBrush}"
+                               Foreground="{DynamicResource SecondaryTextBrush}"
                                TextWrapping="Wrap"
                                TextAlignment="Center"/>
                 </StackPanel>

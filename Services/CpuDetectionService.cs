@@ -84,16 +84,24 @@ namespace SmartDeployTool.Services
             if (cpuName.Contains(" v2", StringComparison.OrdinalIgnoreCase)) return 3;
             if (cpuName.Contains(" v1", StringComparison.OrdinalIgnoreCase)) return 2;
 
-            if (cpuName.Contains(" W-", StringComparison.OrdinalIgnoreCase) ||
-                cpuName.Contains(" Silver ", StringComparison.OrdinalIgnoreCase) ||
+            if (cpuName.Contains(" Platinum ", StringComparison.OrdinalIgnoreCase) ||
                 cpuName.Contains(" Gold ", StringComparison.OrdinalIgnoreCase) ||
-                cpuName.Contains(" Platinum ", StringComparison.OrdinalIgnoreCase) ||
+                cpuName.Contains(" Silver ", StringComparison.OrdinalIgnoreCase) ||
                 cpuName.Contains(" Bronze ", StringComparison.OrdinalIgnoreCase))
             {
-                var match = System.Text.RegularExpressions.Regex.Match(cpuName, @"(\d{4})");
+                var match = System.Text.RegularExpressions.Regex.Match(cpuName, @"[A-Za-z]+\s+(\d{4})");
                 if (match.Success && int.TryParse(match.Groups[1].Value, out var modelNum))
                 {
-                    return modelNum / 100;
+                    return modelNum / 1000;
+                }
+            }
+
+            if (cpuName.Contains(" W-", StringComparison.OrdinalIgnoreCase))
+            {
+                var match = System.Text.RegularExpressions.Regex.Match(cpuName, @"W-(\d{4})");
+                if (match.Success && int.TryParse(match.Groups[1].Value, out var modelNum))
+                {
+                    return modelNum / 1000;
                 }
             }
 

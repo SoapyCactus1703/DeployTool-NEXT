@@ -3,7 +3,7 @@
     {
       "id": "system_activation",
       "name": "系统激活",
-      "description": "激活Windows系统",
+      "description": "激活 Windows 系统",
       "icon": "激",
       "category": "Apk",
       "file": "HEU_KMS_Activator_v63.3.3.exe",
@@ -11,12 +11,12 @@
     },
     {
       "id": "wps_activation",
-      "name": "WPS激活",
-      "description": "激活WPS Office专业版",
+      "name": "WPS 专业版激活",
+      "description": "显示 WPS Office 2019 专业版激活码（需先安装 WPS 专业版）",
       "icon": "W",
-      "category": "Scripts",
-      "file": "WPS专业版激活.txt",
-      "installer_type": "open_txt",
+      "category": "Activation",
+      "file": "",
+      "installer_type": "wps_activation",
       "order": 2
     },
     {
@@ -42,7 +42,7 @@
     {
       "id": "time_sync",
       "name": "时间校准",
-      "description": "校准系统时间，同步NTP服务器(ntp.aliyun.com)",
+      "description": "校准系统时间，同步 NTP 服务器 (ntp.aliyun.com)",
       "icon": "时",
       "category": "Scripts",
       "file": "SyncTime.bat",
@@ -51,8 +51,8 @@
     },
     {
       "id": "dotnet_install",
-      "name": ".NET运行时安装",
-      "description": "安装.NET SDK 10.0运行时",
+      "name": ".NET 运行时安装",
+      "description": "安装.NET SDK 10.0 运行时",
       "icon": ".",
       "category": "Apk",
       "file": "dotnet-sdk-10.0.201-win-x64.exe",

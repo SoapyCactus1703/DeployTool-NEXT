@@ -14,6 +14,13 @@ namespace SmartDeployTool
         private ServiceProvider? _serviceProvider;
         private ILogService? _logService;
 
+        public IServiceProvider? ServiceProvider => _serviceProvider;
+
+        static App()
+        {
+            AppContext.SetSwitch("Switch.System.Windows.Input.Stylus.DisableStylusAndTouchSupport", true);
+        }
+
         protected override void OnStartup(StartupEventArgs e)
         {
             base.OnStartup(e);
@@ -35,7 +42,14 @@ namespace SmartDeployTool
                 });
 
                 var mainWindow = _serviceProvider.GetRequiredService<MainWindow>();
+
+                var themeService = _serviceProvider.GetRequiredService<IThemeService>();
+                var configProvider = _serviceProvider.GetRequiredService<IAppConfigProvider>();
+                themeService.ApplyTheme(configProvider.Configuration.Appearance?.Theme ?? "light");
+
                 mainWindow.Show();
+
+                ApplyTouchOptimizations();
 
                 _ = CheckForUpdateOnStartupAsync();
             }
@@ -48,8 +62,30 @@ namespace SmartDeployTool
 
         private void App_DispatcherUnhandledException(object sender, System.Windows.Threading.DispatcherUnhandledExceptionEventArgs e)
         {
-            _logService?.LogError($"UI线程异常: {e.Exception.Message}\n{e.Exception.StackTrace}");
-            CustomDialogWindow.ShowError($"程序发生错误: {e.Exception.Message}", "错误", detail: $"异常类型: {e.Exception.GetType().FullName}\n\n{e.Exception.StackTrace}");
+            if (e.Exception is NullReferenceException nre
+                && nre.StackTrace?.Contains("WispStylusDevice") == true)
+            {
+                _logService?.LogWarning($"WPF触控管线内部异常(已忽略): {nre.Message}\n{nre.StackTrace}");
+                e.Handled = true;
+                return;
+            }
+
+            var innerMsg = e.Exception.InnerException?.Message ?? "";
+            var innerStack = e.Exception.InnerException?.StackTrace ?? "";
+            _logService?.LogError($"UI线程异常: {e.Exception.Message}\nInnerException: {innerMsg}\n{e.Exception.StackTrace}\n--- Inner Stack ---\n{innerStack}");
+
+            var detail = $"异常类型: {e.Exception.GetType().FullName}\n\n{e.Exception.StackTrace}";
+            if (!string.IsNullOrEmpty(innerMsg))
+                detail = $"内部异常: {innerMsg}\n\n{detail}";
+
+            try
+            {
+                CustomDialogWindow.ShowError($"程序发生错误: {e.Exception.Message}", "错误", detail: detail);
+            }
+            catch
+            {
+                _logService?.LogError($"显示错误对话框失败，原始错误: {e.Exception.Message}");
+            }
             e.Handled = true;
         }
 
@@ -84,6 +120,8 @@ namespace SmartDeployTool
             services.AddSingleton<IDeploymentPlanBuilder, DeploymentPlanBuilder>();
             services.AddSingleton<ISdioService, SdioService>();
             services.AddSingleton<IServerConnectionService, ServerConnectionService>();
+            services.AddSingleton<ITouchInteractionService, TouchInteractionService>();
+            services.AddSingleton<IThemeService, ThemeService>();
 
             services.AddSingleton<MainViewModel>();
             services.AddSingleton<SystemOverviewViewModel>();
@@ -133,6 +171,26 @@ namespace SmartDeployTool
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"检查更新失败: {ex.Message}");
+            }
+        }
+
+        private void ApplyTouchOptimizations()
+        {
+            if (TouchDetectionService.IsTouchDevice())
+            {
+                try
+                {
+                    var touchResources = new ResourceDictionary
+                    {
+                        Source = new Uri("Themes/TouchOverrides.xaml", UriKind.Relative)
+                    };
+                    Current.Resources.MergedDictionaries.Add(touchResources);
+                    _logService?.LogInfo("检测到触摸设备，已加载触摸优化资源");
+                }
+                catch (Exception ex)
+                {
+                    _logService?.LogError($"加载触摸优化资源失败: {ex.Message}");
+                }
             }
         }
 

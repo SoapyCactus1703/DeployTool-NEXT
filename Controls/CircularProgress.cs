@@ -2,16 +2,17 @@ using System;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
-using System.Windows.Shapes;
+using System.Windows.Media.Animation;
+using Shapes = System.Windows.Shapes;
 
 namespace SmartDeployTool.Controls
 {
     public class CircularProgress : Control
     {
-        private Path? _arcPath;
-        private double _currentValue;
-        private bool _isAnimating;
-        private DateTime _lastAnimationTime;
+        private double _displayValue;
+        private ArcSegment? _arcSegment;
+        private PathFigure? _pathFigure;
+        private PathGeometry? _pathGeometry;
 
         static CircularProgress()
         {
@@ -25,30 +26,27 @@ namespace SmartDeployTool.Controls
 
         public static readonly DependencyProperty MaximumProperty =
             DependencyProperty.Register(nameof(Maximum), typeof(double), typeof(CircularProgress),
-                new FrameworkPropertyMetadata(100.0, OnValueChanged));
+                new FrameworkPropertyMetadata(100.0, OnMaximumChanged));
 
         public static readonly DependencyProperty StrokeThicknessProperty =
             DependencyProperty.Register(nameof(StrokeThickness), typeof(double), typeof(CircularProgress),
-                new FrameworkPropertyMetadata(8.0, OnValueChanged));
+                new FrameworkPropertyMetadata(8.0, OnStrokeThicknessChanged));
 
         public static readonly DependencyProperty ProgressColorProperty =
             DependencyProperty.Register(nameof(ProgressColor), typeof(Brush), typeof(CircularProgress),
-                new FrameworkPropertyMetadata(CreateFrozenBrush(0, 122, 255)));
+                new FrameworkPropertyMetadata(new SolidColorBrush(Color.FromRgb(0, 122, 255))));
 
         public static readonly DependencyProperty TrackColorProperty =
             DependencyProperty.Register(nameof(TrackColor), typeof(Brush), typeof(CircularProgress),
-                new FrameworkPropertyMetadata(CreateFrozenBrush(237, 239, 242)));
+                new FrameworkPropertyMetadata(new SolidColorBrush(Color.FromRgb(237, 239, 242))));
 
         public static readonly DependencyProperty TextProperty =
             DependencyProperty.Register(nameof(Text), typeof(string), typeof(CircularProgress),
                 new FrameworkPropertyMetadata(string.Empty));
 
-        private static SolidColorBrush CreateFrozenBrush(byte r, byte g, byte b)
-        {
-            var brush = new SolidColorBrush(Color.FromRgb(r, g, b));
-            brush.Freeze();
-            return brush;
-        }
+        private static readonly DependencyProperty DisplayValueProperty =
+            DependencyProperty.Register("DisplayValue", typeof(double), typeof(CircularProgress),
+                new FrameworkPropertyMetadata(0.0, OnDisplayValueChanged));
 
         public double Value
         {
@@ -89,54 +87,74 @@ namespace SmartDeployTool.Controls
         private static void OnValueChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
         {
             var control = (CircularProgress)d;
-            control.StartAnimation();
-        }
+            var fromValue = (double)control.GetValue(DisplayValueProperty);
+            var toValue = (double)e.NewValue;
 
-        private void StartAnimation()
-        {
-            if (_isAnimating) return;
-
-            _isAnimating = true;
-            _lastAnimationTime = DateTime.Now;
-            CompositionTarget.Rendering += OnRendering;
-        }
-
-        private void OnRendering(object? sender, EventArgs e)
-        {
-            var now = DateTime.Now;
-            var elapsed = (now - _lastAnimationTime).TotalMilliseconds;
-
-            if (elapsed < 16) return;
-
-            _lastAnimationTime = now;
-
-            var target = Value;
-            var diff = target - _currentValue;
-
-            if (Math.Abs(diff) < 0.5)
+            if (Math.Abs(fromValue - toValue) < 0.01)
             {
-                _currentValue = target;
-                _isAnimating = false;
-                CompositionTarget.Rendering -= OnRendering;
-            }
-            else
-            {
-                _currentValue += diff * 0.15;
+                control.SetValue(DisplayValueProperty, toValue);
+                return;
             }
 
-            UpdateArc(_currentValue);
+            var animation = new DoubleAnimation
+            {
+                From = fromValue,
+                To = toValue,
+                Duration = TimeSpan.FromMilliseconds(300),
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+            };
+
+            control.BeginAnimation(DisplayValueProperty, animation);
         }
 
-        private void UpdateArc(double currentValue)
+        private static void OnDisplayValueChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
         {
-            if (_arcPath == null) return;
+            var control = (CircularProgress)d;
+            control._displayValue = (double)e.NewValue;
+            control.RenderArc(control._displayValue);
+        }
+
+        private static void OnMaximumChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+        {
+            var control = (CircularProgress)d;
+            control.RenderArc(control._displayValue);
+        }
+
+        private static void OnStrokeThicknessChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+        {
+            var control = (CircularProgress)d;
+            control.RenderArc(control._displayValue);
+        }
+
+        private void EnsureArcGeometry()
+        {
+            if (_arcSegment != null) return;
+
+            _arcSegment = new ArcSegment
+            {
+                SweepDirection = SweepDirection.Clockwise,
+                IsStroked = true
+            };
+            _pathFigure = new PathFigure
+            {
+                Segments = new PathSegmentCollection { _arcSegment }
+            };
+            _pathGeometry = new PathGeometry
+            {
+                Figures = new PathFigureCollection { _pathFigure }
+            };
+        }
+
+        private void RenderArc(double currentValue)
+        {
+            if (GetTemplateChild("PART_Arc") is not Shapes.Path arc) return;
 
             var width = ActualWidth > 0 ? ActualWidth : Width;
             var height = ActualHeight > 0 ? ActualHeight : Height;
 
             if (width <= 0 || height <= 0)
             {
-                _arcPath.Data = Geometry.Empty;
+                arc.Data = Geometry.Empty;
                 return;
             }
 
@@ -144,44 +162,35 @@ namespace SmartDeployTool.Controls
             var centerX = width / 2;
             var centerY = height / 2;
             var radius = Math.Min(width, height) / 2 - margin;
-
             var angle = (currentValue / Maximum) * 360;
 
-            StreamGeometry geometry;
             if (angle >= 359.9)
             {
-                geometry = new StreamGeometry();
-                using (var context = geometry.Open())
-                {
-                    context.BeginFigure(new Point(centerX + radius, centerY), false, false);
-                    context.ArcTo(new Point(centerX - radius, centerY), new Size(radius, radius), 180, false, SweepDirection.Clockwise, true, false);
-                    context.ArcTo(new Point(centerX + radius, centerY), new Size(radius, radius), 180, false, SweepDirection.Clockwise, true, false);
-                }
+                var ellipse = new EllipseGeometry(new Point(centerX, centerY), radius, radius);
+                ellipse.Freeze();
+                arc.Data = ellipse;
             }
             else if (angle > 0)
             {
+                EnsureArcGeometry();
+
                 var startAngle = -90.0;
                 var endAngle = startAngle + angle;
-
                 var startPoint = GetPointOnCircle(centerX, centerY, radius, startAngle);
                 var endPoint = GetPointOnCircle(centerX, centerY, radius, endAngle);
                 var largeArc = angle > 180;
 
-                geometry = new StreamGeometry();
-                using (var context = geometry.Open())
-                {
-                    context.BeginFigure(startPoint, false, false);
-                    context.ArcTo(endPoint, new Size(radius, radius), 0, largeArc, SweepDirection.Clockwise, true, false);
-                }
+                _pathFigure!.StartPoint = startPoint;
+                _arcSegment!.Point = endPoint;
+                _arcSegment.Size = new Size(radius, radius);
+                _arcSegment.IsLargeArc = largeArc;
+
+                arc.Data = _pathGeometry;
             }
             else
             {
-                _arcPath.Data = Geometry.Empty;
-                return;
+                arc.Data = Geometry.Empty;
             }
-
-            geometry.Freeze();
-            _arcPath.Data = geometry;
         }
 
         private Point GetPointOnCircle(double centerX, double centerY, double radius, double angleDegrees)
@@ -195,15 +204,16 @@ namespace SmartDeployTool.Controls
         protected override void OnRenderSizeChanged(SizeChangedInfo sizeInfo)
         {
             base.OnRenderSizeChanged(sizeInfo);
-            UpdateArc(_currentValue);
+            RenderArc(_displayValue);
         }
 
         public override void OnApplyTemplate()
         {
             base.OnApplyTemplate();
-            _arcPath = GetTemplateChild("PART_Arc") as Path;
-            _currentValue = Value;
-            UpdateArc(_currentValue);
+            _displayValue = Value;
+            BeginAnimation(DisplayValueProperty, null);
+            SetValue(DisplayValueProperty, Value);
+            RenderArc(_displayValue);
         }
     }
 }

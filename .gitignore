@@ -1,4 +1,4 @@
-﻿# 忽略 .NET 编译输出目录
+﻿﻿# 忽略 .NET 编译输出目录
 bin/
 obj/
 publish/

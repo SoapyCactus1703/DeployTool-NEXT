@@ -21,19 +21,19 @@ namespace SmartDeployTool.Services
                     var name = obj["Name"]?.ToString()?.Trim();
                     if (!string.IsNullOrEmpty(name))
                     {
-                        CpuName = name;
+                        _cpuName = name;
                         var maxClock = obj["MaxClockSpeed"] != null ? Convert.ToUInt32(obj["MaxClockSpeed"]) : 0;
                         if (maxClock > 0)
                         {
-                            CpuFrequency = maxClock;
+                            Interlocked.Exchange(ref _cpuFrequency, maxClock);
                         }
                         if (obj["NumberOfCores"] != null)
                         {
-                            CpuCoreCount = Convert.ToInt32(obj["NumberOfCores"]);
+                            Volatile.Write(ref _cpuCoreCount, Convert.ToInt32(obj["NumberOfCores"]));
                         }
                         if (obj["NumberOfLogicalProcessors"] != null)
                         {
-                            CpuThreadCount = Convert.ToInt32(obj["NumberOfLogicalProcessors"]);
+                            Volatile.Write(ref _cpuThreadCount, Convert.ToInt32(obj["NumberOfLogicalProcessors"]));
                         }
                         return;
                     }
@@ -86,10 +86,13 @@ namespace SmartDeployTool.Services
 
                 if (gpuList.Count > 0)
                 {
-                    _gpus = gpuList.ToArray();
-                    var discreteGpu = gpuList.FirstOrDefault(g => g.IsDiscrete);
-                    _currentGpuIndex = discreteGpu != null ? discreteGpu.Index : 0;
-                    LogDebug($"[WMI] 共 {gpuList.Count} 个GPU, 默认显示: GPU{_currentGpuIndex} ({_gpus[_currentGpuIndex].Name})");
+                    lock (_dataLock)
+                    {
+                        _gpus = gpuList.ToArray();
+                        var discreteGpu = gpuList.FirstOrDefault(g => g.IsDiscrete);
+                        Volatile.Write(ref _currentGpuIndex, discreteGpu != null ? discreteGpu.Index : 0);
+                        LogDebug($"[WMI] 共 {gpuList.Count} 个GPU, 默认显示: GPU{Volatile.Read(ref _currentGpuIndex)} ({_gpus[Volatile.Read(ref _currentGpuIndex)].Name})");
+                    }
                 }
             }
             catch (Exception ex)
@@ -135,24 +138,24 @@ namespace SmartDeployTool.Services
                 }
 
                 var totalGB = totalCapacity / 1024.0 / 1024.0 / 1024.0;
-                MemoryTotal = (float)totalGB;
+                Interlocked.Exchange(ref _memoryTotal, (float)totalGB);
 
                 var typeInfo = memoryTypes.Count > 0 ? string.Join("/", memoryTypes) : "";
                 var speedInfo = speeds.Count > 0 ? $" @{speeds.Max()}MHz" : "";
 
                 if (totalGB >= 1024)
                 {
-                    MemoryInfo = $"{totalGB / 1024:F1}TB {typeInfo}{speedInfo}".Trim();
+                    _memoryInfo = $"{totalGB / 1024:F1}TB {typeInfo}{speedInfo}".Trim();
                 }
                 else
                 {
-                    MemoryInfo = $"{totalGB:F0}GB {typeInfo}{speedInfo}".Trim();
+                    _memoryInfo = $"{totalGB:F0}GB {typeInfo}{speedInfo}".Trim();
                 }
             }
             catch (Exception ex)
             {
                 LogDebug($"[WMI] 内存信息获取失败: {ex.Message}");
-                MemoryInfo = "内存";
+                _memoryInfo = "内存";
             }
         }
 
@@ -168,7 +171,7 @@ namespace SmartDeployTool.Services
                     var arch = os["OSArchitecture"]?.ToString() ?? "";
                     if (!string.IsNullOrEmpty(arch))
                     {
-                        OsArchitecture = arch;
+                        _osArchitecture = arch;
                     }
                     if (!string.IsNullOrEmpty(caption))
                     {
@@ -189,7 +192,7 @@ namespace SmartDeployTool.Services
                         }
 
                         var versionInfo = !string.IsNullOrEmpty(displayVersion) ? displayVersion : version;
-                        OsName = $"{caption} ({versionInfo})";
+                        _osName = $"{caption} ({versionInfo})";
                     }
 
                     var installDateObj = os["InstallDate"];
@@ -201,7 +204,7 @@ namespace SmartDeployTool.Services
                             if (!string.IsNullOrEmpty(installDateStr))
                             {
                                 var dt = ManagementDateTimeConverter.ToDateTime(installDateStr);
-                                OsInstallDate = dt.ToString("yyyy-MM-dd");
+                                _osInstallDate = dt.ToString("yyyy-MM-dd");
                             }
                         }
                         catch (Exception ex)
@@ -229,7 +232,7 @@ namespace SmartDeployTool.Services
                 if (!string.IsNullOrEmpty(build))
                 {
                     var ubrStr = ubr != null ? $".{ubr}" : "";
-                    OsVersion = $"Build {build}{ubrStr}";
+                    _osVersion = $"Build {build}{ubrStr}";
                 }
             }
             catch (Exception ex)
@@ -237,15 +240,15 @@ namespace SmartDeployTool.Services
                 LogDebug($"[Registry] 获取OS版本号失败: {ex.Message}");
             }
 
-            if (string.IsNullOrEmpty(OsName) || OsName == "Unknown OS")
+            if (string.IsNullOrEmpty(_osName) || _osName == "Unknown OS")
             {
-                OsName = $"Windows {Environment.OSVersion.Version.Major}.{Environment.OSVersion.Version.Minor}";
+                _osName = $"Windows {Environment.OSVersion.Version.Major}.{Environment.OSVersion.Version.Minor}";
             }
         }
 
         private void GetActivationStatus()
         {
-            WindowsActivated = CheckWindowsActivation();
+            _windowsActivated = CheckWindowsActivation();
             CheckOfficeStatus();
         }
 
@@ -276,8 +279,8 @@ namespace SmartDeployTool.Services
 
         private void CheckOfficeStatus()
         {
-            OfficeInstalled = false;
-            OfficeActivated = false;
+            _officeInstalled = false;
+            _officeActivated = false;
 
             try
             {
@@ -292,12 +295,12 @@ namespace SmartDeployTool.Services
                     var version = Registry.GetValue(keyPath, "VersionToReport", null);
                     if (version != null)
                     {
-                        OfficeInstalled = true;
+                        _officeInstalled = true;
                         break;
                     }
                 }
 
-                if (!OfficeInstalled)
+                if (!_officeInstalled)
                 {
                     var uninstallPaths = new[]
                     {
@@ -317,17 +320,17 @@ namespace SmartDeployTool.Services
                             if (displayName.Contains("Microsoft Office", StringComparison.OrdinalIgnoreCase) ||
                                 displayName.Contains("Microsoft 365", StringComparison.OrdinalIgnoreCase))
                             {
-                                OfficeInstalled = true;
+                                _officeInstalled = true;
                                 break;
                             }
                         }
-                        if (OfficeInstalled) break;
+                        if (_officeInstalled) break;
                     }
                 }
 
-                if (OfficeInstalled)
+                if (_officeInstalled)
                 {
-                    OfficeActivated = CheckOfficeActivation();
+                    _officeActivated = CheckOfficeActivation();
                 }
             }
             catch (Exception ex)
@@ -464,7 +467,7 @@ namespace SmartDeployTool.Services
             catch (Exception ex)
             {
                 LogDebug($"[WMI] 磁盘信息获取失败: {ex.Message}");
-                _disks = Array.Empty<DiskInfo>();
+                lock (_dataLock) { _disks = Array.Empty<DiskInfo>(); }
             }
         }
 
@@ -523,13 +526,13 @@ namespace SmartDeployTool.Services
                     }
                 }
 
-                _networks = networks.ToArray();
+                lock (_dataLock) { _networks = networks.ToArray(); }
                 _lastNetworkUpdate = DateTime.Now;
             }
             catch (Exception ex)
             {
                 LogDebug($"[WMI] 网络信息获取失败: {ex.Message}");
-                _networks = Array.Empty<NetworkInfo>();
+                lock (_dataLock) { _networks = Array.Empty<NetworkInfo>(); }
             }
         }
 
@@ -554,9 +557,11 @@ namespace SmartDeployTool.Services
                                  ni.NetworkInterfaceType != NetworkInterfaceType.Tunnel)
                     .ToList();
 
+                var updatedNetworks = (NetworkInfo[])_networks.Clone();
+
                 foreach (var ni in currentInterfaces)
                 {
-                    var networkIndex = Array.FindIndex(_networks, n => n.Name == ni.Name);
+                    var networkIndex = Array.FindIndex(updatedNetworks, n => n.Name == ni.Name);
                     if (networkIndex < 0) continue;
 
                     var stats = ni.GetIPv4Statistics();
@@ -569,14 +574,18 @@ namespace SmartDeployTool.Services
                             var receivedDiff = stats.BytesReceived - networkStat.LastBytesReceived;
                             var sentDiff = stats.BytesSent - networkStat.LastBytesSent;
 
-                            if (receivedDiff >= 0)
+                            var oldNet = updatedNetworks[networkIndex];
+                            updatedNetworks[networkIndex] = new NetworkInfo
                             {
-                                _networks[networkIndex].DownloadSpeed = (float)(receivedDiff / timeDiff);
-                            }
-                            if (sentDiff >= 0)
-                            {
-                                _networks[networkIndex].UploadSpeed = (float)(sentDiff / timeDiff);
-                            }
+                                Name = oldNet.Name,
+                                AdapterName = oldNet.AdapterName,
+                                IpAddress = oldNet.IpAddress,
+                                MacAddress = oldNet.MacAddress,
+                                SubnetMask = oldNet.SubnetMask,
+                                Gateway = oldNet.Gateway,
+                                DownloadSpeed = receivedDiff >= 0 ? (float)(receivedDiff / timeDiff) : oldNet.DownloadSpeed,
+                                UploadSpeed = sentDiff >= 0 ? (float)(sentDiff / timeDiff) : oldNet.UploadSpeed
+                            };
                         }
 
                         networkStat.LastBytesReceived = stats.BytesReceived;
@@ -585,6 +594,7 @@ namespace SmartDeployTool.Services
                     }
                 }
 
+                lock (_dataLock) { _networks = updatedNetworks; }
                 _lastNetworkUpdate = now;
             }
             catch (Exception ex)
@@ -604,17 +614,17 @@ namespace SmartDeployTool.Services
                     var product = obj["Product"]?.ToString()?.Trim();
                     if (!string.IsNullOrEmpty(manufacturer) && !string.IsNullOrEmpty(product))
                     {
-                        MotherboardName = $"{manufacturer} {product}";
+                        _motherboardName = $"{manufacturer} {product}";
                         break;
                     }
                     else if (!string.IsNullOrEmpty(product))
                     {
-                        MotherboardName = product;
+                        _motherboardName = product;
                         break;
                     }
                     else if (!string.IsNullOrEmpty(manufacturer))
                     {
-                        MotherboardName = manufacturer;
+                        _motherboardName = manufacturer;
                         break;
                     }
                 }
@@ -632,7 +642,7 @@ namespace SmartDeployTool.Services
                     var version = obj["SMBIOSBIOSVersion"]?.ToString()?.Trim();
                     if (!string.IsNullOrEmpty(version))
                     {
-                        BiosVersion = version;
+                        _biosVersion = version;
                         break;
                     }
                 }
@@ -650,7 +660,7 @@ namespace SmartDeployTool.Services
                     var processorId = obj["ProcessorId"]?.ToString()?.Trim();
                     if (!string.IsNullOrEmpty(processorId))
                     {
-                        CpuId = processorId;
+                        _cpuId = processorId;
                         break;
                     }
                 }
@@ -690,7 +700,7 @@ namespace SmartDeployTool.Services
                     });
                 }
 
-                _ramSticks = sticks.ToArray();
+                lock (_dataLock) { _ramSticks = sticks.ToArray(); }
             }
             catch (Exception ex)
             {
@@ -721,7 +731,7 @@ namespace SmartDeployTool.Services
                     }
                 }
 
-                _audioDevices = devices.ToArray();
+                lock (_dataLock) { _audioDevices = devices.ToArray(); }
             }
             catch (Exception ex)
             {
@@ -767,7 +777,7 @@ namespace SmartDeployTool.Services
                     }
                 }
 
-                _monitors = monitors.ToArray();
+                lock (_dataLock) { _monitors = monitors.ToArray(); }
             }
             catch (Exception ex)
             {
@@ -787,21 +797,21 @@ namespace SmartDeployTool.Services
 
                 if (days > 0)
                 {
-                    SystemUptime = $"{days}天 {hours}小时 {minutes}分钟";
+                    _systemUptime = $"{days}天 {hours}小时 {minutes}分钟";
                 }
                 else if (hours > 0)
                 {
-                    SystemUptime = $"{hours}小时 {minutes}分钟";
+                    _systemUptime = $"{hours}小时 {minutes}分钟";
                 }
                 else
                 {
-                    SystemUptime = $"{minutes}分钟";
+                    _systemUptime = $"{minutes}分钟";
                 }
             }
             catch (Exception ex)
             {
                 LogDebug($"[WMI] 运行时间获取失败: {ex.Message}");
-                SystemUptime = "";
+                _systemUptime = "";
             }
         }
     }

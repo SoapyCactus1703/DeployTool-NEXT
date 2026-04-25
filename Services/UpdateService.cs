@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
+using System.Security.Cryptography;
 using SmartDeployTool.Helpers;
 using System.Linq;
 using System.Net.Http;
@@ -22,7 +23,7 @@ namespace SmartDeployTool.Services
         event EventHandler<string>? UpdateError;
         Task<UpdateInfo?> CheckForUpdateAsync();
         bool IsNewerVersion(string latest, string current);
-        Task<bool> DownloadUpdateAsync(string downloadUrl, string savePath, CancellationToken cancellationToken = default);
+        Task<bool> DownloadUpdateAsync(string downloadUrl, string savePath, string? expectedSha256 = null, CancellationToken cancellationToken = default);
         bool InstallUpdate(string zipPath);
         void OpenReleasePage();
         bool HasOldBackup();
@@ -60,7 +61,7 @@ namespace SmartDeployTool.Services
             {
                 _logService.LogInfo($"正在检查更新，当前版本: v{CurrentVersion}");
                 var url = $"{ApiBaseUrl}/repos/{_giteeRepo}/releases/latest";
-                var response = await _httpClient.GetStringAsync(url);
+                var response = await _httpClient.GetStringAsync(url).ConfigureAwait(false);
                 var release = JsonSerializer.Deserialize<GiteeRelease>(response);
                 
                 if (release == null || release.Assets == null)
@@ -108,8 +109,20 @@ namespace SmartDeployTool.Services
         {
             try
             {
-                var latestParts = latest.Split('.').Select(int.Parse).ToArray();
-                var currentParts = current.Split('.').Select(int.Parse).ToArray();
+                var latestParts = latest.Split('.').Select(p =>
+                {
+                    var span = p.AsSpan();
+                    var numEnd = 0;
+                    while (numEnd < span.Length && char.IsDigit(span[numEnd])) numEnd++;
+                    return numEnd > 0 && int.TryParse(span[..numEnd], out var n) ? n : 0;
+                }).ToArray();
+                var currentParts = current.Split('.').Select(p =>
+                {
+                    var span = p.AsSpan();
+                    var numEnd = 0;
+                    while (numEnd < span.Length && char.IsDigit(span[numEnd])) numEnd++;
+                    return numEnd > 0 && int.TryParse(span[..numEnd], out var n) ? n : 0;
+                }).ToArray();
                 
                 for (int i = 0; i < Math.Max(latestParts.Length, currentParts.Length); i++)
                 {
@@ -129,7 +142,7 @@ namespace SmartDeployTool.Services
             }
         }
 
-        public async Task<bool> DownloadUpdateAsync(string downloadUrl, string savePath, CancellationToken cancellationToken = default)
+        public async Task<bool> DownloadUpdateAsync(string downloadUrl, string savePath, string? expectedSha256 = null, CancellationToken cancellationToken = default)
         {
             try
             {
@@ -141,22 +154,22 @@ namespace SmartDeployTool.Services
                     Directory.CreateDirectory(directory);
                 }
 
-                using var response = await _httpClient.GetAsync(downloadUrl, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+                using var response = await _httpClient.GetAsync(downloadUrl, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
                 response.EnsureSuccessStatusCode();
 
                 var totalBytes = response.Content.Headers.ContentLength ?? -1L;
                 var canReportProgress = totalBytes != -1;
 
-                using var contentStream = await response.Content.ReadAsStreamAsync(cancellationToken);
-                using var fileStream = new FileStream(savePath, FileMode.Create, FileAccess.Write, FileShare.None, 8192, true);
+                await using var contentStream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
+                using var fileStream = new FileStream(savePath, FileMode.Create, FileAccess.Write, FileShare.None, 65536, true);
 
-                var buffer = new byte[8192];
+                var buffer = new byte[65536];
                 var totalBytesRead = 0L;
                 int bytesRead;
 
-                while ((bytesRead = await contentStream.ReadAsync(buffer, cancellationToken)) > 0)
+                while ((bytesRead = await contentStream.ReadAsync(buffer, cancellationToken).ConfigureAwait(false)) > 0)
                 {
-                    await fileStream.WriteAsync(buffer.AsMemory(0, bytesRead), cancellationToken);
+                    await fileStream.WriteAsync(buffer.AsMemory(0, bytesRead), cancellationToken).ConfigureAwait(false);
                     totalBytesRead += bytesRead;
 
                     if (canReportProgress)
@@ -169,6 +182,22 @@ namespace SmartDeployTool.Services
                             ProgressPercentage = progress
                         });
                     }
+                }
+
+                fileStream.Close();
+
+                if (!string.IsNullOrEmpty(expectedSha256))
+                {
+                    _logService.LogInfo("正在验证下载文件完整性...");
+                    var isValid = await VerifyDownloadIntegrityAsync(savePath, expectedSha256).ConfigureAwait(false);
+                    if (!isValid)
+                    {
+                        _logService.LogError($"文件完整性校验失败！预期SHA256: {expectedSha256}");
+                        try { File.Delete(savePath); } catch { }
+                        UpdateError?.Invoke(this, "下载文件完整性校验失败，文件可能已被篡改或下载不完整。已删除损坏文件。");
+                        return false;
+                    }
+                    _logService.LogInfo("文件完整性校验通过");
                 }
 
                 _logService.LogInfo($"更新下载完成: {savePath}");
@@ -187,8 +216,26 @@ namespace SmartDeployTool.Services
             }
         }
 
+        private async Task<bool> VerifyDownloadIntegrityAsync(string filePath, string expectedHash)
+        {
+            try
+            {
+                using var sha256 = SHA256.Create();
+                await using var stream = File.OpenRead(filePath);
+                var hashBytes = await sha256.ComputeHashAsync(stream).ConfigureAwait(false);
+                var actualHash = Convert.ToHexString(hashBytes).ToLowerInvariant();
+                return actualHash == expectedHash.ToLowerInvariant();
+            }
+            catch (Exception ex)
+            {
+                _logService.LogError($"校验文件完整性时出错: {ex.Message}");
+                return false;
+            }
+        }
+
         public bool InstallUpdate(string zipPath)
         {
+            string? tempDir = null;
             try
             {
                 _logService.LogInfo("开始安装更新...");
@@ -199,7 +246,7 @@ namespace SmartDeployTool.Services
                 var currentExe = currentExePath;
                 var oldBackup = Path.Combine(currentDir, OldVersionBackupName);
                 
-                var tempDir = Path.Combine(Path.GetTempPath(), $"SmartDeployTool_Update_{Guid.NewGuid():N}");
+                tempDir = Path.Combine(Path.GetTempPath(), $"SmartDeployTool_Update_{Guid.NewGuid():N}");
                 Directory.CreateDirectory(tempDir);
 
                 if (zipPath.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
@@ -239,6 +286,10 @@ namespace SmartDeployTool.Services
             }
             catch (Exception ex)
             {
+                if (tempDir != null && Directory.Exists(tempDir))
+                {
+                    try { Directory.Delete(tempDir, true); } catch { }
+                }
                 _logService.LogError($"安装更新失败: {ex.Message}");
                 UpdateError?.Invoke(this, $"安装更新失败: {ex.Message}");
                 return false;

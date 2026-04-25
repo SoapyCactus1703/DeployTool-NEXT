@@ -168,7 +168,7 @@ namespace SmartDeployTool.Services
             plan.Software.Add(new SoftwareItem
             {
                 Name = option.Name,
-                Category = option.Category ?? "Apk",
+                Category = option.Category ?? "App",
                 File = option.File,
                 Order = order++
             });

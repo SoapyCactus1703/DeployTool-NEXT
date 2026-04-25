@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using LibreHardwareMonitor.Hardware;
 
 namespace SmartDeployTool.Services
@@ -30,7 +31,7 @@ namespace SmartDeployTool.Services
                             sensor.Name.Contains("Total") ||
                             sensor.Name.Contains("Package"))
                         {
-                            CpuLoad = sensor.Value.Value;
+                            Interlocked.Exchange(ref _cpuLoad, sensor.Value.Value);
                             hasLoadValue = true;
                         }
                         break;
@@ -45,7 +46,7 @@ namespace SmartDeployTool.Services
                             name.Contains("cpu") ||
                             name.Contains("average"))
                         {
-                            CpuTemperature = sensor.Value.Value;
+                            Interlocked.Exchange(ref _cpuTemperature, sensor.Value.Value);
                         }
                         break;
 
@@ -57,9 +58,9 @@ namespace SmartDeployTool.Services
                         break;
 
                     case SensorType.Fan:
-                        if (sensor.Name.Contains("CPU") || sensor.Name.Contains("Fan") || CpuFanSpeed == 0)
+                        if (sensor.Name.Contains("CPU") || sensor.Name.Contains("Fan") || _cpuFanSpeed == 0)
                         {
-                            CpuFanSpeed = sensor.Value.Value;
+                            Interlocked.Exchange(ref _cpuFanSpeed, sensor.Value.Value);
                         }
                         break;
                 }
@@ -68,17 +69,17 @@ namespace SmartDeployTool.Services
             if (!hasLoadValue)
             {
                 var fallback = GetFirstSensorValue(hardware, SensorType.Load);
-                if (fallback > 0) CpuLoad = fallback;
+                if (fallback > 0) Interlocked.Exchange(ref _cpuLoad, fallback);
             }
 
-            if (temperatures.Count > 0 && CpuTemperature == 0)
+            if (temperatures.Count > 0 && Interlocked.CompareExchange(ref _cpuTemperature, 0, 0) == 0)
             {
-                CpuTemperature = temperatures.Max();
+                Interlocked.Exchange(ref _cpuTemperature, temperatures.Max());
             }
 
             if (clocks.Count > 0)
             {
-                CpuFrequency = (float)clocks.Average();
+                Interlocked.Exchange(ref _cpuFrequency, (float)clocks.Average());
             }
         }
 
@@ -133,9 +134,9 @@ namespace SmartDeployTool.Services
                         break;
 
                     case SensorType.Fan:
-                        if (sensor.Name.Contains("GPU") || sensor.Name.Contains("Fan") || GpuFanSpeed == 0)
+                        if (sensor.Name.Contains("GPU") || sensor.Name.Contains("Fan") || _gpuFanSpeed == 0)
                         {
-                            GpuFanSpeed = sensor.Value.Value;
+                            Interlocked.Exchange(ref _gpuFanSpeed, sensor.Value.Value);
                         }
                         break;
                 }
@@ -164,14 +165,17 @@ namespace SmartDeployTool.Services
 
         private GpuInfo? FindMatchingGpu(IHardware hardware)
         {
-            foreach (var g in _gpus)
+            lock (_dataLock)
             {
-                if (hardware.Name.IndexOf(g.Name.Split(' ')[0], StringComparison.OrdinalIgnoreCase) >= 0)
+                foreach (var g in _gpus)
                 {
-                    return g;
+                    if (hardware.Name.IndexOf(g.Name.Split(' ')[0], StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        return g;
+                    }
                 }
+                return null;
             }
-            return null;
         }
 
         private void UpdateMemorySensors(IHardware hardware)
@@ -187,7 +191,7 @@ namespace SmartDeployTool.Services
                     case SensorType.Load:
                         if (sensor.Name == "Memory")
                         {
-                            MemoryLoad = sensor.Value.Value;
+                            Interlocked.Exchange(ref _memoryLoad, sensor.Value.Value);
                             hasLoadValue = true;
                         }
                         break;
@@ -195,7 +199,7 @@ namespace SmartDeployTool.Services
                     case SensorType.Data:
                         if (sensor.Name.Contains("Available") || sensor.Name.Contains("Free"))
                         {
-                            MemoryAvailable = sensor.Value.Value;
+                            Interlocked.Exchange(ref _memoryAvailable, sensor.Value.Value);
                         }
                         break;
                 }
@@ -204,7 +208,7 @@ namespace SmartDeployTool.Services
             if (!hasLoadValue)
             {
                 var fallback = GetFirstSensorValue(hardware, SensorType.Load);
-                if (fallback > 0) MemoryLoad = fallback;
+                if (fallback > 0) Interlocked.Exchange(ref _memoryLoad, fallback);
             }
         }
 
@@ -218,11 +222,11 @@ namespace SmartDeployTool.Services
             {
                 if (!sensor.Value.HasValue) continue;
 
-                if (sensor.SensorType == SensorType.Temperature && CpuTemperature == 0)
+                if (sensor.SensorType == SensorType.Temperature && Interlocked.CompareExchange(ref _cpuTemperature, 0, 0) == 0)
                 {
                     if (sensor.Name.Contains("CPU") || sensor.Name.Contains("Core"))
                     {
-                        CpuTemperature = sensor.Value.Value;
+                        Interlocked.Exchange(ref _cpuTemperature, sensor.Value.Value);
                     }
                 }
 
@@ -233,21 +237,21 @@ namespace SmartDeployTool.Services
 
                     if (name.Contains("cpu") || name.Contains("fan #1") || name.Contains("fan1") || name.Contains("fan 1"))
                     {
-                        CpuFanSpeed = value;
+                        Interlocked.Exchange(ref _cpuFanSpeed, value);
                     }
                     else if (name.Contains("gpu") || name.Contains("fan #2") || name.Contains("fan2") || name.Contains("fan 2"))
                     {
-                        GpuFanSpeed = value;
+                        Interlocked.Exchange(ref _gpuFanSpeed, value);
                     }
                     else
                     {
-                        if (CpuFanSpeed == 0)
+                        if (Interlocked.CompareExchange(ref _cpuFanSpeed, 0, 0) == 0)
                         {
-                            CpuFanSpeed = value;
+                            Interlocked.Exchange(ref _cpuFanSpeed, value);
                         }
-                        else if (GpuFanSpeed == 0)
+                        else if (Interlocked.CompareExchange(ref _gpuFanSpeed, 0, 0) == 0)
                         {
-                            GpuFanSpeed = value;
+                            Interlocked.Exchange(ref _gpuFanSpeed, value);
                         }
                     }
                 }

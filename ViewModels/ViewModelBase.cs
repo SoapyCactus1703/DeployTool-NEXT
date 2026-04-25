@@ -77,44 +77,37 @@ namespace SmartDeployTool.ViewModels
         }
     }
 
-    public class AsyncRelayCommand : ICommand
+    public abstract class AsyncRelayCommandBase : ICommand
     {
-        private readonly Func<Task> _execute;
-        private readonly Func<bool>? _canExecute;
-        private bool _isExecuting;
+        private volatile bool _isExecuting;
 
-        public AsyncRelayCommand(Func<Task> execute, Func<bool>? canExecute = null)
-        {
-            _execute = execute ?? throw new ArgumentNullException(nameof(execute));
-            _canExecute = canExecute;
-        }
+        public bool IsExecuting => _isExecuting;
 
-        public bool IsExecuting
+        protected void SetExecuting(bool value)
         {
-            get => _isExecuting;
-            private set
+            if (_isExecuting != value)
             {
-                if (_isExecuting != value)
-                {
-                    _isExecuting = value;
-                    RaiseCanExecuteChanged();
-                }
+                _isExecuting = value;
+                RaiseCanExecuteChanged();
             }
         }
 
+        protected abstract bool CanExecuteCore();
+        protected abstract Task ExecuteCoreAsync();
+
         public bool CanExecute(object? parameter)
         {
-            return !IsExecuting && (_canExecute?.Invoke() ?? true);
+            return !IsExecuting && CanExecuteCore();
         }
 
         public async void Execute(object? parameter)
         {
             if (!CanExecute(parameter)) return;
 
-            IsExecuting = true;
+            SetExecuting(true);
             try
             {
-                await _execute();
+                await ExecuteCoreAsync();
             }
             catch (OperationCanceledException)
             {
@@ -125,7 +118,7 @@ namespace SmartDeployTool.ViewModels
             }
             finally
             {
-                IsExecuting = false;
+                SetExecuting(false);
             }
         }
 
@@ -141,11 +134,25 @@ namespace SmartDeployTool.ViewModels
         }
     }
 
-    public class AsyncRelayCommand<T> : ICommand
+    public class AsyncRelayCommand : AsyncRelayCommandBase
+    {
+        private readonly Func<Task> _execute;
+        private readonly Func<bool>? _canExecute;
+
+        public AsyncRelayCommand(Func<Task> execute, Func<bool>? canExecute = null)
+        {
+            _execute = execute ?? throw new ArgumentNullException(nameof(execute));
+            _canExecute = canExecute;
+        }
+
+        protected override bool CanExecuteCore() => _canExecute?.Invoke() ?? true;
+        protected override Task ExecuteCoreAsync() => _execute();
+    }
+
+    public class AsyncRelayCommand<T> : AsyncRelayCommandBase
     {
         private readonly Func<T?, Task> _execute;
         private readonly Func<T?, bool>? _canExecute;
-        private bool _isExecuting;
 
         public AsyncRelayCommand(Func<T?, Task> execute, Func<T?, bool>? canExecute = null)
         {
@@ -153,55 +160,21 @@ namespace SmartDeployTool.ViewModels
             _canExecute = canExecute;
         }
 
-        public bool IsExecuting
+        private T? _pendingParameter;
+
+        protected override bool CanExecuteCore() => _canExecute?.Invoke(_pendingParameter) ?? true;
+        protected override Task ExecuteCoreAsync() => _execute(_pendingParameter);
+
+        public bool CanExecute(T? parameter)
         {
-            get => _isExecuting;
-            private set
-            {
-                if (_isExecuting != value)
-                {
-                    _isExecuting = value;
-                    RaiseCanExecuteChanged();
-                }
-            }
+            _pendingParameter = parameter;
+            return CanExecute((object?)parameter);
         }
 
-        public bool CanExecute(object? parameter)
+        public async void Execute(T? parameter)
         {
-            return !IsExecuting && (_canExecute?.Invoke((T?)parameter) ?? true);
-        }
-
-        public async void Execute(object? parameter)
-        {
-            if (!CanExecute(parameter)) return;
-
-            IsExecuting = true;
-            try
-            {
-                await _execute((T?)parameter);
-            }
-            catch (OperationCanceledException)
-            {
-            }
-            catch (Exception ex)
-            {
-                ViewModelBase.HandleException(ex);
-            }
-            finally
-            {
-                IsExecuting = false;
-            }
-        }
-
-        public void RaiseCanExecuteChanged()
-        {
-            CommandManager.InvalidateRequerySuggested();
-        }
-
-        public event EventHandler? CanExecuteChanged
-        {
-            add => CommandManager.RequerySuggested += value;
-            remove => CommandManager.RequerySuggested -= value;
+            _pendingParameter = parameter;
+            Execute((object?)null);
         }
     }
 }

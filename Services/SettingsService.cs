@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Text.Json;
+using System.Threading;
 
 namespace SmartDeployTool.Services
 {
@@ -27,51 +28,60 @@ namespace SmartDeployTool.Services
             PropertyNameCaseInsensitive = true
         };
 
-        public AppSettings Settings { get; private set; }
+        private readonly object _lock = new();
+        private volatile AppSettings _settings;
+
+        public AppSettings Settings => _settings;
 
         public SettingsService()
         {
-            Settings = new AppSettings();
+            _settings = new AppSettings();
             Load();
         }
 
         public void Load()
         {
-            try
+            lock (_lock)
             {
-                if (File.Exists(SettingsFilePath))
+                try
                 {
-                    var json = File.ReadAllText(SettingsFilePath);
-                    var loaded = JsonSerializer.Deserialize<AppSettings>(json, JsonOptions);
-                    if (loaded != null)
+                    if (File.Exists(SettingsFilePath))
                     {
-                        Settings = loaded;
+                        var json = File.ReadAllText(SettingsFilePath);
+                        var loaded = JsonSerializer.Deserialize<AppSettings>(json, JsonOptions);
+                        if (loaded != null)
+                        {
+                            _settings = loaded;
+                        }
                     }
                 }
-            }
-            catch (Exception ex)
-            {
-                System.Diagnostics.Debug.WriteLine($"[Settings] 加载设置失败: {ex.Message}");
-                Settings = new AppSettings();
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Debug.WriteLine($"[Settings] 加载设置失败: {ex.Message}");
+                    _settings = new AppSettings();
+                }
             }
         }
 
         public void Save()
         {
-            try
+            lock (_lock)
             {
-                var dir = Path.GetDirectoryName(SettingsFilePath);
-                if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir))
+                try
                 {
-                    Directory.CreateDirectory(dir);
-                }
+                    var dir = Path.GetDirectoryName(SettingsFilePath);
+                    if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir))
+                    {
+                        Directory.CreateDirectory(dir);
+                    }
 
-                var json = JsonSerializer.Serialize(Settings, JsonOptions);
-                File.WriteAllText(SettingsFilePath, json);
-            }
-            catch (Exception ex)
-            {
-                System.Diagnostics.Debug.WriteLine($"[Settings] 保存设置失败: {ex.Message}");
+                    var json = JsonSerializer.Serialize(_settings, JsonOptions);
+                    File.WriteAllText(SettingsFilePath, json);
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Debug.WriteLine($"[Settings] 保存设置失败: {ex.Message}");
+                }
             }
         }
     }
