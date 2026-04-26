@@ -14,12 +14,6 @@ namespace SmartDeployTool.Views
             ViewModel = viewModel;
             DataContext = ViewModel;
 
-            if (ViewModel.LoadFailed)
-            {
-                Loaded += (_, _) => Controls.CustomDialogWindow.ShowError("自定义部署配置文件不存在或格式错误", "错误");
-                return;
-            }
-
             KeyDown += (s, e) =>
             {
                 if (e.Key == Key.Escape) DialogResult = false;
@@ -39,6 +33,10 @@ namespace SmartDeployTool.Views
         private void ExecuteButton_Click(object sender, RoutedEventArgs e)
         {
             ViewModel.ExecuteCommand.Execute(null);
+            if (ViewModel.DeploymentExecuted)
+            {
+                DialogResult = true;
+            }
         }
 
         protected override void OnClosed(System.EventArgs e)

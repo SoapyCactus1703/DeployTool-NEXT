@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Input;
 using SmartDeployTool.Controls;
+using SmartDeployTool.Helpers;
 using SmartDeployTool.Services;
 using SmartDeployTool.ViewModels;
 
@@ -11,11 +12,11 @@ namespace SmartDeployTool.Views
         private readonly SettingsViewModel _viewModel;
         private readonly IAppConfigProvider _appConfigProvider;
 
-        public SettingsWindow(ISettingsService settingsService, ILogService logService, IAppConfigProvider appConfigProvider)
+        public SettingsWindow(SettingsViewModel viewModel, IAppConfigProvider appConfigProvider)
         {
             InitializeComponent();
             _appConfigProvider = appConfigProvider;
-            _viewModel = new SettingsViewModel(settingsService, logService);
+            _viewModel = viewModel;
             DataContext = _viewModel;
 
             Loaded += (_, _) =>

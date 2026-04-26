@@ -3,6 +3,7 @@ using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
 using System.Threading;
+using SmartDeployTool.Constants;
 
 namespace SmartDeployTool.Services
 {
@@ -37,17 +38,17 @@ namespace SmartDeployTool.Services
         public LogService()
         {
             var appDir = AppDomain.CurrentDomain.BaseDirectory;
-            _logFolderPath = Path.Combine(appDir, "Data", "Logs");
+            _logFolderPath = Path.Combine(appDir, AppConstants.Paths.DataDir, AppConstants.Paths.LogsDir);
             
             Directory.CreateDirectory(_logFolderPath);
             
-            var logFileName = $"log_{DateTime.Now:yyyyMMdd_HHmmss}.txt";
+            var logFileName = $"{AppConstants.Paths.LogFilePrefix}{DateTime.Now.ToString(AppConstants.Log.FileDateFormat)}{AppConstants.Paths.LogFileExtension}";
             _currentLogFile = Path.Combine(_logFolderPath, logFileName);
             
             try
             {
                 _logWriter = new StreamWriter(_currentLogFile, true) { AutoFlush = true };
-                _logWriter.WriteLine($"========== 西林民高系统工具箱 启动于 {DateTime.Now:yyyy-MM-dd HH:mm:ss} ==========");
+                _logWriter.WriteLine($"========== {AppConstants.Log.AppName} 启动于 {DateTime.Now.ToString(AppConstants.Log.EntryDateFormat)} ==========");
             }
             catch (Exception ex)
             {
@@ -95,9 +96,9 @@ namespace SmartDeployTool.Services
                 {
                     dispatcher.InvokeAsync(() =>
                     {
-                        if (LogEntries.Count > 1000)
+                        if (LogEntries.Count > AppConstants.Log.MaxEntries)
                         {
-                            var removeCount = LogEntries.Count - 900;
+                            var removeCount = LogEntries.Count - AppConstants.Log.RetainedEntries;
                             for (int i = 0; i < removeCount; i++)
                             {
                                 LogEntries.RemoveAt(0);
@@ -121,7 +122,7 @@ namespace SmartDeployTool.Services
             {
                 lock (_lock)
                 {
-                    _logWriter?.WriteLine($"[{entry.Timestamp:HH:mm:ss}] [{entry.Level}] {entry.Message}");
+                    _logWriter?.WriteLine($"[{entry.Timestamp.ToString(AppConstants.Log.TimeFormat)}] [{entry.Level}] {entry.Message}");
                 }
             }
             catch (Exception ex)
@@ -134,8 +135,8 @@ namespace SmartDeployTool.Services
         {
             try
             {
-                var files = Directory.GetFiles(_logFolderPath, "log_*.txt");
-                var threshold = DateTime.Now.AddDays(-7);
+                var files = Directory.GetFiles(_logFolderPath, AppConstants.Paths.LogFileSearchPattern);
+                var threshold = DateTime.Now.AddDays(-AppConstants.Log.RetentionDays);
                 
                 foreach (var file in files)
                 {
@@ -168,7 +169,7 @@ namespace SmartDeployTool.Services
             {
                 lock (_lock)
                 {
-                    _logWriter?.WriteLine($"========== 西林民高系统工具箱 关闭于 {DateTime.Now:yyyy-MM-dd HH:mm:ss} ==========");
+                    _logWriter?.WriteLine($"========== {AppConstants.Log.AppName} 关闭于 {DateTime.Now.ToString(AppConstants.Log.EntryDateFormat)} ==========");
                     _logWriter?.WriteLine();
                     _logWriter?.Flush();
                     _logWriter?.Dispose();

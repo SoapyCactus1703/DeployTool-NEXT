@@ -1,6 +1,7 @@
 using System.IO;
 using System.Text.Json;
 using System.Threading;
+using SmartDeployTool.Constants;
 using SmartDeployTool.Models;
 
 namespace SmartDeployTool.Services
@@ -37,20 +38,20 @@ namespace SmartDeployTool.Services
         public string LocalCachePath => _configuration.Network.LocalCachePath;
         public string WpsActivationKey => _configuration.WpsActivation?.ActivationKey ?? string.Empty;
         public bool IsWpsActivationEncrypted => _configuration.WpsActivation?.Encrypted ?? false;
-        public string GiteeRepo => _configuration.Update?.GiteeRepo ?? "soapycactus1703SoapyCactus1703/DeployTool";
+        public string GiteeRepo => _configuration.Update?.GiteeRepo ?? AppConstants.Update.DefaultGiteeRepo;
 
         public string ServerBasePath => $"\\\\{ServerIp}\\{ShareName}";
-        public string NetworkFilesPath => $"\\\\{ServerIp}\\{ShareName}\\Files";
-        public string NetworkConfigPath => $"\\\\{ServerIp}\\{ShareName}\\Config";
-        public string NetworkPlansPath => $"\\\\{ServerIp}\\{ShareName}\\Plans";
-        public string NetworkDriversPath => $"\\\\{ServerIp}\\{ShareName}\\Drivers";
+        public string NetworkFilesPath => $"\\\\{ServerIp}\\{ShareName}\\{AppConstants.Paths.FilesDir}";
+        public string NetworkConfigPath => $"\\\\{ServerIp}\\{ShareName}\\{AppConstants.Paths.ConfigDir}";
+        public string NetworkPlansPath => $"\\\\{ServerIp}\\{ShareName}\\{AppConstants.Paths.PlansDir}";
+        public string NetworkDriversPath => $"\\\\{ServerIp}\\{ShareName}\\{AppConstants.Paths.DriversDir}";
         public List<string> PawnIOUninstallPaths => _configuration.PawnIO.UninstallPaths;
         public List<string> SdioExecutables => _configuration.Drivers.SdioExecutables;
         public string Driver360Filename => _configuration.Drivers.Driver360Filename;
 
         public AppConfigProvider()
         {
-            _configFilePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Data", "Config", "appsettings.json");
+            _configFilePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, AppConstants.Paths.DataDir, AppConstants.Paths.ConfigDir, AppConstants.Paths.AppSettingsFile);
             _configuration = LoadConfiguration();
         }
 

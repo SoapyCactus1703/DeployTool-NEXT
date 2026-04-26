@@ -16,7 +16,7 @@ namespace SmartDeployTool.ViewModels
 
         public ICommand ClearLogCommand { get; }
 
-        public SettingsViewModel(ISettingsService settingsService, ILogService logService)
+        public SettingsViewModel(ILogService logService)
         {
             _logService = logService;
 

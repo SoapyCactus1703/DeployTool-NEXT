@@ -9,6 +9,10 @@
         WindowStyle="None"
         Background="Transparent">
 
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibilityConverter"/>
+    </Window.Resources>
+
     <Border Background="{DynamicResource CardBackgroundBrush}"
             CornerRadius="12"
             BorderBrush="{DynamicResource DividerBrush}"
@@ -27,10 +31,10 @@
                     BorderThickness="0,0,0,1">
                 <Grid Margin="20,0">
                     <StackPanel VerticalAlignment="Center">
-                        <TextBlock x:Name="TitleText" Text="部署进度"
+                        <TextBlock Text="{Binding PlanName, StringFormat='部署进度 - {0}'}"
                                    FontSize="18" FontWeight="Bold"
                                    Foreground="{DynamicResource PrimaryTextBrush}"/>
-                        <TextBlock x:Name="SubtitleText" Text="正在执行部署..."
+                        <TextBlock Text="正在执行部署..."
                                    FontSize="12"
                                    Foreground="{DynamicResource SecondaryTextBrush}"
                                    Margin="0,2,0,0"/>
@@ -46,18 +50,18 @@
                 </Grid.RowDefinitions>
 
                 <Grid Grid.Row="0" Margin="0,0,0,8">
-                    <TextBlock x:Name="CurrentTaskText" Text="准备中..."
+                    <TextBlock Text="{Binding CurrentTask}"
                                FontSize="13" FontWeight="Medium"
                                Foreground="{DynamicResource PrimaryTextBrush}"
                                VerticalAlignment="Center"/>
-                    <TextBlock x:Name="ProgressText" Text="0%"
+                    <TextBlock Text="{Binding ProgressText}"
                                HorizontalAlignment="Right"
                                FontSize="13" FontWeight="SemiBold"
                                Foreground="{DynamicResource AccentBrush}"
                                VerticalAlignment="Center"/>
                 </Grid>
 
-                <ProgressBar Grid.Row="1" x:Name="ProgressBar"
+                <ProgressBar Grid.Row="1" Value="{Binding ProgressValue}"
                              Height="20" Minimum="0" Maximum="100"
                              Foreground="{DynamicResource AccentBrush}"
                              Background="{DynamicResource HoverBackgroundBrush}"
@@ -79,9 +83,11 @@
                     </ProgressBar.Template>
                 </ProgressBar>
 
-                <TextBlock Grid.Row="2" x:Name="StatusText" Text=""
-                           FontSize="11"
-                           Foreground="{DynamicResource SecondaryTextBrush}"/>
+                <TextBlock Grid.Row="2" Text="{Binding StatusMessage}"
+                           FontSize="12"
+                           Foreground="{DynamicResource SecondaryTextBrush}"
+                           TextWrapping="Wrap"
+                           Margin="0,8,0,0"/>
             </Grid>
 
             <Border Grid.Row="2" Margin="20,8,20,16" Background="{DynamicResource HoverBackgroundBrush}"
@@ -110,16 +116,17 @@
                     BorderThickness="0,1,0,0">
                 <Grid Margin="20,0">
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                        <Button x:Name="CancelButton" Content="取消"
+                        <Button Content="{Binding CancelButtonText}"
+                                Command="{Binding CancelCommand}"
+                                Visibility="{Binding IsCancelButtonVisible, Converter={StaticResource BoolToVisibilityConverter}}"
                                 Style="{StaticResource SecondaryButtonStyle}"
                                 Width="90" Height="36"
-                                Click="CancelButton_Click"
                                 Margin="0,0,12,0"/>
-                        <Button x:Name="ConfirmButton" Content="退出"
+                        <Button Content="退出"
                                 Style="{StaticResource PrimaryButtonStyle}"
                                 Width="90" Height="36"
                                 Click="ConfirmButton_Click"
-                                Visibility="Collapsed"/>
+                                Visibility="{Binding IsConfirmButtonVisible, Converter={StaticResource BoolToVisibilityConverter}}"/>
                     </StackPanel>
                 </Grid>
             </Border>

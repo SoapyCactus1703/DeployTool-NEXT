@@ -27,6 +27,8 @@
             <converters:FirstCharConverter x:Key="FirstCharConverter"/>
             <converters:ProgressWidthConverter x:Key="ProgressWidthConverter"/>
             <converters:GreaterThanConverter x:Key="GreaterThanConverter"/>
+            <converters:BoolToAccentBgConverter x:Key="BoolToAccentBgConverter"/>
+            <converters:BoolToAccentFgConverter x:Key="BoolToAccentFgConverter"/>
         </ResourceDictionary>
     </Application.Resources>
 </Application>

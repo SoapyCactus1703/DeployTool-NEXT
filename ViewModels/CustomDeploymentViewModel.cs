@@ -23,11 +23,13 @@ namespace SmartDeployTool.ViewModels
         private CustomDeploymentConfig? _config;
         private bool _loadFailed;
         private string _selectedCountText = "已选择 0 项";
+        private bool _deploymentExecuted;
 
         public string SelectedCountText { get => _selectedCountText; set => SetProperty(ref _selectedCountText, value); }
         public string DriverStatusText => _driverSupport.StatusMessage;
         public bool DriverCanInstall => _driverSupport.CanInstall;
         public bool LoadFailed => _loadFailed;
+        public bool DeploymentExecuted { get => _deploymentExecuted; private set => SetProperty(ref _deploymentExecuted, value); }
 
         public List<string> DriverOptions { get; private set; } = new();
         private int _driverSelectedIndex;
@@ -49,6 +51,8 @@ namespace SmartDeployTool.ViewModels
         private int _activationSelectedIndex;
         public int ActivationSelectedIndex { get => _activationSelectedIndex; set { if (SetProperty(ref _activationSelectedIndex, value)) UpdateSelectedCount(); } }
 
+        private readonly (List<string> Options, Func<int> GetIndex, Action<int> SetIndex)[] _comboBoxOptions;
+
         private bool _migrateUsers;
         public bool MigrateUsers { get => _migrateUsers; set { if (SetProperty(ref _migrateUsers, value)) UpdateSelectedCount(); } }
 
@@ -66,6 +70,15 @@ namespace SmartDeployTool.ViewModels
             _cpuDetectionService = cpuDetectionService;
 
             ExecuteCommand = new RelayCommand(_ => ExecuteDeployment());
+
+            _comboBoxOptions = new (List<string>, Func<int>, Action<int>)[]
+            {
+                (BrowserOptions, () => BrowserSelectedIndex, v => BrowserSelectedIndex = v),
+                (WpsOptions, () => WpsSelectedIndex, v => WpsSelectedIndex = v),
+                (InputMethodOptions, () => InputMethodSelectedIndex, v => InputMethodSelectedIndex = v),
+                (SecurityOptions, () => SecuritySelectedIndex, v => SecuritySelectedIndex = v),
+                (ActivationOptions, () => ActivationSelectedIndex, v => ActivationSelectedIndex = v),
+            };
 
             if (!LoadSoftware())
             {
@@ -102,11 +115,18 @@ namespace SmartDeployTool.ViewModels
             foreach (var script in _config.Scripts.OrderBy(s => s.Order))
                 Scripts.Add(new SelectableSoftware { Name = script.Name, Category = script.Category, File = script.File, InstallerType = script.InstallerType ?? "batch", Order = script.Order });
 
-            LoadComboBoxOptions(BrowserOptions, _config.OptionalComponents?.Browser?.Options);
-            LoadComboBoxOptions(WpsOptions, _config.OptionalComponents?.Wps?.Options);
-            LoadComboBoxOptions(InputMethodOptions, _config.OptionalComponents?.InputMethod?.Options);
-            LoadComboBoxOptions(SecurityOptions, _config.OptionalComponents?.Security?.Options);
-            LoadComboBoxOptions(ActivationOptions, _config.OptionalComponents?.Activation?.Options);
+            var optionalComponents = new[]
+            {
+                _config.OptionalComponents?.Browser?.Options,
+                _config.OptionalComponents?.Wps?.Options,
+                _config.OptionalComponents?.InputMethod?.Options,
+                _config.OptionalComponents?.Security?.Options,
+                _config.OptionalComponents?.Activation?.Options,
+            };
+            for (int i = 0; i < _comboBoxOptions.Length && i < optionalComponents.Length; i++)
+            {
+                LoadComboBoxOptions(_comboBoxOptions[i].Options, optionalComponents[i]);
+            }
 
             return true;
         }
@@ -163,14 +183,10 @@ namespace SmartDeployTool.ViewModels
         {
             if (_loadFailed) return;
 
-            var comboBoxSelections = new Dictionary<string, int>
-            {
-                ["browser"] = BrowserSelectedIndex,
-                ["wps"] = WpsSelectedIndex,
-                ["input_method"] = InputMethodSelectedIndex,
-                ["security"] = SecuritySelectedIndex,
-                ["activation"] = ActivationSelectedIndex
-            };
+            var comboBoxKeys = new[] { "browser", "wps", "input_method", "security", "activation" };
+            var comboBoxSelections = new Dictionary<string, int>();
+            for (var i = 0; i < _comboBoxOptions.Length; i++)
+                comboBoxSelections[comboBoxKeys[i]] = _comboBoxOptions[i].GetIndex();
 
             var installDriver = DriverSelectedIndex == 0;
             var migrateUsers = MigrateUsers;
@@ -197,6 +213,7 @@ namespace SmartDeployTool.ViewModels
                 userSelections["migrate_users"] = "true";
             }
             _dialogService.ShowDeploymentProgress(plan, userSelections);
+            DeploymentExecuted = true;
         }
     }
 }

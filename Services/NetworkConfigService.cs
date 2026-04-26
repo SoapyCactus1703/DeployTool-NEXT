@@ -1,7 +1,9 @@
 using System;
 using System.IO;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
+using SmartDeployTool.Constants;
 using SmartDeployTool.Models;
 
 namespace SmartDeployTool.Services
@@ -15,9 +17,9 @@ namespace SmartDeployTool.Services
         string NetworkConfigPath { get; }
         string NetworkPlansPath { get; }
         string NetworkDriversPath { get; }
-        Task<bool> CheckServerConnectionAsync();
-        Task<bool> SyncConfigFromServerAsync();
-        Task<VersionInfo?> GetServerVersionAsync();
+        Task<bool> CheckServerConnectionAsync(CancellationToken ct = default);
+        Task<bool> SyncConfigFromServerAsync(CancellationToken ct = default);
+        Task<VersionInfo?> GetServerVersionAsync(CancellationToken ct = default);
         VersionInfo? GetLocalVersion();
         string GetServerFilePath(string category, string file);
         string GetLocalCacheFilePath(string category, string file);
@@ -56,13 +58,21 @@ namespace SmartDeployTool.Services
             _isServerAvailable = false;
         }
 
-        public async Task<bool> CheckServerConnectionAsync()
+        private static void SafeCopyFile(string sourcePath, string destPath)
+        {
+            var tempFile = destPath + AppConstants.Paths.TempFileSuffix;
+            File.Copy(sourcePath, tempFile, true);
+            File.Move(tempFile, destPath, overwrite: true);
+        }
+
+        public async Task<bool> CheckServerConnectionAsync(CancellationToken ct = default)
         {
             return await Task.Run(() =>
             {
                 try
                 {
-                    var driversPath = $"\\\\{_serverIp}\\{_shareName}\\SDIO_Server\\drivers";
+                    ct.ThrowIfCancellationRequested();
+                    var driversPath = $"\\\\{_serverIp}\\{_shareName}\\{AppConstants.Paths.SdioServerDriversDir}";
 
                     if (Directory.Exists(driversPath))
                     {
@@ -77,6 +87,7 @@ namespace SmartDeployTool.Services
                     StatusChanged?.Invoke(this, "驱动库路径不存在");
                     return false;
                 }
+                catch (OperationCanceledException) { throw; }
                 catch (Exception ex)
                 {
                     _isServerAvailable = false;
@@ -84,14 +95,14 @@ namespace SmartDeployTool.Services
                     StatusChanged?.Invoke(this, $"服务器连接失败: {ex.Message}");
                     return false;
                 }
-            }).ConfigureAwait(false);
+            }, ct).ConfigureAwait(false);
         }
 
-        public async Task<bool> SyncConfigFromServerAsync()
+        public async Task<bool> SyncConfigFromServerAsync(CancellationToken ct = default)
         {
             if (!_isServerAvailable)
             {
-                var connected = await CheckServerConnectionAsync().ConfigureAwait(false);
+                var connected = await CheckServerConnectionAsync(ct).ConfigureAwait(false);
                 if (!connected)
                 {
                     _logService.LogWarning("无法同步配置: 服务器不可用");
@@ -104,19 +115,20 @@ namespace SmartDeployTool.Services
                 StatusChanged?.Invoke(this, "正在同步配置文件...");
                 _logService.LogInfo("开始同步配置文件");
 
-                var serverConfigPath = $"\\\\{_serverIp}\\{_shareName}\\Config";
-                var localConfigPath = Path.Combine(_localCachePath, "Config");
+                var serverConfigPath = $"\\\\{_serverIp}\\{_shareName}\\{AppConstants.Paths.ConfigDir}";
+                var localConfigPath = Path.Combine(_localCachePath, AppConstants.Paths.ConfigDir);
 
                 if (!Directory.Exists(localConfigPath))
                 {
                     Directory.CreateDirectory(localConfigPath);
                 }
 
-                var configFiles = new[] { "软件库.json", "单项功能.json", "安装状态接口.json", "自定义部署.json" };
+                var configFiles = new[] { AppConstants.Paths.SoftwareLibFile, AppConstants.Paths.SingleItemFile, AppConstants.Paths.InstallStatusFile, AppConstants.Paths.CustomDeployFile };
                 var syncSuccess = false;
 
                 foreach (var file in configFiles)
                 {
+                    ct.ThrowIfCancellationRequested();
                     var srcFile = Path.Combine(serverConfigPath, file);
                     var dstFile = Path.Combine(localConfigPath, file);
 
@@ -124,9 +136,7 @@ namespace SmartDeployTool.Services
                     {
                         try
                         {
-                            var tempFile = dstFile + ".tmp";
-                            File.Copy(srcFile, tempFile, true);
-                            File.Move(tempFile, dstFile, overwrite: true);
+                            SafeCopyFile(srcFile, dstFile);
                             _logService.LogInfo($"已同步配置: {file}");
                             syncSuccess = true;
                         }
@@ -137,8 +147,8 @@ namespace SmartDeployTool.Services
                     }
                 }
 
-                var serverPlansPath = $"\\\\{_serverIp}\\{_shareName}\\Plans";
-                var localPlansPath = Path.Combine(_localCachePath, "Plans");
+                var serverPlansPath = $"\\\\{_serverIp}\\{_shareName}\\{AppConstants.Paths.PlansDir}";
+                var localPlansPath = Path.Combine(_localCachePath, AppConstants.Paths.PlansDir);
 
                 if (!Directory.Exists(localPlansPath))
                 {
@@ -149,6 +159,7 @@ namespace SmartDeployTool.Services
                 {
                     foreach (var categoryDir in Directory.GetDirectories(serverPlansPath))
                     {
+                        ct.ThrowIfCancellationRequested();
                         var categoryName = Path.GetFileName(categoryDir);
                         var localCategoryPath = Path.Combine(localPlansPath, categoryName);
 
@@ -163,9 +174,7 @@ namespace SmartDeployTool.Services
                             var dstFile = Path.Combine(localCategoryPath, fileName);
                             try
                             {
-                                var tempFile = dstFile + ".tmp";
-                                File.Copy(planFile, tempFile, true);
-                                File.Move(tempFile, dstFile, overwrite: true);
+                                SafeCopyFile(planFile, dstFile);
                                 _logService.LogInfo($"已同步方案: {categoryName}/{fileName}");
                                 syncSuccess = true;
                             }
@@ -177,15 +186,13 @@ namespace SmartDeployTool.Services
                     }
                 }
 
-                var serverVersionPath = $"\\\\{_serverIp}\\{_shareName}\\Config\\version.json";
-                var localVersionPath = Path.Combine(_localCachePath, "version.json");
+                var serverVersionPath = $"\\\\{_serverIp}\\{_shareName}\\{AppConstants.Paths.ConfigDir}\\{AppConstants.Paths.VersionFile}";
+                var localVersionPath = Path.Combine(_localCachePath, AppConstants.Paths.VersionFile);
                 if (File.Exists(serverVersionPath))
                 {
                     try
                     {
-                        var tempFile = localVersionPath + ".tmp";
-                        File.Copy(serverVersionPath, tempFile, true);
-                        File.Move(tempFile, localVersionPath, overwrite: true);
+                        SafeCopyFile(serverVersionPath, localVersionPath);
                     }
                     catch (Exception ex)
                     {
@@ -206,6 +213,7 @@ namespace SmartDeployTool.Services
                     return false;
                 }
             }
+            catch (OperationCanceledException) { throw; }
             catch (Exception ex)
             {
                 _logService.LogError($"同步配置失败: {ex.Message}");
@@ -214,13 +222,14 @@ namespace SmartDeployTool.Services
             }
         }
 
-        public async Task<VersionInfo?> GetServerVersionAsync()
+        public async Task<VersionInfo?> GetServerVersionAsync(CancellationToken ct = default)
         {
             return await Task.Run(() =>
             {
                 try
                 {
-                    var versionPath = $"\\\\{_serverIp}\\{_shareName}\\Config\\version.json";
+                    ct.ThrowIfCancellationRequested();
+                    var versionPath = $"\\\\{_serverIp}\\{_shareName}\\{AppConstants.Paths.ConfigDir}\\{AppConstants.Paths.VersionFile}";
 
                     if (!File.Exists(versionPath))
                     {
@@ -230,19 +239,20 @@ namespace SmartDeployTool.Services
                     var json = JsonOptionsProvider.ReadJsonFile(versionPath);
                     return JsonSerializer.Deserialize<VersionInfo>(json);
                 }
+                catch (OperationCanceledException) { throw; }
                 catch (Exception ex)
                 {
                     _logService.LogError($"读取服务器版本失败: {ex.Message}");
                     return null;
                 }
-            }).ConfigureAwait(false);
+            }, ct).ConfigureAwait(false);
         }
 
         public VersionInfo? GetLocalVersion()
         {
             try
             {
-                var versionPath = Path.Combine(_localCachePath, "version.json");
+                var versionPath = Path.Combine(_localCachePath, AppConstants.Paths.VersionFile);
 
                 if (!File.Exists(versionPath))
                 {
@@ -261,12 +271,12 @@ namespace SmartDeployTool.Services
 
         public string GetServerFilePath(string category, string file)
         {
-            return $"\\\\{_serverIp}\\{_shareName}\\Files\\{category}\\{file}";
+            return $"\\\\{_serverIp}\\{_shareName}\\{AppConstants.Paths.FilesDir}\\{category}\\{file}";
         }
 
         public string GetLocalCacheFilePath(string category, string file)
         {
-            return Path.Combine(_localCachePath, "Files", category, file);
+            return Path.Combine(_localCachePath, AppConstants.Paths.FilesDir, category, file);
         }
 
         public bool IsFileCached(string category, string file)
@@ -277,7 +287,7 @@ namespace SmartDeployTool.Services
 
         public bool IsDirectoryCached(string category, string directory)
         {
-            var localPath = Path.Combine(_localCachePath, "Files", category, directory);
+            var localPath = Path.Combine(_localCachePath, AppConstants.Paths.FilesDir, category, directory);
             return Directory.Exists(localPath);
         }
     }

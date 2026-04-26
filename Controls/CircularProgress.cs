@@ -9,6 +9,7 @@ namespace SmartDeployTool.Controls
 {
     public class CircularProgress : Control
     {
+        private static readonly CubicEase _cachedEasing = new() { EasingMode = EasingMode.EaseOut };
         private double _displayValue;
         private ArcSegment? _arcSegment;
         private PathFigure? _pathFigure;
@@ -34,11 +35,11 @@ namespace SmartDeployTool.Controls
 
         public static readonly DependencyProperty ProgressColorProperty =
             DependencyProperty.Register(nameof(ProgressColor), typeof(Brush), typeof(CircularProgress),
-                new FrameworkPropertyMetadata(new SolidColorBrush(Color.FromRgb(0, 122, 255))));
+                new FrameworkPropertyMetadata(GetDefaultAccentBrush()));
 
         public static readonly DependencyProperty TrackColorProperty =
             DependencyProperty.Register(nameof(TrackColor), typeof(Brush), typeof(CircularProgress),
-                new FrameworkPropertyMetadata(new SolidColorBrush(Color.FromRgb(237, 239, 242))));
+                new FrameworkPropertyMetadata(GetDefaultTrackBrush()));
 
         public static readonly DependencyProperty TextProperty =
             DependencyProperty.Register(nameof(Text), typeof(string), typeof(CircularProgress),
@@ -47,6 +48,24 @@ namespace SmartDeployTool.Controls
         private static readonly DependencyProperty DisplayValueProperty =
             DependencyProperty.Register("DisplayValue", typeof(double), typeof(CircularProgress),
                 new FrameworkPropertyMetadata(0.0, OnDisplayValueChanged));
+
+        private static SolidColorBrush GetDefaultAccentBrush()
+        {
+            var brush = Application.Current?.TryFindResource("AccentBrush") as SolidColorBrush;
+            if (brush != null) return brush;
+            var fallback = new SolidColorBrush(Color.FromRgb(0, 122, 255));
+            fallback.Freeze();
+            return fallback;
+        }
+
+        private static SolidColorBrush GetDefaultTrackBrush()
+        {
+            var brush = Application.Current?.TryFindResource("ProgressBarBackgroundBrush") as SolidColorBrush;
+            if (brush != null) return brush;
+            var fallback = new SolidColorBrush(Color.FromRgb(237, 239, 242));
+            fallback.Freeze();
+            return fallback;
+        }
 
         public double Value
         {
@@ -88,7 +107,7 @@ namespace SmartDeployTool.Controls
         {
             var control = (CircularProgress)d;
             var fromValue = (double)control.GetValue(DisplayValueProperty);
-            var toValue = (double)e.NewValue;
+            var toValue = Math.Max(0, Math.Min((double)e.NewValue, control.Maximum));
 
             if (Math.Abs(fromValue - toValue) < 0.01)
             {
@@ -101,7 +120,7 @@ namespace SmartDeployTool.Controls
                 From = fromValue,
                 To = toValue,
                 Duration = TimeSpan.FromMilliseconds(300),
-                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+                EasingFunction = _cachedEasing
             };
 
             control.BeginAnimation(DisplayValueProperty, animation);

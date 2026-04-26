@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Input;
 using SmartDeployTool.ViewModels;
 
 namespace SmartDeployTool.Views
@@ -13,50 +14,39 @@ namespace SmartDeployTool.Views
             ViewModel = viewModel;
             DataContext = ViewModel;
 
-            TitleText.Text = $"部署进度 - {ViewModel.PlanName}";
-            LogItemsControl.ItemsSource = ViewModel.Logs;
-
             ViewModel.PropertyChanged += ViewModel_PropertyChanged;
+
+            KeyDown += (s, e) =>
+            {
+                if (e.Key == Key.Escape)
+                {
+                    if (ViewModel.IsCancelButtonVisible)
+                        ViewModel.CancelCommand.Execute(null);
+                }
+            };
 
             Loaded += DeploymentProgressWindow_Loaded;
         }
 
         private void ViewModel_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
         {
-            switch (e.PropertyName)
+            if (e.PropertyName == nameof(DeploymentProgressViewModel.IsCompleted))
             {
-                case nameof(ViewModel.IsCancelButtonVisible):
-                    CancelButton.Visibility = ViewModel.IsCancelButtonVisible
-                        ? Visibility.Visible
-                        : Visibility.Collapsed;
-                    break;
-                case nameof(ViewModel.IsConfirmButtonVisible):
-                    ConfirmButton.Visibility = ViewModel.IsConfirmButtonVisible
-                        ? Visibility.Visible
-                        : Visibility.Collapsed;
-                    break;
-                case nameof(ViewModel.CancelButtonText):
-                    CancelButton.Content = ViewModel.CancelButtonText;
-                    break;
+                if (ViewModel.IsCompleted)
+                {
+                    Activate();
+                }
             }
         }
 
-        private async void DeploymentProgressWindow_Loaded(object sender, RoutedEventArgs e)
+        private void DeploymentProgressWindow_Loaded(object sender, RoutedEventArgs e)
         {
-            try
-            {
-                await ViewModel.ExecuteDeploymentAsync();
-            }
-            catch (System.Exception ex)
-            {
-                ViewModel.AddLog($"部署出错: {ex.Message}");
-                ViewModel.AddLog("部署已终止，请检查错误信息后重试");
-            }
+            _ = ViewModel.ExecuteDeploymentAsync();
         }
 
-        private void CancelButton_Click(object sender, RoutedEventArgs e)
+        private void CloseButton_Click(object sender, RoutedEventArgs e)
         {
-            ViewModel.CancelCommand.Execute(null);
+            Close();
         }
 
         private void ConfirmButton_Click(object sender, RoutedEventArgs e)

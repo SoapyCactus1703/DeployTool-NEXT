@@ -43,6 +43,7 @@ namespace SmartDeployTool.ViewModels
     {
         private readonly Action<object?> _execute;
         private readonly Func<object?, bool>? _canExecute;
+        private event EventHandler? _canExecuteChanged;
 
         public RelayCommand(Action<object?> execute, Func<object?, bool>? canExecute = null)
         {
@@ -67,19 +68,20 @@ namespace SmartDeployTool.ViewModels
 
         public void RaiseCanExecuteChanged()
         {
-            CommandManager.InvalidateRequerySuggested();
+            _canExecuteChanged?.Invoke(this, EventArgs.Empty);
         }
 
         public event EventHandler? CanExecuteChanged
         {
-            add => CommandManager.RequerySuggested += value;
-            remove => CommandManager.RequerySuggested -= value;
+            add => _canExecuteChanged += value;
+            remove => _canExecuteChanged -= value;
         }
     }
 
     public abstract class AsyncRelayCommandBase : ICommand
     {
         private volatile bool _isExecuting;
+        private event EventHandler? _canExecuteChanged;
 
         public bool IsExecuting => _isExecuting;
 
@@ -111,6 +113,7 @@ namespace SmartDeployTool.ViewModels
             }
             catch (OperationCanceledException)
             {
+                System.Diagnostics.Debug.WriteLine("异步命令已取消");
             }
             catch (Exception ex)
             {
@@ -124,13 +127,13 @@ namespace SmartDeployTool.ViewModels
 
         public void RaiseCanExecuteChanged()
         {
-            CommandManager.InvalidateRequerySuggested();
+            _canExecuteChanged?.Invoke(this, EventArgs.Empty);
         }
 
         public event EventHandler? CanExecuteChanged
         {
-            add => CommandManager.RequerySuggested += value;
-            remove => CommandManager.RequerySuggested -= value;
+            add => _canExecuteChanged += value;
+            remove => _canExecuteChanged -= value;
         }
     }
 

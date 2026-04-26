@@ -25,7 +25,7 @@
                     BorderBrush="{DynamicResource DividerBrush}"
                     BorderThickness="0,0,0,1">
                 <Grid Margin="16,0">
-                    <TextBlock Text="部署详情"
+                    <TextBlock Text="{Binding PlanName, StringFormat='部署详情 - {0}'}"
                                FontSize="15" FontWeight="SemiBold"
                                VerticalAlignment="Center"
                                Foreground="{DynamicResource PrimaryTextBrush}"/>
@@ -42,7 +42,7 @@
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
 
-                <TextBlock Grid.Row="0" x:Name="SummaryText"
+                <TextBlock Grid.Row="0" Text="{Binding Summary}"
                            FontSize="12"
                            Foreground="{DynamicResource SecondaryTextBrush}"
                            Margin="0,0,0,12"/>
@@ -50,7 +50,7 @@
                 <Border Grid.Row="1" Background="{DynamicResource HoverBackgroundBrush}"
                         CornerRadius="8" Padding="12">
                     <ScrollViewer VerticalScrollBarVisibility="Auto">
-                        <ItemsControl x:Name="SoftwareList">
+                        <ItemsControl ItemsSource="{Binding SoftwareItems}">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate>
                                     <VirtualizingStackPanel/>
@@ -73,7 +73,7 @@
                                                     CornerRadius="4" Margin="0,0,10,0">
                                                 <TextBlock Text="{Binding Order}"
                                                            FontSize="11" FontWeight="SemiBold"
-                                                           Foreground="White"
+                                                           Foreground="{DynamicResource OnAccentTextBrush}"
                                                            HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                             </Border>
 

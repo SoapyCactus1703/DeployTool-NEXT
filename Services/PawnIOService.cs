@@ -1,7 +1,9 @@
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Threading;
 using System.Threading.Tasks;
+using SmartDeployTool.Constants;
 using SmartDeployTool.Models;
 
 namespace SmartDeployTool.Services
@@ -9,8 +11,8 @@ namespace SmartDeployTool.Services
     public interface IPawnIOService
     {
         bool IsPawnIOInstalled();
-        Task<PawnIOInstallResult> InstallPawnIOAsync();
-        Task<bool> EnsurePawnIOInstalledAsync();
+        Task<PawnIOInstallResult> InstallPawnIOAsync(CancellationToken ct = default);
+        Task<bool> EnsurePawnIOInstalledAsync(CancellationToken ct = default);
     }
 
     public class PawnIOService : IPawnIOService
@@ -26,14 +28,14 @@ namespace SmartDeployTool.Services
         {
             try
             {
-                var programFilesPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "PawnIO", "PawnIOUtil.exe");
+                var programFilesPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), AppConstants.Paths.PawnIODir, AppConstants.Paths.PawnIOUtilExe);
                 if (File.Exists(programFilesPath))
                 {
                     _logService.LogInfo("[PawnIO] Program Files 目录已存在");
                     return true;
                 }
                 
-                var programFilesX86Path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "PawnIO", "PawnIOUtil.exe");
+                var programFilesX86Path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), AppConstants.Paths.PawnIODir, AppConstants.Paths.PawnIOUtilExe);
                 if (File.Exists(programFilesX86Path))
                 {
                     _logService.LogInfo("[PawnIO] Program Files (x86) 目录已存在");
@@ -50,7 +52,7 @@ namespace SmartDeployTool.Services
             }
         }
 
-        public async Task<PawnIOInstallResult> InstallPawnIOAsync()
+        public async Task<PawnIOInstallResult> InstallPawnIOAsync(CancellationToken ct = default)
         {
             try
             {
@@ -73,7 +75,7 @@ namespace SmartDeployTool.Services
                 var startInfo = new ProcessStartInfo
                 {
                     FileName = setupPath,
-                    Arguments = "-install -silent",
+                    Arguments = AppConstants.Drivers.PawnIOInstallArgs,
                     UseShellExecute = true,
                     Verb = "runas",
                     WindowStyle = ProcessWindowStyle.Hidden
@@ -85,37 +87,43 @@ namespace SmartDeployTool.Services
                 {
                     if (process != null)
                     {
-                        await process.WaitForExitAsync().ConfigureAwait(false);
+                        ct.Register(() =>
+                        {
+                            try { if (!process.HasExited) process.Kill(entireProcessTree: true); } catch { }
+                        });
+                        await process.WaitForExitAsync(ct).ConfigureAwait(false);
                         _logService.LogInfo($"[PawnIO] 安装程序返回码: {process.ExitCode}");
                     }
                 }
                 
                 _logService.LogInfo("[PawnIO] 等待系统注册驱动...");
-                await Task.Delay(2000).ConfigureAwait(false);
-                
-                for (int i = 0; i < 3; i++)
+                await Task.Delay(AppConstants.PawnIO.WaitMilliseconds, ct).ConfigureAwait(false);
+
+                for (int i = 0; i < AppConstants.PawnIO.MaxRetries; i++)
                 {
+                    ct.ThrowIfCancellationRequested();
                     if (IsPawnIOInstalled())
                     {
                         _logService.LogInfo("[PawnIO] 驱动安装成功!");
                         return PawnIOInstallResult.Success;
                     }
                     _logService.LogInfo($"[PawnIO] 第 {i + 1} 次检测未通过，等待重试...");
-                    await Task.Delay(1000).ConfigureAwait(false);
+                    await Task.Delay(AppConstants.PawnIO.ShortWaitMilliseconds, ct).ConfigureAwait(false);
                 }
                 
                 _logService.LogWarning("[PawnIO] 驱动安装失败");
                 return PawnIOInstallResult.InstallFailed;
             }
+            catch (OperationCanceledException) { throw; }
             catch (Exception ex)
             {
                 _logService.LogError($"[PawnIO] 安装过程出错: {ex.Message}");
-                await Task.Delay(1000).ConfigureAwait(false);
+                await Task.Delay(AppConstants.PawnIO.ShortWaitMilliseconds, ct).ConfigureAwait(false);
                 return IsPawnIOInstalled() ? PawnIOInstallResult.Success : PawnIOInstallResult.InstallFailed;
             }
         }
 
-        public async Task<bool> EnsurePawnIOInstalledAsync()
+        public async Task<bool> EnsurePawnIOInstalledAsync(CancellationToken ct = default)
         {
             if (IsPawnIOInstalled())
             {
@@ -124,14 +132,14 @@ namespace SmartDeployTool.Services
             }
             
             _logService.LogInfo("[PawnIO] 驱动未安装，正在尝试安装...");
-            var result = await InstallPawnIOAsync().ConfigureAwait(false);
+            var result = await InstallPawnIOAsync(ct).ConfigureAwait(false);
             return result == PawnIOInstallResult.Success || result == PawnIOInstallResult.AlreadyInstalled;
         }
 
         private string GetLocalSetupPath()
         {
             var appDir = AppDomain.CurrentDomain.BaseDirectory;
-            return Path.Combine(appDir, "Data", "Files", "Drivers", "PawnIO_setup.exe");
+            return Path.Combine(appDir, AppConstants.Paths.DataDir, AppConstants.Paths.FilesDir, AppConstants.Paths.DriversDir, AppConstants.Paths.PawnIOInstaller);
         }
     }
 }

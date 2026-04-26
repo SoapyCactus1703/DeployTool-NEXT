@@ -79,7 +79,6 @@ namespace SmartDeployTool.ViewModels
             try
             {
                 HasCustomDeployment = _configService.HasCustomDeploymentConfig;
-                await Task.CompletedTask;
             }
             finally
             {

@@ -1,4 +1,5 @@
 using System.Windows.Controls;
+using System.Windows.Input;
 using SmartDeployTool.Controls;
 using SmartDeployTool.ViewModels;
 
@@ -55,6 +56,14 @@ namespace SmartDeployTool.Views
         private void OnDataUpdated(float totalDownload, float totalUpload)
         {
             _networkChart?.PushData(totalDownload, totalUpload);
+        }
+
+        private void GpuButton_Click(object sender, MouseButtonEventArgs e)
+        {
+            if (sender is System.Windows.FrameworkElement fe && fe.Tag is int gpuIndex)
+            {
+                _currentVm?.SwitchGpuCommand.Execute(gpuIndex);
+            }
         }
     }
 }

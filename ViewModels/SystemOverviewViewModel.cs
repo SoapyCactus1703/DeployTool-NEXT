@@ -1,11 +1,40 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
+using System.Runtime.CompilerServices;
 using System.Windows.Input;
 using SmartDeployTool.Helpers;
 using SmartDeployTool.Services;
 
 namespace SmartDeployTool.ViewModels
 {
+    public class GpuButtonInfo : INotifyPropertyChanged
+    {
+        private bool _isCurrent;
+
+        public int GpuIndex { get; }
+        public int DisplayIndex => GpuIndex + 1;
+
+        public bool IsCurrent
+        {
+            get => _isCurrent;
+            set { _isCurrent = value; OnPropertyChanged(); }
+        }
+
+        public event PropertyChangedEventHandler? PropertyChanged;
+
+        public GpuButtonInfo(int gpuIndex, bool isCurrent)
+        {
+            GpuIndex = gpuIndex;
+            _isCurrent = isCurrent;
+        }
+
+        protected void OnPropertyChanged([CallerMemberName] string? propertyName = null)
+        {
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+        }
+    }
+
     public class SystemOverviewViewModel : HardwareViewModelBase
     {
         private const int MaxNetworkHistoryPoints = 120;
@@ -13,6 +42,7 @@ namespace SmartDeployTool.ViewModels
         private readonly Queue<double> _networkDownloadHistory = new();
         private readonly Queue<double> _networkUploadHistory = new();
         private double _networkPeakSpeed = 1;
+        private List<GpuButtonInfo>? _gpuButtons;
 
         public event Action<float, float>? DataUpdated;
 
@@ -24,6 +54,29 @@ namespace SmartDeployTool.ViewModels
 
         public bool CanSwitchToPrevGpu => _hardwareMonitor.CurrentGpuIndex > 0;
         public bool CanSwitchToNextGpu => _hardwareMonitor.CurrentGpuIndex < _hardwareMonitor.GpuCount - 1;
+
+        public List<GpuButtonInfo> GpuButtons
+        {
+            get
+            {
+                if (_gpuButtons == null || _gpuButtons.Count != _hardwareMonitor.GpuCount)
+                {
+                    _gpuButtons = new List<GpuButtonInfo>();
+                    for (int i = 0; i < _hardwareMonitor.GpuCount; i++)
+                    {
+                        _gpuButtons.Add(new GpuButtonInfo(i, i == _hardwareMonitor.CurrentGpuIndex));
+                    }
+                }
+                else
+                {
+                    foreach (var btn in _gpuButtons)
+                    {
+                        btn.IsCurrent = btn.GpuIndex == _hardwareMonitor.CurrentGpuIndex;
+                    }
+                }
+                return _gpuButtons;
+            }
+        }
 
         public string MemoryLoadText => MemoryInfo;
         public string MemoryAvailableText => $"可用：{MemoryAvailable:F1} GB";
@@ -57,8 +110,7 @@ namespace SmartDeployTool.ViewModels
 
         public string MonitorDebugInfo => _hardwareMonitor.MonitorDebugInfo;
 
-        public ICommand PrevGpuCommand { get; }
-        public ICommand NextGpuCommand { get; }
+        public ICommand SwitchGpuCommand { get; }
         public ICommand ShowDetailCommand { get; }
 
         private static readonly string[] _dynamicProperties =
@@ -91,32 +143,25 @@ namespace SmartDeployTool.ViewModels
         public SystemOverviewViewModel(IHardwareMonitorService hardwareMonitor, IDialogService dialogService)
             : base(hardwareMonitor, dialogService)
         {
-            PrevGpuCommand = new RelayCommand(_ => SwitchToPrevGpu(), _ => CanSwitchToPrevGpu);
-            NextGpuCommand = new RelayCommand(_ => SwitchToNextGpu(), _ => CanSwitchToNextGpu);
+            SwitchGpuCommand = new RelayCommand(param =>
+            {
+                if (param is int index)
+                    SwitchToGpu(index);
+            });
             ShowDetailCommand = new RelayCommand(_ => ShowDetail());
 
             CompilePropertyGetters(_dynamicProperties, _staticProperties);
         }
 
-        private void SwitchToPrevGpu()
+        private void SwitchToGpu(int index)
         {
-            if (_hardwareMonitor.CurrentGpuIndex > 0)
+            if (index >= 0 && index < _hardwareMonitor.GpuCount && index != _hardwareMonitor.CurrentGpuIndex)
             {
-                _hardwareMonitor.SwitchGpu(_hardwareMonitor.CurrentGpuIndex - 1);
+                _hardwareMonitor.SwitchGpu(index);
                 NotifyGpuChanged();
                 OnPropertyChanged(nameof(CanSwitchToPrevGpu));
                 OnPropertyChanged(nameof(CanSwitchToNextGpu));
-            }
-        }
-
-        private void SwitchToNextGpu()
-        {
-            if (_hardwareMonitor.CurrentGpuIndex < _hardwareMonitor.GpuCount - 1)
-            {
-                _hardwareMonitor.SwitchGpu(_hardwareMonitor.CurrentGpuIndex + 1);
-                NotifyGpuChanged();
-                OnPropertyChanged(nameof(CanSwitchToPrevGpu));
-                OnPropertyChanged(nameof(CanSwitchToNextGpu));
+                _ = GpuButtons;
             }
         }
 
@@ -160,6 +205,7 @@ namespace SmartDeployTool.ViewModels
                 OnPropertyChanged(name);
                 _cachedValues.Remove(name);
             }
+            OnPropertyChanged(nameof(GpuButtons));
         }
     }
 }

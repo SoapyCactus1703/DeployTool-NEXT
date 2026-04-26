@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using SmartDeployTool.Constants;
 using SmartDeployTool.Models;
 
 namespace SmartDeployTool.Services
@@ -26,8 +27,8 @@ namespace SmartDeployTool.Services
             {
                 Name = item.Name,
                 Description = item.Description,
-                Version = "1.0",
-                Category = "单项功能",
+                Version = AppConstants.Defaults.Version,
+                Category = AppConstants.Defaults.SingleItemCategory,
                 Type = "",
                 Software = new List<SoftwareItem>()
             };
@@ -80,10 +81,10 @@ namespace SmartDeployTool.Services
         {
             var plan = new DeploymentPlan
             {
-                Name = "自定义部署",
-                Description = "用户自定义选择的软件部署",
-                Version = "1.0",
-                Type = "自定义",
+                Name = AppConstants.CustomDeployment.DisplayName,
+                Description = AppConstants.CustomDeployment.Description,
+                Version = AppConstants.Defaults.Version,
+                Type = AppConstants.CustomDeployment.Category,
                 Software = new List<SoftwareItem>(),
                 MsApps = new MsAppsConfig { Enabled = false, Apps = new List<MsAppItem>() }
             };
@@ -93,7 +94,7 @@ namespace SmartDeployTool.Services
                 plan.MigrateUsers = new MigrateUsersConfig
                 {
                     Enabled = true,
-                    Prompt = "迁移用户文件夹至D盘",
+                    Prompt = AppConstants.CustomDeployment.MigratePrompt,
                     Order = 0
                 };
             }
@@ -122,21 +123,21 @@ namespace SmartDeployTool.Services
                 });
             }
 
-            AddOptionalComponentToPlan(plan, ref order, config.OptionalComponents?.Browser?.Options, comboBoxSelections.GetValueOrDefault("browser", -1));
-            AddOptionalComponentToPlan(plan, ref order, config.OptionalComponents?.Wps?.Options, comboBoxSelections.GetValueOrDefault("wps", -1));
-            AddOptionalComponentToPlan(plan, ref order, config.OptionalComponents?.InputMethod?.Options, comboBoxSelections.GetValueOrDefault("input_method", -1));
-            AddOptionalComponentToPlan(plan, ref order, config.OptionalComponents?.Security?.Options, comboBoxSelections.GetValueOrDefault("security", -1));
-            AddOptionalComponentToPlan(plan, ref order, config.OptionalComponents?.Activation?.Options, comboBoxSelections.GetValueOrDefault("activation", -1));
+            AddOptionalComponentToPlan(plan, ref order, config.OptionalComponents?.Browser?.Options, comboBoxSelections.GetValueOrDefault(AppConstants.ComponentKeys.Browser, -1));
+            AddOptionalComponentToPlan(plan, ref order, config.OptionalComponents?.Wps?.Options, comboBoxSelections.GetValueOrDefault(AppConstants.ComponentKeys.Wps, -1));
+            AddOptionalComponentToPlan(plan, ref order, config.OptionalComponents?.InputMethod?.Options, comboBoxSelections.GetValueOrDefault(AppConstants.ComponentKeys.InputMethod, -1));
+            AddOptionalComponentToPlan(plan, ref order, config.OptionalComponents?.Security?.Options, comboBoxSelections.GetValueOrDefault(AppConstants.ComponentKeys.Security, -1));
+            AddOptionalComponentToPlan(plan, ref order, config.OptionalComponents?.Activation?.Options, comboBoxSelections.GetValueOrDefault(AppConstants.ComponentKeys.Activation, -1));
 
             if (installDriver && driverSupport.CanInstall)
             {
-                var file = driverSupport.RecommendedDriver == "6-12"
-                    ? "Intel_Graphics_6-12gen"
-                    : "Intel_Graphics_3-5gen";
+                var file = driverSupport.RecommendedDriver == AppConstants.Drivers.Intel6to12GenKey
+                    ? AppConstants.Drivers.Intel6to12Gen
+                    : AppConstants.Drivers.Intel3to5Gen;
                 plan.Software.Add(new SoftwareItem
                 {
-                    Name = "Intel显卡驱动",
-                    Category = "Drivers",
+                    Name = AppConstants.Drivers.IntelDriverName,
+                    Category = AppConstants.Defaults.DriverCategory,
                     File = file,
                     Order = order++
                 });
@@ -168,7 +169,7 @@ namespace SmartDeployTool.Services
             plan.Software.Add(new SoftwareItem
             {
                 Name = option.Name,
-                Category = option.Category ?? "App",
+                Category = option.Category ?? AppConstants.Defaults.DefaultSoftwareCategory,
                 File = option.File,
                 Order = order++
             });

@@ -38,7 +38,8 @@ namespace SmartDeployTool.ViewModels
         public string Subtitle { get => _subtitle; set => SetProperty(ref _subtitle, value); }
         public double ProgressValue { get => _progressValue; set => SetProperty(ref _progressValue, value); }
         public string ProgressText { get => _progressText; set => SetProperty(ref _progressText, value); }
-        public string StatusText { get => _statusText; set => SetProperty(ref _statusText, value); }
+        public string StatusMessage { get => _statusText; set => SetProperty(ref _statusText, value); }
+        public bool IsCompleted => _isCompleted;
         public bool IsCancelButtonVisible { get => _isCancelButtonVisible; set => SetProperty(ref _isCancelButtonVisible, value); }
         public bool IsConfirmButtonVisible { get => _isConfirmButtonVisible; set => SetProperty(ref _isConfirmButtonVisible, value); }
         public string CancelButtonText { get => _cancelButtonText; set => SetProperty(ref _cancelButtonText, value); }
@@ -95,6 +96,7 @@ namespace SmartDeployTool.ViewModels
         private void OnDeploymentCompleted()
         {
             _isCompleted = true;
+            OnPropertyChanged(nameof(IsCompleted));
             IsCancelButtonVisible = false;
             IsConfirmButtonVisible = true;
 
@@ -122,7 +124,7 @@ namespace SmartDeployTool.ViewModels
                     Subtitle = $"已取消 - 成功: {summary.SuccessCount}, 失败: {summary.FailedCount}, 取消: {cancelledCount}";
                 }
 
-                StatusText = $"总耗时: {summary.TotalDuration:hh\\:mm\\:ss}";
+                StatusMessage = $"总耗时: {summary.TotalDuration:hh\\:mm\\:ss}";
 
                 if (summary.RequiresRestart)
                 {
@@ -214,10 +216,11 @@ namespace SmartDeployTool.ViewModels
 
             if (Logs.Count > 500)
             {
-                var removeCount = Logs.Count - 400;
-                for (int i = 0; i < removeCount; i++)
+                var keepItems = Logs.Skip(Logs.Count - 400).ToList();
+                Logs.Clear();
+                foreach (var item in keepItems)
                 {
-                    Logs.RemoveAt(0);
+                    Logs.Add(item);
                 }
             }
         }

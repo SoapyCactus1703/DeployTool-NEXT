@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using SmartDeployTool.Models;
@@ -17,9 +18,11 @@ namespace SmartDeployTool.ViewModels
         private readonly IDialogService _dialogService;
         private readonly ISdioService _sdioService;
         private readonly IThemeService _themeService;
+        private readonly IDispatcherService _dispatcherService;
         private System.Timers.Timer? _updateTimer;
         private System.Windows.Threading.DispatcherTimer? _progressAnimationTimer;
         private double _targetProgress;
+        private CancellationTokenSource? _initCts;
 
         private ViewModelBase _currentViewModel;
         private int _selectedNavIndex;
@@ -111,6 +114,7 @@ namespace SmartDeployTool.ViewModels
             IDialogService dialogService,
             ISdioService sdioService,
             IThemeService themeService,
+            IDispatcherService dispatcherService,
             SystemOverviewViewModel systemOverviewViewModel,
             DeploymentViewModel deploymentViewModel,
             OptimizationViewModel optimizationViewModel,
@@ -125,6 +129,7 @@ namespace SmartDeployTool.ViewModels
             _dialogService = dialogService;
             _sdioService = sdioService;
             _themeService = themeService;
+            _dispatcherService = dispatcherService;
 
             SystemOverviewViewModel = systemOverviewViewModel;
             DeploymentViewModel = deploymentViewModel;
@@ -153,11 +158,16 @@ namespace SmartDeployTool.ViewModels
 
             _logService.LogInfo("应用程序启动");
             StartProgressAnimation();
-            _ = InitializeAsyncSafe();
+            _initCts = new CancellationTokenSource();
+            _ = InitializeAsync(_initCts.Token);
         }
 
         public override void Dispose()
         {
+            _initCts?.Cancel();
+            _initCts?.Dispose();
+            _initCts = null;
+
             StopProgressAnimation();
             _updateTimer?.Stop();
             _updateTimer?.Dispose();
@@ -171,35 +181,27 @@ namespace SmartDeployTool.ViewModels
             base.Dispose();
         }
 
-        private async Task InitializeAsyncSafe()
-        {
-            try
-            {
-                await InitializeAsync();
-            }
-            catch (Exception ex)
-            {
-                _logService.LogError($"初始化异常: {ex.Message}");
-            }
-        }
-
-        private async Task InitializeAsync()
+        private async Task InitializeAsync(CancellationToken ct)
         {
             try
             {
                 await UpdateProgressAsync("正在初始化...", 0);
 
-                await InitializeConfigAsync(1);
-                await InitializePawnIOAsync(2);
-                await InitializeHardwareMonitorAsync(3);
-                await InitializeSystemOverviewAsync(4);
-                await InitializePostSetupAsync(5);
-                await FinalizeInitializationAsync(6);
+                await InitializeConfigAsync(1, ct);
+                await InitializePawnIOAsync(2, ct);
+                await InitializeHardwareMonitorAsync(3, ct);
+                await InitializeSystemOverviewAsync(4, ct);
+                await InitializePostSetupAsync(5, ct);
+                await FinalizeInitializationAsync(6, ct);
 
                 await UpdateProgressAsync("初始化完成", 100);
                 _logService.LogInfo("应用程序初始化完成");
 
-                await Task.Delay(400);
+                await Task.Delay(400, ct);
+            }
+            catch (OperationCanceledException)
+            {
+                _logService.LogInfo("应用程序初始化已取消");
             }
             catch (Exception ex)
             {
@@ -210,25 +212,26 @@ namespace SmartDeployTool.ViewModels
             finally
             {
                 StopProgressAnimation();
-
-                await System.Windows.Application.Current.Dispatcher.InvokeAsync(() =>
+                await _dispatcherService.InvokeAsync(() =>
                 {
                     IsInitializing = false;
-
-                    if (_driverInstallResult != null)
-                    {
-                        var message = _driverInstallResult switch
-                        {
-                            PawnIOInstallResult.SetupNotFound => "未找到驱动安装程序，部分硬件控制功能无法使用",
-                            PawnIOInstallResult.InstallFailed => "驱动安装失败，部分硬件控制功能无法使用",
-                            _ => "驱动安装异常，部分硬件控制功能无法使用"
-                        };
-                        _dialogService.ShowWarning(message, "驱动安装提示");
-                    }
+                    ShowDriverInstallWarningIfNeeded();
                 });
 
                 _ = SafeInitAsync(DeploymentViewModel.InitializeAsync);
             }
+        }
+
+        private void ShowDriverInstallWarningIfNeeded()
+        {
+            if (_driverInstallResult == null) return;
+            var message = _driverInstallResult switch
+            {
+                PawnIOInstallResult.SetupNotFound => "未找到驱动安装程序，部分硬件控制功能无法使用",
+                PawnIOInstallResult.InstallFailed => "驱动安装失败，部分硬件控制功能无法使用",
+                _ => "驱动安装异常，部分硬件控制功能无法使用"
+            };
+            _dialogService.ShowWarning(message, "驱动安装提示");
         }
 
         private int CalcProgress(int step)
@@ -236,14 +239,14 @@ namespace SmartDeployTool.ViewModels
             return (int)((double)step / TotalInitSteps * 95);
         }
 
-        private async Task InitializeConfigAsync(int step)
+        private async Task InitializeConfigAsync(int step, CancellationToken ct)
         {
             await UpdateProgressAsync("正在初始化配置...", CalcProgress(step));
             _logService.LogInfo("正在初始化配置...");
             await _configService.InitializeAsync();
         }
 
-        private async Task InitializePawnIOAsync(int step)
+        private async Task InitializePawnIOAsync(int step, CancellationToken ct)
         {
             await UpdateProgressAsync("正在检测系统环境...", CalcProgress(step));
             _logService.LogInfo("正在检测系统环境...");
@@ -255,13 +258,13 @@ namespace SmartDeployTool.ViewModels
             {
                 await UpdateProgressAsync("正在安装 PawnIO 驱动...", CalcProgress(step) + 5);
                 _logService.LogInfo("开始安装 PawnIO 驱动...");
-                var installResult = await _pawnIOService.InstallPawnIOAsync();
+                var installResult = await _pawnIOService.InstallPawnIOAsync(ct);
 
                 if (installResult == PawnIOInstallResult.Success)
                 {
                     await UpdateProgressAsync("驱动安装成功，正在等待系统响应...", CalcProgress(step) + 10);
                     _logService.LogInfo("PawnIO 驱动安装成功");
-                    await Task.Delay(3000);
+                    await Task.Delay(3000, ct);
                 }
                 else if (installResult == PawnIOInstallResult.AlreadyInstalled)
                 {
@@ -280,7 +283,7 @@ namespace SmartDeployTool.ViewModels
             }
         }
 
-        private async Task InitializeHardwareMonitorAsync(int step)
+        private async Task InitializeHardwareMonitorAsync(int step, CancellationToken ct)
         {
             await UpdateProgressAsync("正在初始化硬件监控...", CalcProgress(step));
             _logService.LogInfo("正在初始化硬件监控...");
@@ -292,19 +295,19 @@ namespace SmartDeployTool.ViewModels
             await Task.Run(() => _hardwareMonitor.Update());
         }
 
-        private async Task InitializeSystemOverviewAsync(int step)
+        private async Task InitializeSystemOverviewAsync(int step, CancellationToken ct)
         {
             await UpdateProgressAsync("正在加载系统概况...", CalcProgress(step));
             _logService.LogInfo("正在加载系统概况...");
 
-            await System.Windows.Application.Current.Dispatcher.InvokeAsync(() =>
+            await _dispatcherService.InvokeAsync(() =>
             {
                 SystemOverviewViewModel.InitializeData();
                 SystemOverviewViewModel.UpdateData();
             });
         }
 
-        private async Task InitializePostSetupAsync(int step)
+        private async Task InitializePostSetupAsync(int step, CancellationToken ct)
         {
             await UpdateProgressAsync("正在完成初始化...", CalcProgress(step));
 
@@ -314,7 +317,7 @@ namespace SmartDeployTool.ViewModels
             }
         }
 
-        private async Task FinalizeInitializationAsync(int step)
+        private async Task FinalizeInitializationAsync(int step, CancellationToken ct)
         {
             StartUpdateTimer();
             _logService.LogInfo("数据更新定时器已启动");
@@ -334,7 +337,7 @@ namespace SmartDeployTool.ViewModels
 
         private async Task UpdateProgressAsync(string status, double targetProgress)
         {
-            await System.Windows.Application.Current.Dispatcher.InvokeAsync(() =>
+            await _dispatcherService.InvokeAsync(() =>
             {
                 InitializationStatus = status;
                 _targetProgress = targetProgress;
@@ -420,7 +423,7 @@ namespace SmartDeployTool.ViewModels
                     _updateTimer.Interval = 1000;
                 }
             }
-            catch (OperationCanceledException) { }
+            catch (OperationCanceledException) { _logService?.LogInfo("硬件监控更新已取消"); }
             catch (ObjectDisposedException) { _updateTimer?.Stop(); }
             catch (Exception ex)
             {
@@ -436,10 +439,10 @@ namespace SmartDeployTool.ViewModels
         {
             await Task.Run(() => _hardwareMonitor.Update()).ConfigureAwait(false);
 
-            await System.Windows.Application.Current.Dispatcher.InvokeAsync(() =>
+            await _dispatcherService.InvokeAsync(() =>
             {
                 SystemOverviewViewModel.UpdateData();
-            }, System.Windows.Threading.DispatcherPriority.Background);
+            });
         }
 
         private void NavigateToPage(int index)

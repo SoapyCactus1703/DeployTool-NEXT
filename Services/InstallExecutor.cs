@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using SmartDeployTool.Constants;
 using SmartDeployTool.Models;
 
 namespace SmartDeployTool.Services
@@ -26,7 +27,7 @@ namespace SmartDeployTool.Services
         private CancellationTokenSource? _cts;
         private readonly object _ctsLock = new();
         private bool _disposed;
-        private bool _isExecuting;
+        private volatile bool _isExecuting;
 
         public event EventHandler<InstallProgress>? ProgressChanged;
         public event EventHandler<InstallResult>? InstallCompleted;
@@ -193,11 +194,11 @@ namespace SmartDeployTool.Services
                 && migrateValue == "true")
             {
                 list.Add(CreateSoftwareInfo(
-                    "Scripts",
+                    AppConstants.Paths.ScriptsDir,
                     "MigrateUsersToD.bat",
                     "迁移用户文件夹至D盘",
                     plan.MigrateUsers.Order,
-                    "batch"));
+                    AppConstants.Install.InstallerTypeBatch));
             }
 
             if (plan.MsApps?.Enabled == true && plan.MsApps.Apps != null)
@@ -207,10 +208,10 @@ namespace SmartDeployTool.Services
                     list.Add(new SoftwareInfo
                     {
                         Name = app.Name,
-                        Category = "MsApps",
+                        Category = AppConstants.Paths.MsAppsDir,
                         File = app.Directory,
-                        InstallerType = "appx",
-                        TimeoutSeconds = 120,
+                        InstallerType = AppConstants.Install.InstallerTypeAppx,
+                        TimeoutSeconds = AppConstants.Install.MsAppsTimeoutSeconds,
                         Order = app.Order
                     });
                 }
@@ -381,8 +382,8 @@ namespace SmartDeployTool.Services
 
         private async Task<InstallResult> InstallMsAppAsync(SoftwareInfo app, CancellationToken ct)
         {
-            var scriptPath = Path.Combine(DataPath, "Files", "MsApps", "Install-MsApps.ps1");
-            var appPath = Path.Combine(DataPath, "Files", "MsApps", app.File);
+            var scriptPath = Path.Combine(DataPath, AppConstants.Paths.FilesDir, AppConstants.Paths.MsAppsDir, "Install-MsApps.ps1");
+            var appPath = Path.Combine(DataPath, AppConstants.Paths.FilesDir, AppConstants.Paths.MsAppsDir, app.File);
 
             if (!File.Exists(scriptPath))
             {
@@ -426,7 +427,7 @@ namespace SmartDeployTool.Services
 
             try
             {
-                var txtPath = Path.Combine(DataPath, "Files", item.File);
+                var txtPath = Path.Combine(DataPath, AppConstants.Paths.FilesDir, item.File);
 
                 if (!File.Exists(txtPath))
                 {
@@ -460,7 +461,7 @@ namespace SmartDeployTool.Services
 
         private async Task<InstallResult> ExecuteBatchScriptAsync(SoftwareInfo script, CancellationToken ct)
         {
-            var scriptPath = Path.Combine(DataPath, "Files", "Scripts", script.File);
+            var scriptPath = Path.Combine(DataPath, AppConstants.Paths.FilesDir, AppConstants.Paths.ScriptsDir, script.File);
 
             if (!File.Exists(scriptPath))
             {
@@ -482,7 +483,7 @@ namespace SmartDeployTool.Services
 
         private async Task<InstallResult> InstallSoftwareAsync(SoftwareInfo software, CancellationToken ct)
         {
-            var filePath = Path.Combine(DataPath, "Files", software.Category, software.File);
+            var filePath = Path.Combine(DataPath, AppConstants.Paths.FilesDir, software.Category, software.File);
 
             if (!File.Exists(filePath))
             {
@@ -524,7 +525,7 @@ namespace SmartDeployTool.Services
 
         private async Task<InstallResult> InstallInfDriverAsync(SoftwareInfo driver, CancellationToken ct)
         {
-            var driverPath = Path.Combine(DataPath, "Files", "Drivers", driver.File);
+            var driverPath = Path.Combine(DataPath, AppConstants.Paths.FilesDir, AppConstants.Paths.DriversDir, driver.File);
 
             if (!Directory.Exists(driverPath))
             {
@@ -560,62 +561,7 @@ namespace SmartDeployTool.Services
                 Verb = "runas"
             };
 
-            var result = new InstallResult
-            {
-                SoftwareName = driver.Name,
-                FileName = driver.File,
-                StartTime = DateTime.Now,
-                Status = InstallStatus.Running
-            };
-
-            try
-            {
-                using var process = Process.Start(startInfo);
-                if (process == null)
-                {
-                    result.Status = InstallStatus.Failed;
-                    result.Message = "无法启动驱动安装进程";
-                    result.ExitCode = -1;
-                    return result;
-                }
-
-                var timeout = TimeSpan.FromSeconds(driver.TimeoutSeconds);
-                var completed = await Task.Run(() => process.WaitForExit((int)timeout.TotalMilliseconds), ct).ConfigureAwait(false);
-
-                if (!completed)
-                {
-                    process.Kill();
-                    result.Status = InstallStatus.Timeout;
-                    result.Message = "驱动安装超时";
-                    result.ExitCode = -1;
-                }
-                else
-                {
-                    result.ExitCode = process.ExitCode;
-                    result.Status = process.ExitCode == 0 || process.ExitCode == 3010
-                        ? InstallStatus.Success
-                        : InstallStatus.Failed;
-                    result.Message = process.ExitCode == 0
-                        ? "驱动安装成功"
-                        : process.ExitCode == 3010
-                            ? "驱动安装成功，需要重启"
-                            : $"驱动安装失败，退出码: {process.ExitCode}";
-                }
-            }
-            catch (OperationCanceledException)
-            {
-                result.Status = InstallStatus.Cancelled;
-                result.Message = "驱动安装已取消";
-                result.ExitCode = -1;
-            }
-            catch (Exception ex)
-            {
-                result.Status = InstallStatus.Failed;
-                result.Message = $"驱动安装异常: {ex.Message}";
-                result.ExitCode = -1;
-            }
-
-            result.EndTime = DateTime.Now;
+            var result = await ExecuteProcessAsync(driver, startInfo, "驱动安装成功", "驱动安装", ct).ConfigureAwait(false);
             Log($"驱动安装完成，退出码: {result.ExitCode}");
             return result;
         }

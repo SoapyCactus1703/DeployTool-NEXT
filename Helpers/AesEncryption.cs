@@ -9,7 +9,8 @@ namespace SmartDeployTool.Helpers
         private const int Iterations = 100000;
         private const int KeySize = 32;
         private const int SaltSize = 16;
-        private const int IvSize = 16;
+        private const int NonceSize = 12;
+        private const int TagSize = 16;
 
         private static byte[] DeriveKeyFromPassword(string password, byte[] salt)
         {
@@ -29,23 +30,21 @@ namespace SmartDeployTool.Helpers
                 throw new ArgumentException("密码不能为空", nameof(password));
 
             var salt = RandomNumberGenerator.GetBytes(SaltSize);
-            var iv = RandomNumberGenerator.GetBytes(IvSize);
+            var nonce = RandomNumberGenerator.GetBytes(NonceSize);
             var key = DeriveKeyFromPassword(password, salt);
 
-            using var aes = Aes.Create();
-            aes.Key = key;
-            aes.IV = iv;
-            aes.Mode = CipherMode.CBC;
-            aes.Padding = PaddingMode.PKCS7;
-
-            var encryptor = aes.CreateEncryptor();
             var plainBytes = Encoding.UTF8.GetBytes(plainText);
-            var cipherBytes = encryptor.TransformFinalBlock(plainBytes, 0, plainBytes.Length);
+            var cipherBytes = new byte[plainBytes.Length];
+            var tag = new byte[TagSize];
 
-            var result = new byte[SaltSize + IvSize + cipherBytes.Length];
+            using var aesGcm = new AesGcm(key, TagSize);
+            aesGcm.Encrypt(nonce, plainBytes, cipherBytes, tag);
+
+            var result = new byte[SaltSize + NonceSize + TagSize + cipherBytes.Length];
             Buffer.BlockCopy(salt, 0, result, 0, SaltSize);
-            Buffer.BlockCopy(iv, 0, result, SaltSize, IvSize);
-            Buffer.BlockCopy(cipherBytes, 0, result, SaltSize + IvSize, cipherBytes.Length);
+            Buffer.BlockCopy(nonce, 0, result, SaltSize, NonceSize);
+            Buffer.BlockCopy(tag, 0, result, SaltSize + NonceSize, TagSize);
+            Buffer.BlockCopy(cipherBytes, 0, result, SaltSize + NonceSize + TagSize, cipherBytes.Length);
 
             return Convert.ToBase64String(result);
         }
@@ -58,27 +57,24 @@ namespace SmartDeployTool.Helpers
                 throw new ArgumentException("密码不能为空", nameof(password));
 
             var data = Convert.FromBase64String(cipherText);
-            if (data.Length < SaltSize + IvSize + 1)
+            if (data.Length < SaltSize + NonceSize + TagSize + 1)
                 throw new ArgumentException("密文格式无效", nameof(cipherText));
 
             var salt = new byte[SaltSize];
-            var iv = new byte[IvSize];
-            var cipherBytes = new byte[data.Length - SaltSize - IvSize];
+            var nonce = new byte[NonceSize];
+            var tag = new byte[TagSize];
+            var cipherBytes = new byte[data.Length - SaltSize - NonceSize - TagSize];
 
             Buffer.BlockCopy(data, 0, salt, 0, SaltSize);
-            Buffer.BlockCopy(data, SaltSize, iv, 0, IvSize);
-            Buffer.BlockCopy(data, SaltSize + IvSize, cipherBytes, 0, cipherBytes.Length);
+            Buffer.BlockCopy(data, SaltSize, nonce, 0, NonceSize);
+            Buffer.BlockCopy(data, SaltSize + NonceSize, tag, 0, TagSize);
+            Buffer.BlockCopy(data, SaltSize + NonceSize + TagSize, cipherBytes, 0, cipherBytes.Length);
 
             var key = DeriveKeyFromPassword(password, salt);
+            var plainBytes = new byte[cipherBytes.Length];
 
-            using var aes = Aes.Create();
-            aes.Key = key;
-            aes.IV = iv;
-            aes.Mode = CipherMode.CBC;
-            aes.Padding = PaddingMode.PKCS7;
-
-            var decryptor = aes.CreateDecryptor();
-            var plainBytes = decryptor.TransformFinalBlock(cipherBytes, 0, cipherBytes.Length);
+            using var aesGcm = new AesGcm(key, TagSize);
+            aesGcm.Decrypt(nonce, cipherBytes, tag, plainBytes);
 
             return Encoding.UTF8.GetString(plainBytes);
         }

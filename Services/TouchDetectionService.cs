@@ -18,8 +18,9 @@ namespace SmartDeployTool.Services
                 int digitizer = GetSystemMetrics(SM_DIGITIZER);
                 return (digitizer & NID_READY) != 0;
             }
-            catch
+            catch (Exception ex)
             {
+                System.Diagnostics.Debug.WriteLine($"触摸设备检测失败: {ex.Message}");
                 return false;
             }
         }
@@ -31,8 +32,9 @@ namespace SmartDeployTool.Services
                 int digitizer = GetSystemMetrics(SM_DIGITIZER);
                 return (digitizer & NID_MULTI_INPUT) != 0 ? digitizer & 0xFF : 0;
             }
-            catch
+            catch (Exception ex)
             {
+                System.Diagnostics.Debug.WriteLine($"获取触摸输入数量失败: {ex.Message}");
                 return 0;
             }
         }

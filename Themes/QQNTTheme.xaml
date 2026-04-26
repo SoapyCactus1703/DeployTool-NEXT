@@ -29,6 +29,8 @@
     <Color x:Key="TemperatureNormalColor">#10B981</Color>
     <Color x:Key="TemperatureWarningColor">#F59E0B</Color>
     <Color x:Key="TemperatureDangerColor">#EF4444</Color>
+    <Color x:Key="OnAccentTextColor">#FFFFFF</Color>
+    <Color x:Key="StatusLabelTextColor">#FFFFFF</Color>
 
     <SolidColorBrush x:Key="PrimaryBackgroundBrush" Color="{StaticResource PrimaryBackgroundColor}"/>
     <SolidColorBrush x:Key="CardBackgroundBrush" Color="{StaticResource CardBackgroundColor}"/>
@@ -57,6 +59,8 @@
     <SolidColorBrush x:Key="TemperatureNormalBrush" Color="{StaticResource TemperatureNormalColor}"/>
     <SolidColorBrush x:Key="TemperatureWarningBrush" Color="{StaticResource TemperatureWarningColor}"/>
     <SolidColorBrush x:Key="TemperatureDangerBrush" Color="{StaticResource TemperatureDangerColor}"/>
+    <SolidColorBrush x:Key="OnAccentTextBrush" Color="{StaticResource OnAccentTextColor}"/>
+    <SolidColorBrush x:Key="StatusLabelTextBrush" Color="{StaticResource StatusLabelTextColor}"/>
 
     <SolidColorBrush x:Key="WarningHoverBrush" Color="#D97706"/>
     <SolidColorBrush x:Key="IconMutedBrush" Color="#4D5761"/>
@@ -141,7 +145,7 @@
         <ControlTemplate.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
                 <Setter TargetName="border" Property="Background" Value="{DynamicResource ErrorBrush}"/>
-                <Setter TargetName="closePath" Property="Fill" Value="White"/>
+                <Setter TargetName="closePath" Property="Fill" Value="{DynamicResource OnAccentTextBrush}"/>
             </Trigger>
         </ControlTemplate.Triggers>
     </ControlTemplate>

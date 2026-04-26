@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Text.Json;
 using System.Windows;
+using SmartDeployTool.Constants;
 using SmartDeployTool.Models;
 
 namespace SmartDeployTool.Services
@@ -16,9 +17,9 @@ namespace SmartDeployTool.Services
 
     public class ThemeService : IThemeService
     {
-        private const string LightThemeSource = "Themes/QQNTTheme.xaml";
-        private const string DarkThemeSource = "Themes/QQNTTheme.Dark.xaml";
-        private const string ThemeDictionaryKey = "ThemeDictionary";
+        private const string LightThemeSource = AppConstants.Theme.LightThemeFile;
+        private const string DarkThemeSource = AppConstants.Theme.DarkThemeFile;
+        private const string ThemeDictionaryKey = AppConstants.Theme.ThemeDictionaryKey;
 
         private readonly IAppConfigProvider _configProvider;
         private readonly string _configFilePath;
@@ -29,13 +30,13 @@ namespace SmartDeployTool.Services
         public ThemeService(IAppConfigProvider configProvider)
         {
             _configProvider = configProvider;
-            _configFilePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Data", "Config", "appsettings.json");
-            _isDarkMode = string.Equals(configProvider.Configuration.Appearance?.Theme, "dark", StringComparison.OrdinalIgnoreCase);
+            _configFilePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, AppConstants.Paths.DataDir, AppConstants.Paths.ConfigDir, AppConstants.Paths.AppSettingsFile);
+            _isDarkMode = string.Equals(configProvider.Configuration.Appearance?.Theme, AppConstants.Theme.DarkModeValue, StringComparison.OrdinalIgnoreCase);
         }
 
         public void ApplyTheme(string theme)
         {
-            _isDarkMode = string.Equals(theme, "dark", StringComparison.OrdinalIgnoreCase);
+            _isDarkMode = string.Equals(theme, AppConstants.Theme.DarkModeValue, StringComparison.OrdinalIgnoreCase);
             SwitchResourceDictionary();
         }
 
@@ -57,9 +58,9 @@ namespace SmartDeployTool.Services
             foreach (var dict in app.Resources.MergedDictionaries)
             {
                 if (dict.Source != null &&
-                    (dict.Source.OriginalString.Contains("QQNTTheme") &&
-                     !dict.Source.OriginalString.Contains("NavButton") &&
-                     !dict.Source.OriginalString.Contains("LoadingOverlay")))
+                    (dict.Source.OriginalString.Contains(AppConstants.Theme.ThemeMatchString) &&
+                     !dict.Source.OriginalString.Contains(AppConstants.Theme.ExcludeNavButton) &&
+                     !dict.Source.OriginalString.Contains(AppConstants.Theme.ExcludeLoadingOverlay)))
                 {
                     oldThemeDict = dict;
                     break;
@@ -89,7 +90,7 @@ namespace SmartDeployTool.Services
             {
                 var config = _configProvider.Configuration;
                 config.Appearance ??= new AppearanceConfig();
-                config.Appearance.Theme = _isDarkMode ? "dark" : "light";
+                config.Appearance.Theme = _isDarkMode ? AppConstants.Theme.DarkModeValue : AppConstants.Theme.LightModeValue;
 
                 var json = File.ReadAllText(_configFilePath);
                 using var doc = JsonDocument.Parse(json);
@@ -99,11 +100,11 @@ namespace SmartDeployTool.Services
                     writer.WriteStartObject();
                     foreach (var prop in doc.RootElement.EnumerateObject())
                     {
-                        if (prop.NameEquals("appearance"))
+                        if (prop.NameEquals(AppConstants.Theme.AppearanceSection))
                         {
-                            writer.WritePropertyName("appearance");
+                            writer.WritePropertyName(AppConstants.Theme.AppearanceSection);
                             writer.WriteStartObject();
-                            writer.WriteString("theme", config.Appearance.Theme);
+                            writer.WriteString(AppConstants.Theme.ThemeProperty, config.Appearance.Theme);
                             writer.WriteEndObject();
                         }
                         else
@@ -117,8 +118,9 @@ namespace SmartDeployTool.Services
                 File.WriteAllText(_configFilePath, System.Text.Encoding.UTF8.GetString(stream.ToArray()));
                 _configProvider.Reload();
             }
-            catch
+            catch (Exception ex)
             {
+                System.Diagnostics.Debug.WriteLine($"保存主题设置失败: {ex.Message}");
             }
         }
     }

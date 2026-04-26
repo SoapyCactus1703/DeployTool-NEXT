@@ -62,17 +62,73 @@ namespace SmartDeployTool.Services
         string MonitorDebugInfo { get; }
     }
 
-    public class GpuInfo
+    public class GpuInfo : INotifyPropertyChanged
     {
-        public string Name { get; set; } = "Unknown GPU";
-        public float Load { get; set; }
-        public float Temperature { get; set; }
-        public float MemoryUsed { get; set; }
-        public float MemoryTotal { get; set; }
-        public float MemoryFree => Math.Max(0, MemoryTotal - MemoryUsed);
-        public string DriverVersion { get; set; } = "";
-        public bool IsDiscrete { get; set; }
-        public int Index { get; set; }
+        private string _name = "Unknown GPU";
+        private float _load;
+        private float _temperature;
+        private float _memoryUsed;
+        private float _memoryTotal;
+        private string _driverVersion = "";
+        private bool _isDiscrete;
+        private int _index;
+
+        public event PropertyChangedEventHandler? PropertyChanged;
+
+        public string Name
+        {
+            get => _name;
+            set { _name = value; OnPropertyChanged(); }
+        }
+
+        public float Load
+        {
+            get => _load;
+            set { _load = value; OnPropertyChanged(); }
+        }
+
+        public float Temperature
+        {
+            get => _temperature;
+            set { _temperature = value; OnPropertyChanged(); }
+        }
+
+        public float MemoryUsed
+        {
+            get => _memoryUsed;
+            set { _memoryUsed = value; OnPropertyChanged(); OnPropertyChanged(nameof(MemoryFree)); }
+        }
+
+        public float MemoryTotal
+        {
+            get => _memoryTotal;
+            set { _memoryTotal = value; OnPropertyChanged(); OnPropertyChanged(nameof(MemoryFree)); }
+        }
+
+        public float MemoryFree => Math.Max(0, _memoryTotal - _memoryUsed);
+
+        public string DriverVersion
+        {
+            get => _driverVersion;
+            set { _driverVersion = value; OnPropertyChanged(); }
+        }
+
+        public bool IsDiscrete
+        {
+            get => _isDiscrete;
+            set { _isDiscrete = value; OnPropertyChanged(); }
+        }
+
+        public int Index
+        {
+            get => _index;
+            set { _index = value; OnPropertyChanged(); }
+        }
+
+        protected void OnPropertyChanged([System.Runtime.CompilerServices.CallerMemberName] string? propertyName = null)
+        {
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+        }
     }
 
     public class DiskInfo

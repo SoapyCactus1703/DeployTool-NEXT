@@ -41,7 +41,8 @@ namespace SmartDeployTool.ViewModels
             nameof(GpuLoadText), nameof(GpuTemperatureText), nameof(GpuMemoryText),
             nameof(MemoryLoad), nameof(MemoryAvailable),
             nameof(MemoryUsedText), nameof(MemoryAvailableText), nameof(MemoryLoadPercentText),
-            nameof(Disks), nameof(Networks), nameof(SystemUptime)
+            nameof(Disks), nameof(Networks), nameof(SystemUptime),
+            nameof(AllGpus)
         };
 
         public ICommand CloseCommand { get; }

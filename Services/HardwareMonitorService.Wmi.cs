@@ -13,36 +13,19 @@ namespace SmartDeployTool.Services
     {
         private void GetCpuNameFromWmi()
         {
-            try
-            {
-                using var searcher = new ManagementObjectSearcher("SELECT Name, MaxClockSpeed, NumberOfCores, NumberOfLogicalProcessors FROM Win32_Processor");
-                foreach (ManagementObject obj in searcher.Get())
+            var result = ExecuteWmiQueryRef(
+                "SELECT Name, MaxClockSpeed, NumberOfCores, NumberOfLogicalProcessors FROM Win32_Processor",
+                obj =>
                 {
                     var name = obj["Name"]?.ToString()?.Trim();
-                    if (!string.IsNullOrEmpty(name))
-                    {
-                        _cpuName = name;
-                        var maxClock = obj["MaxClockSpeed"] != null ? Convert.ToUInt32(obj["MaxClockSpeed"]) : 0;
-                        if (maxClock > 0)
-                        {
-                            Interlocked.Exchange(ref _cpuFrequency, maxClock);
-                        }
-                        if (obj["NumberOfCores"] != null)
-                        {
-                            Volatile.Write(ref _cpuCoreCount, Convert.ToInt32(obj["NumberOfCores"]));
-                        }
-                        if (obj["NumberOfLogicalProcessors"] != null)
-                        {
-                            Volatile.Write(ref _cpuThreadCount, Convert.ToInt32(obj["NumberOfLogicalProcessors"]));
-                        }
-                        return;
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                LogDebug($"[WMI] CPU 获取失败: {ex.Message}");
-            }
+                    if (string.IsNullOrEmpty(name)) return null!;
+                    var maxClock = obj["MaxClockSpeed"] != null ? Convert.ToUInt32(obj["MaxClockSpeed"]) : 0;
+                    if (maxClock > 0) Interlocked.Exchange(ref _cpuFrequency, maxClock);
+                    if (obj["NumberOfCores"] != null) Volatile.Write(ref _cpuCoreCount, Convert.ToInt32(obj["NumberOfCores"]));
+                    if (obj["NumberOfLogicalProcessors"] != null) Volatile.Write(ref _cpuThreadCount, Convert.ToInt32(obj["NumberOfLogicalProcessors"]));
+                    return name!;
+                });
+            if (result != null) _cpuName = result;
         }
 
         private void GetGpuNameFromWmi()
@@ -161,6 +144,17 @@ namespace SmartDeployTool.Services
 
         private void GetOsInfo()
         {
+            GetOsCaptionFromWmi();
+            GetOsVersionFromRegistry();
+
+            if (string.IsNullOrEmpty(_osName) || _osName == "Unknown OS")
+            {
+                _osName = $"Windows {Environment.OSVersion.Version.Major}.{Environment.OSVersion.Version.Minor}";
+            }
+        }
+
+        private void GetOsCaptionFromWmi()
+        {
             try
             {
                 using var searcher = new ManagementObjectSearcher("SELECT Caption, Version, InstallDate, OSArchitecture FROM Win32_OperatingSystem");
@@ -169,49 +163,18 @@ namespace SmartDeployTool.Services
                     var caption = os["Caption"]?.ToString() ?? "";
                     var version = os["Version"]?.ToString() ?? "";
                     var arch = os["OSArchitecture"]?.ToString() ?? "";
-                    if (!string.IsNullOrEmpty(arch))
-                    {
-                        _osArchitecture = arch;
-                    }
+                    if (!string.IsNullOrEmpty(arch)) _osArchitecture = arch;
                     if (!string.IsNullOrEmpty(caption))
                     {
+                        caption = AdjustCaptionForWindows11(caption);
                         var displayVersion = Registry.GetValue(
                             @"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion",
                             "DisplayVersion", null)?.ToString();
-                        var build = Registry.GetValue(
-                            @"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion",
-                            "CurrentBuild", null)?.ToString();
-
-                        var buildNumber = 0;
-                        if (!string.IsNullOrEmpty(build) && int.TryParse(build, out buildNumber))
-                        {
-                            if (buildNumber >= 22000)
-                            {
-                                caption = caption.Replace("Windows 10", "Windows 11");
-                            }
-                        }
-
                         var versionInfo = !string.IsNullOrEmpty(displayVersion) ? displayVersion : version;
                         _osName = $"{caption} ({versionInfo})";
                     }
 
-                    var installDateObj = os["InstallDate"];
-                    if (installDateObj != null)
-                    {
-                        try
-                        {
-                            var installDateStr = installDateObj.ToString();
-                            if (!string.IsNullOrEmpty(installDateStr))
-                            {
-                                var dt = ManagementDateTimeConverter.ToDateTime(installDateStr);
-                                _osInstallDate = dt.ToString("yyyy-MM-dd");
-                            }
-                        }
-                        catch (Exception ex)
-                        {
-                            LogDebug($"[WMI] 解析安装日期失败: {ex.Message}");
-                        }
-                    }
+                    ParseInstallDate(os["InstallDate"]);
                     break;
                 }
             }
@@ -219,7 +182,40 @@ namespace SmartDeployTool.Services
             {
                 LogDebug($"[WMI] 获取OS信息失败: {ex.Message}");
             }
+        }
 
+        private static string AdjustCaptionForWindows11(string caption)
+        {
+            var build = Registry.GetValue(
+                @"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion",
+                "CurrentBuild", null)?.ToString();
+            if (!string.IsNullOrEmpty(build) && int.TryParse(build, out var buildNumber) && buildNumber >= 22000)
+            {
+                caption = caption.Replace("Windows 10", "Windows 11");
+            }
+            return caption;
+        }
+
+        private void ParseInstallDate(object? installDateObj)
+        {
+            if (installDateObj == null) return;
+            try
+            {
+                var installDateStr = installDateObj.ToString();
+                if (!string.IsNullOrEmpty(installDateStr))
+                {
+                    var dt = ManagementDateTimeConverter.ToDateTime(installDateStr);
+                    _osInstallDate = dt.ToString("yyyy-MM-dd");
+                }
+            }
+            catch (Exception ex)
+            {
+                LogDebug($"[WMI] 解析安装日期失败: {ex.Message}");
+            }
+        }
+
+        private void GetOsVersionFromRegistry()
+        {
             try
             {
                 var build = Registry.GetValue(
@@ -238,11 +234,6 @@ namespace SmartDeployTool.Services
             catch (Exception ex)
             {
                 LogDebug($"[Registry] 获取OS版本号失败: {ex.Message}");
-            }
-
-            if (string.IsNullOrEmpty(_osName) || _osName == "Unknown OS")
-            {
-                _osName = $"Windows {Environment.OSVersion.Version.Major}.{Environment.OSVersion.Version.Minor}";
             }
         }
 
@@ -341,6 +332,13 @@ namespace SmartDeployTool.Services
 
         private bool CheckOfficeActivation()
         {
+            if (CheckOfficeLicenseViaWmi()) return true;
+            if (CheckOfficeSubscriptionViaRegistry()) return true;
+            return false;
+        }
+
+        private bool CheckOfficeLicenseViaWmi()
+        {
             try
             {
                 using var searcher = new ManagementObjectSearcher(
@@ -350,17 +348,18 @@ namespace SmartDeployTool.Services
                 foreach (ManagementObject product in searcher.Get())
                 {
                     var licenseStatus = product["LicenseStatus"] != null ? Convert.ToUInt32(product["LicenseStatus"]) : 0;
-                    if (licenseStatus == 1)
-                    {
-                        return true;
-                    }
+                    if (licenseStatus == 1) return true;
                 }
             }
             catch (Exception ex)
             {
                 LogDebug($"[WMI] 检查Office激活状态失败: {ex.Message}");
             }
+            return false;
+        }
 
+        private bool CheckOfficeSubscriptionViaRegistry()
+        {
             try
             {
                 var subscriptionPaths = new[]
@@ -399,14 +398,7 @@ namespace SmartDeployTool.Services
                 foreach (var path in userSubscriptionPaths)
                 {
                     using var key = Registry.CurrentUser.OpenSubKey(path);
-                    if (key != null)
-                    {
-                        var subKeyCount = key.SubKeyCount;
-                        if (subKeyCount > 0)
-                        {
-                            return true;
-                        }
-                    }
+                    if (key != null && key.SubKeyCount > 0) return true;
                 }
 
                 using var identityKey = Registry.CurrentUser.OpenSubKey(@"SOFTWARE\Microsoft\Office\16.0\Common\Identity");
@@ -414,17 +406,13 @@ namespace SmartDeployTool.Services
                 {
                     var connected = identityKey.GetValue("ConnectedToInternet");
                     var userEmail = identityKey.GetValue("DefaultSignInEmailAddress");
-                    if (connected != null || userEmail != null)
-                    {
-                        return true;
-                    }
+                    if (connected != null || userEmail != null) return true;
                 }
             }
             catch (Exception ex)
             {
                 LogDebug($"[Registry] 检查Office订阅状态失败: {ex.Message}");
             }
-
             return false;
         }
 
@@ -557,7 +545,17 @@ namespace SmartDeployTool.Services
                                  ni.NetworkInterfaceType != NetworkInterfaceType.Tunnel)
                     .ToList();
 
-                var updatedNetworks = (NetworkInfo[])_networks.Clone();
+                var updatedNetworks = _networks.Select(n => new NetworkInfo
+                {
+                    Name = n.Name,
+                    AdapterName = n.AdapterName,
+                    IpAddress = n.IpAddress,
+                    MacAddress = n.MacAddress,
+                    SubnetMask = n.SubnetMask,
+                    Gateway = n.Gateway,
+                    DownloadSpeed = n.DownloadSpeed,
+                    UploadSpeed = n.UploadSpeed
+                }).ToArray();
 
                 foreach (var ni in currentInterfaces)
                 {
@@ -813,6 +811,42 @@ namespace SmartDeployTool.Services
                 LogDebug($"[WMI] 运行时间获取失败: {ex.Message}");
                 _systemUptime = "";
             }
+        }
+
+        private T? ExecuteWmiQuery<T>(string query, Func<ManagementObject, T> mapper) where T : struct
+        {
+            try
+            {
+                using var searcher = new ManagementObjectSearcher(query);
+                foreach (ManagementObject obj in searcher.Get())
+                {
+                    using (obj)
+                        return mapper(obj);
+                }
+            }
+            catch (Exception ex)
+            {
+                LogDebug($"[WMI] 查询失败 ({query}): {ex.Message}");
+            }
+            return null;
+        }
+
+        private T? ExecuteWmiQueryRef<T>(string query, Func<ManagementObject, T> mapper) where T : class
+        {
+            try
+            {
+                using var searcher = new ManagementObjectSearcher(query);
+                foreach (ManagementObject obj in searcher.Get())
+                {
+                    using (obj)
+                        return mapper(obj);
+                }
+            }
+            catch (Exception ex)
+            {
+                LogDebug($"[WMI] 查询失败 ({query}): {ex.Message}");
+            }
+            return null;
         }
     }
 }

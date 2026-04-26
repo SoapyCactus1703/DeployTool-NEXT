@@ -3,13 +3,13 @@ using System.Runtime.InteropServices;
 
 namespace SmartDeployTool.Helpers
 {
-    /// <summary>
-    /// 输入法管理器 - 用于切换输入法
-    /// </summary>
     public static class InputMethodManager
     {
         [DllImport("imm32.dll")]
         private static extern IntPtr ImmGetContext(IntPtr hWnd);
+
+        [DllImport("imm32.dll")]
+        private static extern bool ImmReleaseContext(IntPtr hWnd, IntPtr hIMC);
 
         [DllImport("imm32.dll")]
         private static extern bool ImmSetConversionStatus(IntPtr hIMC, int fdwConversion, int fdwSentence);
@@ -34,9 +34,6 @@ namespace SmartDeployTool.Helpers
         private const int IME_CMODE_SYMBOL = 0x0400;
         private const int IME_CMODE_FIXED = 0x0800;
 
-        /// <summary>
-        /// 切换到英文输入模式
-        /// </summary>
         public static void SetEnglishInputMethod()
         {
             try
@@ -44,20 +41,25 @@ namespace SmartDeployTool.Helpers
                 IntPtr hWnd = GetForegroundWindow();
                 IntPtr hIMC = ImmGetContext(hWnd);
 
-                if (hIMC != IntPtr.Zero)
+                try
                 {
-                    ImmSetConversionStatus(hIMC, IME_CMODE_ALPHANUMERIC, 0);
+                    if (hIMC != IntPtr.Zero)
+                    {
+                        ImmSetConversionStatus(hIMC, IME_CMODE_ALPHANUMERIC, 0);
+                    }
+                }
+                finally
+                {
+                    if (hIMC != IntPtr.Zero)
+                        ImmReleaseContext(hWnd, hIMC);
                 }
             }
-            catch
+            catch (Exception ex)
             {
-                // 忽略错误
+                System.Diagnostics.Debug.WriteLine($"输入法切换失败: {ex.Message}");
             }
         }
 
-        /// <summary>
-        /// 切换到中文输入模式
-        /// </summary>
         public static void SetChineseInputMethod()
         {
             try
@@ -65,14 +67,22 @@ namespace SmartDeployTool.Helpers
                 IntPtr hWnd = GetForegroundWindow();
                 IntPtr hIMC = ImmGetContext(hWnd);
 
-                if (hIMC != IntPtr.Zero)
+                try
                 {
-                    ImmSetConversionStatus(hIMC, IME_CMODE_NATIVE, 0);
+                    if (hIMC != IntPtr.Zero)
+                    {
+                        ImmSetConversionStatus(hIMC, IME_CMODE_NATIVE, 0);
+                    }
+                }
+                finally
+                {
+                    if (hIMC != IntPtr.Zero)
+                        ImmReleaseContext(hWnd, hIMC);
                 }
             }
-            catch
+            catch (Exception ex)
             {
-                // 忽略错误
+                System.Diagnostics.Debug.WriteLine($"输入法切换失败: {ex.Message}");
             }
         }
     }

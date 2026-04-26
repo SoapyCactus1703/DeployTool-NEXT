@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
 using System.Security.Cryptography;
+using SmartDeployTool.Constants;
 using SmartDeployTool.Helpers;
 using System.Linq;
 using System.Net.Http;
@@ -35,11 +36,18 @@ namespace SmartDeployTool.Services
         private readonly HttpClient _httpClient;
         private readonly ILogService _logService;
         private readonly string _giteeRepo;
-        private const string ApiBaseUrl = "https://gitee.com/api/v5";
+        private const string ApiBaseUrl = AppConstants.Update.GiteeApiBaseUrl;
         
         public string CurrentVersion { get; }
-        public string OldVersionBackupName => "SmartDeployTool_旧版本.exe";
-        public string UpdateInfoUrl { get; private set; } = "";
+        public string OldVersionBackupName => AppConstants.Update.OldBackupSuffix;
+
+        private readonly object _updateInfoLock = new();
+        private string _updateInfoUrl = "";
+        public string UpdateInfoUrl
+        {
+            get { lock (_updateInfoLock) { return _updateInfoUrl; } }
+            private set { lock (_updateInfoLock) { _updateInfoUrl = value; } }
+        }
         
         public event EventHandler<DownloadProgressEventArgs>? DownloadProgressChanged;
         public event EventHandler<string>? UpdateError;
@@ -49,7 +57,7 @@ namespace SmartDeployTool.Services
             _logService = logService;
             _giteeRepo = appConfigProvider.GiteeRepo;
             _httpClient = new HttpClient();
-            _httpClient.DefaultRequestHeaders.Add("User-Agent", "SmartDeployTool-Updater");
+            _httpClient.DefaultRequestHeaders.Add("User-Agent", AppConstants.Update.UserAgent);
             _httpClient.Timeout = TimeSpan.FromMinutes(10);
             
             CurrentVersion = AppVersion.Version;
@@ -72,7 +80,7 @@ namespace SmartDeployTool.Services
                 var updateInfo = new UpdateInfo
                 {
                     Version = latestVersion,
-                    ReleaseNotes = release.Body ?? "暂无更新说明",
+                    ReleaseNotes = release.Body ?? AppConstants.Update.DefaultReleaseNotes,
                     DownloadUrl = "",
                     ReleaseDate = release.PublishedAt,
                     ReleaseName = release.Name ?? $"v{latestVersion}"
@@ -109,20 +117,8 @@ namespace SmartDeployTool.Services
         {
             try
             {
-                var latestParts = latest.Split('.').Select(p =>
-                {
-                    var span = p.AsSpan();
-                    var numEnd = 0;
-                    while (numEnd < span.Length && char.IsDigit(span[numEnd])) numEnd++;
-                    return numEnd > 0 && int.TryParse(span[..numEnd], out var n) ? n : 0;
-                }).ToArray();
-                var currentParts = current.Split('.').Select(p =>
-                {
-                    var span = p.AsSpan();
-                    var numEnd = 0;
-                    while (numEnd < span.Length && char.IsDigit(span[numEnd])) numEnd++;
-                    return numEnd > 0 && int.TryParse(span[..numEnd], out var n) ? n : 0;
-                }).ToArray();
+                var latestParts = ParseVersionParts(latest);
+                var currentParts = ParseVersionParts(current);
                 
                 for (int i = 0; i < Math.Max(latestParts.Length, currentParts.Length); i++)
                 {
@@ -140,6 +136,17 @@ namespace SmartDeployTool.Services
                 _logService?.LogWarning($"版本比较失败: {ex.Message}");
                 return false;
             }
+        }
+
+        private static int[] ParseVersionParts(string version)
+        {
+            return version.Split('.').Select(p =>
+            {
+                var span = p.AsSpan();
+                var numEnd = 0;
+                while (numEnd < span.Length && char.IsDigit(span[numEnd])) numEnd++;
+                return numEnd > 0 && int.TryParse(span[..numEnd], out var n) ? n : 0;
+            }).ToArray();
         }
 
         public async Task<bool> DownloadUpdateAsync(string downloadUrl, string savePath, string? expectedSha256 = null, CancellationToken cancellationToken = default)
@@ -193,7 +200,8 @@ namespace SmartDeployTool.Services
                     if (!isValid)
                     {
                         _logService.LogError($"文件完整性校验失败！预期SHA256: {expectedSha256}");
-                        try { File.Delete(savePath); } catch { }
+                        try { File.Delete(savePath); } catch (Exception ex)
+                        { _logService?.LogWarning($"删除损坏文件失败: {savePath}, {ex.Message}"); }
                         UpdateError?.Invoke(this, "下载文件完整性校验失败，文件可能已被篡改或下载不完整。已删除损坏文件。");
                         return false;
                     }
@@ -246,7 +254,7 @@ namespace SmartDeployTool.Services
                 var currentExe = currentExePath;
                 var oldBackup = Path.Combine(currentDir, OldVersionBackupName);
                 
-                tempDir = Path.Combine(Path.GetTempPath(), $"SmartDeployTool_Update_{Guid.NewGuid():N}");
+                tempDir = Path.Combine(Path.GetTempPath(), $"{AppConstants.Update.UpdateTempPrefix}{Guid.NewGuid():N}");
                 Directory.CreateDirectory(tempDir);
 
                 if (zipPath.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
@@ -288,7 +296,8 @@ namespace SmartDeployTool.Services
             {
                 if (tempDir != null && Directory.Exists(tempDir))
                 {
-                    try { Directory.Delete(tempDir, true); } catch { }
+                    try { Directory.Delete(tempDir, true); } catch (Exception innerEx)
+                    { _logService?.LogWarning($"清理临时目录失败: {tempDir}, {innerEx.Message}"); }
                 }
                 _logService.LogError($"安装更新失败: {ex.Message}");
                 UpdateError?.Invoke(this, $"安装更新失败: {ex.Message}");
@@ -298,7 +307,7 @@ namespace SmartDeployTool.Services
 
         private string CreateUpdaterScript(string sourceDir, string targetDir, string exeName)
         {
-            var scriptPath = Path.Combine(Path.GetTempPath(), "update_smart_deploy_tool.bat");
+            var scriptPath = Path.Combine(Path.GetTempPath(), AppConstants.Update.UpdateBatchFile);
             var currentProcessId = Environment.ProcessId;
             var oldBackup = OldVersionBackupName;
 
@@ -308,9 +317,9 @@ namespace SmartDeployTool.Services
             
             var script = $@"@echo off
 chcp 65001 >nul
-title 西林民高系统工具箱 - 自动更新程序
+title {AppConstants.Log.AppName} - 自动更新程序
 echo ========================================
-echo    西林民高系统工具箱 - 自动更新程序
+echo    {AppConstants.Log.AppName} - 自动更新程序
 echo ========================================
 echo.
 
@@ -380,7 +389,7 @@ exit
         {
             var url = !string.IsNullOrEmpty(UpdateInfoUrl) 
                 ? UpdateInfoUrl 
-                : $"https://gitee.com/{_giteeRepo}/releases";
+                : string.Format(AppConstants.Update.GiteeReleaseUrlTemplate, _giteeRepo);
             
             Process.Start(new ProcessStartInfo
             {

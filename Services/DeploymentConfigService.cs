@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
+using SmartDeployTool.Constants;
 using SmartDeployTool.Models;
 
 namespace SmartDeployTool.Services
@@ -40,8 +41,10 @@ namespace SmartDeployTool.Services
         public DeploymentConfigService(ILogService logService)
         {
             _logService = logService;
-            _localDataPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Data");
+            _localDataPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, AppConstants.Paths.DataDir);
             _isInitialized = false;
+            _hasCustomDeploymentConfig = new Lazy<bool>(() =>
+                File.Exists(Path.Combine(GetConfigPath(), AppConstants.Paths.CustomDeployFile)));
         }
 
         public async Task InitializeAsync()
@@ -53,12 +56,12 @@ namespace SmartDeployTool.Services
 
         private string GetConfigPath()
         {
-            return Path.Combine(_localDataPath, "Config");
+            return Path.Combine(_localDataPath, AppConstants.Paths.ConfigDir);
         }
 
         private string GetPlansPath()
         {
-            return Path.Combine(_localDataPath, "Plans");
+            return Path.Combine(_localDataPath, AppConstants.Paths.PlansDir);
         }
 
         public async Task ReloadConfigsAsync()
@@ -76,7 +79,7 @@ namespace SmartDeployTool.Services
                 try
                 {
                     var configPath = GetConfigPath();
-                    var softwareLibPath = Path.Combine(configPath, "软件库.json");
+                    var softwareLibPath = Path.Combine(configPath, AppConstants.Paths.SoftwareLibFile);
                     if (File.Exists(softwareLibPath))
                     {
                         var json = JsonOptionsProvider.ReadJsonFile(softwareLibPath);
@@ -202,7 +205,7 @@ namespace SmartDeployTool.Services
                 if (_cachedSingleItems != null) return new List<SingleItemConfig>(_cachedSingleItems);
 
             var items = new List<SingleItemConfig>();
-            var singleItemsPath = Path.Combine(GetConfigPath(), "单项功能.json");
+            var singleItemsPath = Path.Combine(GetConfigPath(), AppConstants.Paths.SingleItemFile);
 
             if (!File.Exists(singleItemsPath))
             {
@@ -239,20 +242,20 @@ namespace SmartDeployTool.Services
             message = string.Empty;
             var isWin10OrLater = IsWindows10OrLater();
 
-            if (planType == "旧电脑")
+            if (planType == AppConstants.Plans.OldComputer)
             {
                 if (isWin10OrLater)
                 {
-                    message = "提示：当前系统为Windows 10或更高版本，建议使用\"新电脑\"部署方案。";
+                    message = "提示：当前系统为Windows 10或更高版本，建议使用\"" + AppConstants.Plans.NewComputer + "\"部署方案。";
                     _logService.LogWarning(message);
                 }
                 return true;
             }
-            else if (planType == "新电脑")
+            else if (planType == AppConstants.Plans.NewComputer)
             {
                 if (!isWin10OrLater)
                 {
-                    message = "错误：新电脑部署方案仅支持Windows 10/11系统。当前系统版本过低，请使用\"旧电脑\"部署方案。";
+                    message = "错误：新电脑部署方案仅支持Windows 10/11系统。当前系统版本过低，请使用\"" + AppConstants.Plans.OldComputer + "\"部署方案。";
                     _logService.LogError(message);
                     return false;
                 }
@@ -266,10 +269,10 @@ namespace SmartDeployTool.Services
             try
             {
                 var versionText = Microsoft.Win32.Registry.GetValue(
-                    @"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion",
-                    "CurrentMajorVersionNumber", null) as int?;
+                    AppConstants.Registry.WindowsNtCurrentVersion,
+                    AppConstants.Registry.CurrentMajorVersionNumber, null) as int?;
                 if (versionText.HasValue)
-                    return versionText.Value >= 10;
+                    return versionText.Value >= AppConstants.Registry.Windows10MajorVersion;
             }
             catch (Exception ex)
             {
@@ -277,7 +280,7 @@ namespace SmartDeployTool.Services
             }
 
             var version = Environment.OSVersion.Version;
-            return version.Major >= 10;
+            return version.Major >= AppConstants.Registry.Windows10MajorVersion;
         }
 
         public SoftwareConfig? GetSoftwareConfig(string category, string file)
@@ -291,26 +294,13 @@ namespace SmartDeployTool.Services
             return _localDataPath;
         }
 
-        private bool _hasCustomDeploymentConfig;
-        private bool _hasCustomDeploymentConfigChecked;
+        private readonly Lazy<bool> _hasCustomDeploymentConfig;
 
-        public bool HasCustomDeploymentConfig
-        {
-            get
-            {
-                if (!_hasCustomDeploymentConfigChecked)
-                {
-                    var configPath = Path.Combine(GetConfigPath(), "自定义部署.json");
-                    _hasCustomDeploymentConfig = File.Exists(configPath);
-                    _hasCustomDeploymentConfigChecked = true;
-                }
-                return _hasCustomDeploymentConfig;
-            }
-        }
+        public bool HasCustomDeploymentConfig => _hasCustomDeploymentConfig.Value;
 
         public CustomDeploymentConfig? GetCustomDeploymentConfig()
         {
-            var configPath = Path.Combine(GetConfigPath(), "自定义部署.json");
+            var configPath = Path.Combine(GetConfigPath(), AppConstants.Paths.CustomDeployFile);
 
             if (!File.Exists(configPath))
             {

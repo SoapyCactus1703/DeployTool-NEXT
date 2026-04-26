@@ -94,14 +94,14 @@
                                 <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
                                     <Border CornerRadius="4" Padding="8,3" Margin="0,0,8,0"
                                             Background="{Binding WindowsActivated, Converter={StaticResource BoolToColorConverter}}">
-                                        <TextBlock FontSize="10" Foreground="White" FontWeight="Medium">
+                                        <TextBlock FontSize="10" Foreground="{DynamicResource StatusLabelTextBrush}" FontWeight="Medium">
                                             <Run Text="Windows "/>
                                             <Run Text="{Binding WindowsActivationText, Mode=OneWay}"/>
                                         </TextBlock>
                                     </Border>
                                     <Border CornerRadius="4" Padding="8,3"
                                             Background="{Binding OfficeActivated, Converter={StaticResource BoolToColorConverter}}">
-                                        <TextBlock FontSize="10" Foreground="White" FontWeight="Medium">
+                                        <TextBlock FontSize="10" Foreground="{DynamicResource StatusLabelTextBrush}" FontWeight="Medium">
                                             <Run Text="Office "/>
                                             <Run Text="{Binding OfficeActivationText, Mode=OneWay}"/>
                                         </TextBlock>
@@ -638,7 +638,7 @@
                                                                TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}"/>
                                                     <Border Grid.Column="1" CornerRadius="3" Padding="6,2" Margin="8,0,0,0"
                                                             Background="{DynamicResource SuccessBrush}">
-                                                        <TextBlock Text="{Binding Status}" FontSize="9" Foreground="White" FontWeight="Medium"/>
+                                                        <TextBlock Text="{Binding Status}" FontSize="9" Foreground="{DynamicResource StatusLabelTextBrush}" FontWeight="Medium"/>
                                                     </Border>
                                                 </Grid>
                                             </Border>

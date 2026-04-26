@@ -125,7 +125,7 @@
                                                     CornerRadius="3" Padding="4,1" Margin="0,0,6,0"
                                                     VerticalAlignment="Center">
                                                 <TextBlock Text="{Binding Level}" FontSize="9.5" FontWeight="SemiBold"
-                                                           Foreground="White" VerticalAlignment="Center"
+                                                           Foreground="{DynamicResource StatusLabelTextBrush}" VerticalAlignment="Center"
                                                            HorizontalAlignment="Center"/>
                                             </Border>
 

@@ -3,34 +3,35 @@ using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
-using SmartDeployTool.Helpers;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Win32;
+using SmartDeployTool.Helpers;
 
 namespace SmartDeployTool.Services
 {
     public interface ISystemOptimizationService
     {
-        Task CleanTempFilesAsync();
-        Task ResetHostsFileAsync();
-        Task SetPowerPlanAsync(string powerPlan);
-        Task<string> GetCurrentPowerPlanAsync();
-        Task CleanWindowsUpdateCacheAsync();
-        Task FlushDnsAsync();
-        Task CleanThumbnailCacheAsync();
-        Task CleanMemoryAsync();
-        Task RestartExplorerAsync();
-        Task DisableAutoUpdateAsync();
-        Task EnableAutoUpdateAsync();
-        Task<bool> IsAutoUpdateEnabledAsync();
-        Task EnableHibernateAsync();
-        Task DisableHibernateAsync();
-        Task<bool> IsHibernateEnabledAsync();
-        Task CleanUpdateResidueAsync();
-        Task ResetLspAsync();
-        Task EnableUacAsync();
-        Task DisableUacAsync();
-        Task<bool> IsUacEnabledAsync();
+        Task CleanTempFilesAsync(CancellationToken ct = default);
+        Task ResetHostsFileAsync(CancellationToken ct = default);
+        Task SetPowerPlanAsync(string powerPlan, CancellationToken ct = default);
+        Task<string> GetCurrentPowerPlanAsync(CancellationToken ct = default);
+        Task CleanWindowsUpdateCacheAsync(CancellationToken ct = default);
+        Task FlushDnsAsync(CancellationToken ct = default);
+        Task CleanThumbnailCacheAsync(CancellationToken ct = default);
+        Task CleanMemoryAsync(CancellationToken ct = default);
+        Task RestartExplorerAsync(CancellationToken ct = default);
+        Task DisableAutoUpdateAsync(CancellationToken ct = default);
+        Task EnableAutoUpdateAsync(CancellationToken ct = default);
+        Task<bool> IsAutoUpdateEnabledAsync(CancellationToken ct = default);
+        Task EnableHibernateAsync(CancellationToken ct = default);
+        Task DisableHibernateAsync(CancellationToken ct = default);
+        Task<bool> IsHibernateEnabledAsync(CancellationToken ct = default);
+        Task CleanUpdateResidueAsync(CancellationToken ct = default);
+        Task ResetLspAsync(CancellationToken ct = default);
+        Task EnableUacAsync(CancellationToken ct = default);
+        Task DisableUacAsync(CancellationToken ct = default);
+        Task<bool> IsUacEnabledAsync(CancellationToken ct = default);
         void ExecuteSelfCleanup();
         event Action? RequestApplicationShutdown;
     }
@@ -47,7 +48,7 @@ namespace SmartDeployTool.Services
             _logService = logService;
         }
 
-        public async Task CleanTempFilesAsync()
+        public async Task CleanTempFilesAsync(CancellationToken ct = default)
         {
             await Task.Run(() =>
             {
@@ -56,33 +57,38 @@ namespace SmartDeployTool.Services
                     var tempPath = Path.GetTempPath();
                     if (Directory.Exists(tempPath))
                     {
-                        DeleteDirectoryContents(tempPath);
+                        DeleteDirectoryContents(tempPath, ct);
                     }
+
+                    ct.ThrowIfCancellationRequested();
 
                     var windowsTemp = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Temp");
                     if (Directory.Exists(windowsTemp))
                     {
-                        DeleteDirectoryContents(windowsTemp);
+                        DeleteDirectoryContents(windowsTemp, ct);
                     }
                 }
+                catch (OperationCanceledException) { throw; }
                 catch (Exception ex)
                 {
                     _logService.LogWarning($"清理临时文件失败: {ex.Message}");
                 }
-            }).ConfigureAwait(false);
+            }, ct).ConfigureAwait(false);
         }
 
-        private void DeleteDirectoryContents(string path)
+        private void DeleteDirectoryContents(string path, CancellationToken ct = default)
         {
             try
             {
                 foreach (var file in Directory.GetFiles(path, "*", SearchOption.TopDirectoryOnly))
                 {
+                    ct.ThrowIfCancellationRequested();
                     TryDeleteFile(file);
                 }
 
                 foreach (var dir in Directory.GetDirectories(path))
                 {
+                    ct.ThrowIfCancellationRequested();
                     try
                     {
                         Directory.Delete(dir, true);
@@ -111,7 +117,7 @@ namespace SmartDeployTool.Services
             }
         }
 
-        public async Task ResetHostsFileAsync()
+        public async Task ResetHostsFileAsync(CancellationToken ct = default)
         {
             try
             {
@@ -138,7 +144,7 @@ namespace SmartDeployTool.Services
 #	127.0.0.1       localhost
 #	::1             localhost
 ";
-                await Task.Run(() => File.WriteAllText(hostsPath, defaultHostsContent, Encoding.UTF8)).ConfigureAwait(false);
+                await Task.Run(() => File.WriteAllText(hostsPath, defaultHostsContent, Encoding.UTF8), ct).ConfigureAwait(false);
             }
             catch (Exception ex)
             {
@@ -146,7 +152,7 @@ namespace SmartDeployTool.Services
             }
         }
 
-        public async Task SetPowerPlanAsync(string powerPlan)
+        public async Task SetPowerPlanAsync(string powerPlan, CancellationToken ct = default)
         {
             try
             {
@@ -157,7 +163,7 @@ namespace SmartDeployTool.Services
                     _ => "381b4222-f694-41f0-9685-ff5bb260df2e"
                 };
 
-                await RunProcessAsync("powercfg", $"/setactive {guid}").ConfigureAwait(false);
+                await RunProcessAsync("powercfg", $"/setactive {guid}", ct: ct).ConfigureAwait(false);
             }
             catch (Exception ex)
             {
@@ -165,11 +171,11 @@ namespace SmartDeployTool.Services
             }
         }
 
-        public async Task<string> GetCurrentPowerPlanAsync()
+        public async Task<string> GetCurrentPowerPlanAsync(CancellationToken ct = default)
         {
             try
             {
-                var output = await RunProcessWithOutputAsync("powercfg", "/getactivescheme").ConfigureAwait(false);
+                var output = await RunProcessWithOutputAsync("powercfg", "/getactivescheme", ct).ConfigureAwait(false);
 
                 if (output.Contains("8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c", StringComparison.OrdinalIgnoreCase))
                     return "High Performance";
@@ -186,20 +192,20 @@ namespace SmartDeployTool.Services
             }
         }
 
-        public async Task CleanWindowsUpdateCacheAsync()
+        public async Task CleanWindowsUpdateCacheAsync(CancellationToken ct = default)
         {
             try
             {
-                await RunProcessAsync("cmd.exe", "/c net stop bits && net stop wuauserv", runAs: true).ConfigureAwait(false);
-                await Task.Delay(1000).ConfigureAwait(false);
+                await RunProcessAsync("cmd.exe", "/c net stop bits && net stop wuauserv", runAs: true, ct: ct).ConfigureAwait(false);
+                await Task.Delay(1000, ct).ConfigureAwait(false);
 
                 var softwareDistribution = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "SoftwareDistribution", "Download");
                 if (Directory.Exists(softwareDistribution))
                 {
-                    await Task.Run(() => DeleteDirectoryContents(softwareDistribution)).ConfigureAwait(false);
+                    await Task.Run(() => DeleteDirectoryContents(softwareDistribution, ct), ct).ConfigureAwait(false);
                 }
 
-                await RunProcessAsync("cmd.exe", "/c net start wuauserv && net start bits", runAs: true).ConfigureAwait(false);
+                await RunProcessAsync("cmd.exe", "/c net start wuauserv && net start bits", runAs: true, ct: ct).ConfigureAwait(false);
             }
             catch (Exception ex)
             {
@@ -207,11 +213,11 @@ namespace SmartDeployTool.Services
             }
         }
 
-        public async Task FlushDnsAsync()
+        public async Task FlushDnsAsync(CancellationToken ct = default)
         {
             try
             {
-                await RunProcessAsync("ipconfig", "/flushdns").ConfigureAwait(false);
+                await RunProcessAsync("ipconfig", "/flushdns", ct: ct).ConfigureAwait(false);
             }
             catch (Exception ex)
             {
@@ -219,7 +225,7 @@ namespace SmartDeployTool.Services
             }
         }
 
-        public async Task CleanThumbnailCacheAsync()
+        public async Task CleanThumbnailCacheAsync(CancellationToken ct = default)
         {
             try
             {
@@ -230,9 +236,10 @@ namespace SmartDeployTool.Services
                     {
                         foreach (var file in Directory.GetFiles(thumbCachePath, "thumbcache_*.db"))
                         {
+                            ct.ThrowIfCancellationRequested();
                             TryDeleteFile(file);
                         }
-                    }).ConfigureAwait(false);
+                    }, ct).ConfigureAwait(false);
                 }
             }
             catch (Exception ex)
@@ -241,7 +248,7 @@ namespace SmartDeployTool.Services
             }
         }
 
-        public async Task CleanMemoryAsync()
+        public async Task CleanMemoryAsync(CancellationToken ct = default)
         {
             try
             {
@@ -249,6 +256,7 @@ namespace SmartDeployTool.Services
                 {
                     foreach (var process in Process.GetProcesses())
                     {
+                        ct.ThrowIfCancellationRequested();
                         try
                         {
                             EmptyWorkingSet(process.Handle);
@@ -260,18 +268,19 @@ namespace SmartDeployTool.Services
                     }
                 }).ConfigureAwait(false);
             }
+            catch (OperationCanceledException) { throw; }
             catch (Exception ex)
             {
                 _logService.LogWarning($"内存清理失败: {ex.Message}");
             }
         }
 
-        public async Task RestartExplorerAsync()
+        public async Task RestartExplorerAsync(CancellationToken ct = default)
         {
             try
             {
-                await RunProcessAsync("taskkill", "/f /im explorer.exe").ConfigureAwait(false);
-                await Task.Delay(500).ConfigureAwait(false);
+                await RunProcessAsync("taskkill", "/f /im explorer.exe", ct: ct).ConfigureAwait(false);
+                await Task.Delay(500, ct).ConfigureAwait(false);
 
                 var process = Process.Start(new ProcessStartInfo
                 {
@@ -293,13 +302,13 @@ namespace SmartDeployTool.Services
             }
         }
 
-        public async Task DisableAutoUpdateAsync()
+        public async Task DisableAutoUpdateAsync(CancellationToken ct = default)
         {
             try
             {
                 await RunProcessAsync("reg.exe",
                     "add \"HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate\\AU\" /v NoAutoUpdate /t REG_DWORD /d 1 /f",
-                    runAs: true).ConfigureAwait(false);
+                    runAs: true, ct: ct).ConfigureAwait(false);
             }
             catch (Exception ex)
             {
@@ -307,13 +316,13 @@ namespace SmartDeployTool.Services
             }
         }
 
-        public async Task EnableAutoUpdateAsync()
+        public async Task EnableAutoUpdateAsync(CancellationToken ct = default)
         {
             try
             {
                 await RunProcessAsync("reg.exe",
                     "add \"HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate\\AU\" /v NoAutoUpdate /t REG_DWORD /d 0 /f",
-                    runAs: true).ConfigureAwait(false);
+                    runAs: true, ct: ct).ConfigureAwait(false);
             }
             catch (Exception ex)
             {
@@ -321,7 +330,7 @@ namespace SmartDeployTool.Services
             }
         }
 
-        public async Task<bool> IsAutoUpdateEnabledAsync()
+        public async Task<bool> IsAutoUpdateEnabledAsync(CancellationToken ct = default)
         {
             return await Task.Run(() =>
             {
@@ -346,11 +355,11 @@ namespace SmartDeployTool.Services
             }).ConfigureAwait(false);
         }
 
-        public async Task EnableHibernateAsync()
+        public async Task EnableHibernateAsync(CancellationToken ct = default)
         {
             try
             {
-                await RunProcessAsync("powercfg", "/hibernate on", runAs: true).ConfigureAwait(false);
+                await RunProcessAsync("powercfg", "/hibernate on", runAs: true, ct: ct).ConfigureAwait(false);
             }
             catch (Exception ex)
             {
@@ -358,11 +367,11 @@ namespace SmartDeployTool.Services
             }
         }
 
-        public async Task DisableHibernateAsync()
+        public async Task DisableHibernateAsync(CancellationToken ct = default)
         {
             try
             {
-                await RunProcessAsync("powercfg", "/hibernate off", runAs: true).ConfigureAwait(false);
+                await RunProcessAsync("powercfg", "/hibernate off", runAs: true, ct: ct).ConfigureAwait(false);
             }
             catch (Exception ex)
             {
@@ -370,11 +379,11 @@ namespace SmartDeployTool.Services
             }
         }
 
-        public async Task<bool> IsHibernateEnabledAsync()
+        public async Task<bool> IsHibernateEnabledAsync(CancellationToken ct = default)
         {
             try
             {
-                var output = await RunProcessWithOutputAsync("powercfg", "/a").ConfigureAwait(false);
+                var output = await RunProcessWithOutputAsync("powercfg", "/a", ct).ConfigureAwait(false);
 
                 return output.Contains("休眠已启用", StringComparison.OrdinalIgnoreCase) ||
                        (!output.Contains("Hibernation has not been enabled", StringComparison.OrdinalIgnoreCase) &&
@@ -387,7 +396,7 @@ namespace SmartDeployTool.Services
             }
         }
 
-        public async Task CleanUpdateResidueAsync()
+        public async Task CleanUpdateResidueAsync(CancellationToken ct = default)
         {
             try
             {
@@ -398,16 +407,17 @@ namespace SmartDeployTool.Services
                     Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Temp")
                 };
 
-                await RunProcessAsync("cmd.exe", "/c net stop bits && net stop wuauserv", runAs: true).ConfigureAwait(false);
-                await Task.Delay(1000).ConfigureAwait(false);
+                await RunProcessAsync("cmd.exe", "/c net stop bits && net stop wuauserv", runAs: true, ct: ct).ConfigureAwait(false);
+                await Task.Delay(1000, ct).ConfigureAwait(false);
 
                 foreach (var path in paths)
                 {
+                    ct.ThrowIfCancellationRequested();
                     if (Directory.Exists(path))
                     {
                         try
                         {
-                            await Task.Run(() => DeleteDirectoryContents(path)).ConfigureAwait(false);
+                            await Task.Run(() => DeleteDirectoryContents(path, ct), ct).ConfigureAwait(false);
                         }
                         catch (Exception ex)
                         {
@@ -416,7 +426,7 @@ namespace SmartDeployTool.Services
                     }
                 }
 
-                await RunProcessAsync("cmd.exe", "/c net start wuauserv && net start bits", runAs: true).ConfigureAwait(false);
+                await RunProcessAsync("cmd.exe", "/c net start wuauserv && net start bits", runAs: true, ct: ct).ConfigureAwait(false);
             }
             catch (Exception ex)
             {
@@ -424,13 +434,13 @@ namespace SmartDeployTool.Services
             }
         }
 
-        public async Task ResetLspAsync()
+        public async Task ResetLspAsync(CancellationToken ct = default)
         {
             try
             {
-                await RunProcessAsync("netsh", "winsock reset", runAs: true).ConfigureAwait(false);
-                await RunProcessAsync("netsh", "int ip reset", runAs: true).ConfigureAwait(false);
-                await RunProcessAsync("ipconfig", "/flushdns").ConfigureAwait(false);
+                await RunProcessAsync("netsh", "winsock reset", runAs: true, ct: ct).ConfigureAwait(false);
+                await RunProcessAsync("netsh", "int ip reset", runAs: true, ct: ct).ConfigureAwait(false);
+                await RunProcessAsync("ipconfig", "/flushdns", ct: ct).ConfigureAwait(false);
             }
             catch (Exception ex)
             {
@@ -438,13 +448,13 @@ namespace SmartDeployTool.Services
             }
         }
 
-        public async Task EnableUacAsync()
+        public async Task EnableUacAsync(CancellationToken ct = default)
         {
             try
             {
                 await RunProcessAsync("reg.exe",
                     "add \"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System\" /v EnableLUA /t REG_DWORD /d 1 /f",
-                    runAs: true).ConfigureAwait(false);
+                    runAs: true, ct: ct).ConfigureAwait(false);
             }
             catch (Exception ex)
             {
@@ -452,13 +462,13 @@ namespace SmartDeployTool.Services
             }
         }
 
-        public async Task DisableUacAsync()
+        public async Task DisableUacAsync(CancellationToken ct = default)
         {
             try
             {
                 await RunProcessAsync("reg.exe",
                     "add \"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System\" /v EnableLUA /t REG_DWORD /d 0 /f",
-                    runAs: true).ConfigureAwait(false);
+                    runAs: true, ct: ct).ConfigureAwait(false);
             }
             catch (Exception ex)
             {
@@ -466,7 +476,7 @@ namespace SmartDeployTool.Services
             }
         }
 
-        public async Task<bool> IsUacEnabledAsync()
+        public async Task<bool> IsUacEnabledAsync(CancellationToken ct = default)
         {
             return await Task.Run(() =>
             {
@@ -491,14 +501,14 @@ namespace SmartDeployTool.Services
             }).ConfigureAwait(false);
         }
 
-        private static Task RunProcessAsync(string fileName, string arguments, bool runAs = false)
+        private static Task RunProcessAsync(string fileName, string arguments, bool runAs = false, CancellationToken ct = default)
         {
-            return ProcessHelper.RunAsync(fileName, arguments, runAs);
+            return ProcessHelper.RunAsync(fileName, arguments, runAs, ct);
         }
 
-        private static Task<string> RunProcessWithOutputAsync(string fileName, string arguments)
+        private static Task<string> RunProcessWithOutputAsync(string fileName, string arguments, CancellationToken ct = default)
         {
-            return ProcessHelper.RunWithOutputAsync(fileName, arguments);
+            return ProcessHelper.RunWithOutputAsync(fileName, arguments, ct);
         }
 
         public void ExecuteSelfCleanup()

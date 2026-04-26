@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -12,10 +14,11 @@ namespace SmartDeployTool.Controls
     {
         private const int MaxPoints = 120;
         private const double FillOpacity = 0.12;
-        private readonly Queue<double> _downloadHistory = new();
-        private readonly Queue<double> _uploadHistory = new();
+        private readonly ConcurrentQueue<double> _downloadHistory = new();
+        private readonly ConcurrentQueue<double> _uploadHistory = new();
         private double _peakSpeed = 1;
         private double[] _cachedArray = new double[MaxPoints];
+        private List<Point> _pointsBuffer = new(MaxPoints);
 
         private Shapes.Path? _dlPath;
         private Shapes.Path? _ulPath;
@@ -24,6 +27,24 @@ namespace SmartDeployTool.Controls
         private Brush? _dlFillBrush;
         private Brush? _ulFillBrush;
         private bool _updatePending;
+
+        private static SolidColorBrush GetDefaultDownloadBrush()
+        {
+            var brush = Application.Current?.TryFindResource("SuccessBrush") as SolidColorBrush;
+            if (brush != null) return brush;
+            var fallback = new SolidColorBrush(Color.FromRgb(16, 185, 129));
+            fallback.Freeze();
+            return fallback;
+        }
+
+        private static SolidColorBrush GetDefaultUploadBrush()
+        {
+            var brush = Application.Current?.TryFindResource("AccentBrush") as SolidColorBrush;
+            if (brush != null) return brush;
+            var fallback = new SolidColorBrush(Color.FromRgb(59, 130, 246));
+            fallback.Freeze();
+            return fallback;
+        }
 
         static NetworkChart()
         {
@@ -49,11 +70,11 @@ namespace SmartDeployTool.Controls
 
         public static readonly DependencyProperty DownloadColorProperty =
             DependencyProperty.Register(nameof(DownloadColor), typeof(Brush), typeof(NetworkChart),
-                new FrameworkPropertyMetadata(new SolidColorBrush(Color.FromRgb(16, 185, 129)), OnColorChanged));
+                new FrameworkPropertyMetadata(GetDefaultDownloadBrush(), OnColorChanged));
 
         public static readonly DependencyProperty UploadColorProperty =
             DependencyProperty.Register(nameof(UploadColor), typeof(Brush), typeof(NetworkChart),
-                new FrameworkPropertyMetadata(new SolidColorBrush(Color.FromRgb(59, 130, 246)), OnColorChanged));
+                new FrameworkPropertyMetadata(GetDefaultUploadBrush(), OnColorChanged));
 
         public double DownloadSpeed
         {
@@ -145,9 +166,9 @@ namespace SmartDeployTool.Controls
             _uploadHistory.Enqueue(ul);
 
             while (_downloadHistory.Count > MaxPoints)
-                _downloadHistory.Dequeue();
+                _downloadHistory.TryDequeue(out _);
             while (_uploadHistory.Count > MaxPoints)
-                _uploadHistory.Dequeue();
+                _uploadHistory.TryDequeue(out _);
 
             var currentMax = Math.Max(dl, ul);
             _peakSpeed = Math.Max(_peakSpeed * 0.95, currentMax);
@@ -185,7 +206,7 @@ namespace SmartDeployTool.Controls
             _ulFill.Data = ulFillGeometry;
         }
 
-        private PathGeometry CreateCurveGeometry(Queue<double> data, double width, double height, out PathFigure figure)
+        private PathGeometry CreateCurveGeometry(ConcurrentQueue<double> data, double width, double height, out PathFigure figure)
         {
             var count = 0;
             foreach (var d in data)
@@ -194,7 +215,7 @@ namespace SmartDeployTool.Controls
                     _cachedArray[count++] = d;
             }
 
-            var points = new List<Point>(count);
+            _pointsBuffer.Clear();
             var stepX = width / (MaxPoints - 1);
             var startX = width - (count - 1) * stepX;
 
@@ -203,20 +224,20 @@ namespace SmartDeployTool.Controls
                 var x = startX + i * stepX;
                 var y = height - (_cachedArray[i] / _peakSpeed) * (height * 0.9) - height * 0.05;
                 y = Math.Max(height * 0.02, Math.Min(height * 0.98, y));
-                points.Add(new Point(x, y));
+                _pointsBuffer.Add(new Point(x, y));
             }
 
-            if (points.Count < 2)
+            if (_pointsBuffer.Count < 2)
             {
                 figure = new PathFigure();
                 return new PathGeometry();
             }
 
-            var segments = new PathSegmentCollection(points.Count - 1);
-            for (int i = 1; i < points.Count; i++)
+            var segments = new PathSegmentCollection(_pointsBuffer.Count - 1);
+            for (int i = 1; i < _pointsBuffer.Count; i++)
             {
-                var prev = points[i - 1];
-                var curr = points[i];
+                var prev = _pointsBuffer[i - 1];
+                var curr = _pointsBuffer[i];
                 var midX = (prev.X + curr.X) / 2;
 
                 segments.Add(new BezierSegment(
@@ -226,7 +247,7 @@ namespace SmartDeployTool.Controls
                     true));
             }
 
-            figure = new PathFigure(points[0], segments, false);
+            figure = new PathFigure(_pointsBuffer[0], segments, false);
             return new PathGeometry(new[] { figure });
         }
 
@@ -259,12 +280,12 @@ namespace SmartDeployTool.Controls
 
             if (downloads != null)
             {
-                foreach (var d in downloads)
+                foreach (var d in downloads.TakeLast(MaxPoints))
                     _downloadHistory.Enqueue(d);
             }
             if (uploads != null)
             {
-                foreach (var u in uploads)
+                foreach (var u in uploads.TakeLast(MaxPoints))
                     _uploadHistory.Enqueue(u);
             }
 

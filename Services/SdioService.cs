@@ -6,6 +6,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
+using SmartDeployTool.Constants;
 using SmartDeployTool.Models;
 
 namespace SmartDeployTool.Services
@@ -32,6 +33,7 @@ namespace SmartDeployTool.Services
         private string _sdioBasePath;
         private bool _isSdioAvailable;
         private readonly object _processLock = new();
+        private readonly object _stateLock = new();
         private Process? _currentProcess;
 
         private static readonly string[] SkipHwidPrefixes =
@@ -71,8 +73,8 @@ namespace SmartDeployTool.Services
             "Microsoft Basic Display Adapter",
         };
 
-        public string SdioPath => _sdioBasePath;
-        public bool IsSdioAvailable => _isSdioAvailable;
+        public string SdioPath { get { lock (_stateLock) return _sdioBasePath; } }
+        public bool IsSdioAvailable { get { lock (_stateLock) return _isSdioAvailable; } }
         public bool Is360DriverAvailable => File.Exists(Get360DriverPath());
 
         public event EventHandler<string>? OutputReceived;
@@ -90,15 +92,18 @@ namespace SmartDeployTool.Services
 
         public void RefreshPath()
         {
-            (_sdioBasePath, _isSdioAvailable) = DetectSdioPath();
-            _logService.LogInfo($"SDIO路径刷新: {_sdioBasePath} (可用: {_isSdioAvailable})");
+            lock (_stateLock)
+            {
+                (_sdioBasePath, _isSdioAvailable) = DetectSdioPath();
+                _logService.LogInfo($"SDIO路径刷新: {_sdioBasePath} (可用: {_isSdioAvailable})");
+            }
             PathRefreshed?.Invoke(this, EventArgs.Empty);
         }
 
         private string Get360DriverPath()
         {
             var appDir = AppDomain.CurrentDomain.BaseDirectory;
-            return Path.Combine(appDir, "Data", "Files", "Drivers", _appConfigProvider.Driver360Filename);
+            return Path.Combine(appDir, AppConstants.Paths.DataDir, AppConstants.Paths.FilesDir, AppConstants.Paths.DriversDir, _appConfigProvider.Driver360Filename);
         }
 
         public bool Launch360DriverMaster()
@@ -115,7 +120,7 @@ namespace SmartDeployTool.Services
                 var startInfo = new ProcessStartInfo
                 {
                     FileName = exePath,
-                    Arguments = "-q",
+                    Arguments = AppConstants.Drivers.Driver360Args,
                     UseShellExecute = false,
                     CreateNoWindow = true
                 };
@@ -133,7 +138,7 @@ namespace SmartDeployTool.Services
         private (string path, bool available) DetectSdioPath()
         {
             var appDir = AppDomain.CurrentDomain.BaseDirectory;
-            var localSdioPath = Path.Combine(appDir, "Data", "Files", "Drivers", "SDIO_Client");
+            var localSdioPath = Path.Combine(appDir, AppConstants.Paths.DataDir, AppConstants.Paths.FilesDir, AppConstants.Paths.DriversDir, AppConstants.Paths.SdioClientDir);
 
             if (Directory.Exists(localSdioPath) && CheckSdioExecutable(localSdioPath))
             {
@@ -142,8 +147,8 @@ namespace SmartDeployTool.Services
 
             var fallbackPaths = new[]
             {
-                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "SDIO_Client"),
-                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "SDIO_Client")
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), AppConstants.Paths.SdioClientDir),
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), AppConstants.Paths.SdioClientDir)
             };
 
             foreach (var path in fallbackPaths)
@@ -159,18 +164,22 @@ namespace SmartDeployTool.Services
 
         private static bool CheckSdioExecutable(string path)
         {
-            foreach (var exe in new[] { "SDIO_x64_R829.exe", "SDIO_R829.exe" })
+            foreach (var exe in new[] { AppConstants.Drivers.SdioX64, AppConstants.Drivers.SdioX86 })
             {
                 if (File.Exists(Path.Combine(path, exe))) return true;
             }
-            if (Directory.GetFiles(path, "SDIO_x64_*.exe").Length > 0) return true;
-            if (Directory.GetFiles(path, "SDIO_*.exe").Length > 0) return true;
+            if (Directory.GetFiles(path, AppConstants.Drivers.SdioX64SearchPattern).Length > 0) return true;
+            if (Directory.GetFiles(path, AppConstants.Drivers.SdioSearchPattern).Length > 0) return true;
             return false;
         }
 
         public async Task<SdioScanResult> ScanAsync(CancellationToken ct = default)
         {
-            if (!IsSdioAvailable)
+            string sdioBasePath;
+            bool isSdioAvailable;
+            lock (_stateLock) { sdioBasePath = _sdioBasePath; isSdioAvailable = _isSdioAvailable; }
+
+            if (!isSdioAvailable)
             {
                 _logService.LogError("SDIO不可用，无法扫描");
                 return new SdioScanResult();
@@ -185,17 +194,17 @@ namespace SmartDeployTool.Services
                 return new SdioScanResult();
             }
 
-            var logsDir = Path.Combine(_sdioBasePath, "logs");
+            var logsDir = Path.Combine(_sdioBasePath, AppConstants.Drivers.SdioLogsDir);
             Directory.CreateDirectory(logsDir);
 
             var beforeFiles = Directory.Exists(logsDir)
-                ? Directory.GetFiles(logsDir, "*_log.txt").ToList()
+                ? Directory.GetFiles(logsDir, AppConstants.Drivers.SdioLogSearchPattern).ToList()
                 : new List<string>();
 
             var startInfo = new ProcessStartInfo
             {
                 FileName = exePath,
-                Arguments = "-nogui -verbose:31",
+                Arguments = AppConstants.Drivers.SdioScanArgs,
                 WorkingDirectory = _sdioBasePath,
                 UseShellExecute = false,
                 CreateNoWindow = true,
@@ -221,7 +230,7 @@ namespace SmartDeployTool.Services
             await Task.Delay(1000, ct).ConfigureAwait(false);
 
             var afterFiles = Directory.Exists(logsDir)
-                ? Directory.GetFiles(logsDir, "*_log.txt").ToList()
+                ? Directory.GetFiles(logsDir, AppConstants.Drivers.SdioLogSearchPattern).ToList()
                 : new List<string>();
 
             var newFiles = afterFiles.Except(beforeFiles).ToList();
@@ -247,7 +256,11 @@ namespace SmartDeployTool.Services
 
         public async Task<bool> InstallAllAsync(CancellationToken ct = default)
         {
-            if (!IsSdioAvailable)
+            string sdioBasePath;
+            bool isSdioAvailable;
+            lock (_stateLock) { sdioBasePath = _sdioBasePath; isSdioAvailable = _isSdioAvailable; }
+
+            if (!isSdioAvailable)
             {
                 _logService.LogError("SDIO不可用，无法安装");
                 return false;
@@ -261,7 +274,7 @@ namespace SmartDeployTool.Services
             var startInfo = new ProcessStartInfo
             {
                 FileName = exePath,
-                Arguments = "-nogui -autoinstall -autoclose -verbose:31",
+                Arguments = AppConstants.Drivers.SdioInstallArgs,
                 WorkingDirectory = _sdioBasePath,
                 UseShellExecute = false,
                 CreateNoWindow = true,
@@ -302,7 +315,7 @@ namespace SmartDeployTool.Services
             var startInfo = new ProcessStartInfo
             {
                 FileName = exePath,
-                Arguments = $"-install \"{hwid}\" \"{infFile}\"",
+                Arguments = $"{AppConstants.Drivers.SdioSingleInstallArg} \"{hwid}\" \"{infFile}\"",
                 WorkingDirectory = _sdioBasePath,
                 UseShellExecute = false,
                 CreateNoWindow = true,
@@ -332,8 +345,8 @@ namespace SmartDeployTool.Services
                 if (File.Exists(path)) return path;
             }
 
-            var anyExe = Directory.GetFiles(_sdioBasePath, "SDIO_x64_*.exe")
-                .Concat(Directory.GetFiles(_sdioBasePath, "SDIO_*.exe"))
+            var anyExe = Directory.GetFiles(_sdioBasePath, AppConstants.Drivers.SdioX64SearchPattern)
+                .Concat(Directory.GetFiles(_sdioBasePath, AppConstants.Drivers.SdioSearchPattern))
                 .FirstOrDefault();
 
             return anyExe;
@@ -401,7 +414,7 @@ namespace SmartDeployTool.Services
 
             try
             {
-                var gbkEncoding = System.Text.Encoding.GetEncoding("GBK");
+                var gbkEncoding = System.Text.Encoding.GetEncoding(AppConstants.Drivers.SdioEncoding);
                 var lines = File.ReadAllLines(logPath, gbkEncoding);
                 ParseDevicesFromLog(lines, result);
             }
@@ -422,7 +435,7 @@ namespace SmartDeployTool.Services
             var i = 0;
             while (i < lines.Length)
             {
-                if (lines[i].Trim() == "DeviceInfo")
+                if (lines[i].Trim() == AppConstants.SdioParsing.DeviceInfoMarker)
                 {
                     var device = ParseDeviceInfo(lines, ref i);
 
@@ -485,12 +498,12 @@ namespace SmartDeployTool.Services
 
             for (var i = 0; i < lines.Length; i++)
             {
-                if (lines[i].Trim() == "{manager_print")
+                if (lines[i].Trim() == AppConstants.SdioParsing.ManagerPrintStart)
                 {
                     i++;
-                    while (i < lines.Length && !lines[i].Trim().StartsWith("}manager_print"))
+                    while (i < lines.Length && !lines[i].Trim().StartsWith(AppConstants.SdioParsing.ManagerPrintEnd))
                     {
-                        if (lines[i].Trim() == "DeviceInfo")
+                        if (lines[i].Trim() == AppConstants.SdioParsing.DeviceInfoMarker)
                         {
                             var device = ParseDeviceInfo(lines, ref i);
                             if (device != null)
@@ -500,7 +513,7 @@ namespace SmartDeployTool.Services
                                 while (i < lines.Length)
                                 {
                                     var line = lines[i].Trim();
-                                    if (line == "DeviceInfo" || line.StartsWith("}manager_print"))
+                                    if (line == AppConstants.SdioParsing.DeviceInfoMarker || line.StartsWith(AppConstants.SdioParsing.ManagerPrintEnd))
                                         break;
 
                                     if (line.StartsWith("$"))
@@ -548,7 +561,7 @@ namespace SmartDeployTool.Services
             {
                 var line = lines[i];
 
-                if (line.Trim() == "DeviceInfo" || line.Trim() == "DriverInfo" || line.Trim() == "HardwareID" || line.Trim() == "CompatibleID")
+                if (line.Trim() == AppConstants.SdioParsing.DeviceInfoMarker || line.Trim() == AppConstants.SdioParsing.DriverInfoMarker || line.Trim() == AppConstants.SdioParsing.HardwareIdMarker || line.Trim() == AppConstants.SdioParsing.CompatibleIdMarker)
                     break;
 
                 var trimmed = line.TrimStart();
@@ -571,7 +584,7 @@ namespace SmartDeployTool.Services
                 i++;
             }
 
-            if (i < lines.Length && lines[i].Trim() == "DriverInfo")
+            if (i < lines.Length && lines[i].Trim() == AppConstants.SdioParsing.DriverInfoMarker)
             {
                 device.CurrentDriver = ParseDriverInfo(lines, ref i);
             }
@@ -579,9 +592,9 @@ namespace SmartDeployTool.Services
             while (i < lines.Length)
             {
                 var line = lines[i].Trim();
-                if (line == "DeviceInfo" || line.StartsWith("{") || line.StartsWith("}") || string.IsNullOrEmpty(line))
+                if (line == AppConstants.SdioParsing.DeviceInfoMarker || line.StartsWith("{") || line.StartsWith("}"))
                 {
-                    if (line == "DeviceInfo" || line.StartsWith("{") || line.StartsWith("}"))
+                    if (line == AppConstants.SdioParsing.DeviceInfoMarker || line.StartsWith("{") || line.StartsWith("}"))
                         break;
                 }
                 i++;
@@ -600,7 +613,7 @@ namespace SmartDeployTool.Services
                 var line = lines[i];
                 var trimmed = line.TrimStart();
 
-                if (trimmed == "HardwareID" || trimmed == "DeviceInfo" || trimmed == "DriverInfo" || trimmed == "CompatibleID")
+                if (trimmed == AppConstants.SdioParsing.HardwareIdMarker || trimmed == AppConstants.SdioParsing.DeviceInfoMarker || trimmed == AppConstants.SdioParsing.DriverInfoMarker || trimmed == AppConstants.SdioParsing.CompatibleIdMarker)
                     break;
 
                 if (trimmed.StartsWith("Name:"))

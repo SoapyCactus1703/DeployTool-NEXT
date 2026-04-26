@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Microsoft.Extensions.DependencyInjection;
+using SmartDeployTool.Constants;
 using SmartDeployTool.Models;
 using SmartDeployTool.ViewModels;
 
@@ -25,41 +26,19 @@ namespace SmartDeployTool.Services
 
     public class DialogService : IDialogService
     {
-        private readonly IDeploymentConfigService _configService;
-        private readonly IInstallExecutor _executor;
-        private readonly ICpuDetectionService _cpuDetectionService;
-        private readonly ISettingsService _settingsService;
-        private readonly ILogService _logService;
-        private readonly IDeploymentPlanBuilder _planBuilder;
-        private readonly ISystemOptimizationService _optimizationService;
         private readonly IServiceProvider _serviceProvider;
         private Views.SystemDetailWindow? _systemDetailWindow;
 
         private System.Windows.Window? GetMainWindow() => System.Windows.Application.Current?.MainWindow;
 
-        public DialogService(
-            IDeploymentConfigService configService,
-            IInstallExecutor executor,
-            ICpuDetectionService cpuDetectionService,
-            ISettingsService settingsService,
-            ILogService logService,
-            IDeploymentPlanBuilder planBuilder,
-            ISystemOptimizationService optimizationService,
-            IServiceProvider serviceProvider)
+        public DialogService(IServiceProvider serviceProvider)
         {
-            _configService = configService;
-            _executor = executor;
-            _cpuDetectionService = cpuDetectionService;
-            _settingsService = settingsService;
-            _logService = logService;
-            _planBuilder = planBuilder;
-            _optimizationService = optimizationService;
             _serviceProvider = serviceProvider;
         }
 
         public void ShowFlowDeploymentDialog(DeploymentPlan plan)
         {
-            var viewModel = new FlowDeploymentViewModel(_configService, plan, _cpuDetectionService, this);
+            var viewModel = ActivatorUtilities.CreateInstance<FlowDeploymentViewModel>(_serviceProvider, plan);
             var dialog = new Views.FlowDeploymentDialog(viewModel);
             dialog.Owner = GetMainWindow();
             dialog.ShowDialog();
@@ -67,12 +46,11 @@ namespace SmartDeployTool.Services
 
         public void ShowSingleItemDialog(SingleItemConfig item)
         {
-            // 特殊处理：WPS 激活直接显示密码输入框
-            if (item.Id == "wps_activation")
+            if (item.Id == AppConstants.SpecialItems.WpsActivationId)
             {
-                var appConfigProvider = _serviceProvider.GetService(typeof(IAppConfigProvider)) as IAppConfigProvider;
-                appConfigProvider?.Reload();
-                var encryptedKey = appConfigProvider?.WpsActivationKey;
+                var appConfigProvider = _serviceProvider.GetRequiredService<IAppConfigProvider>();
+                appConfigProvider.Reload();
+                var encryptedKey = appConfigProvider.WpsActivationKey;
                 
                 if (string.IsNullOrEmpty(encryptedKey))
                 {
@@ -80,7 +58,8 @@ namespace SmartDeployTool.Services
                     return;
                 }
 
-                var dialog = new Views.WpsActivationDialog(encryptedKey)
+                var viewModel = ActivatorUtilities.CreateInstance<WpsActivationViewModel>(_serviceProvider, encryptedKey);
+                var dialog = new Views.WpsActivationDialog(viewModel)
                 {
                     Owner = GetMainWindow()
                 };
@@ -88,15 +67,17 @@ namespace SmartDeployTool.Services
                 return;
             }
 
-            // 其他单项功能正常显示确认对话框
-            var normalDialog = new Views.SingleItemDialog(item, this, _planBuilder);
-            normalDialog.Owner = GetMainWindow();
+            var singleItemViewModel = ActivatorUtilities.CreateInstance<SingleItemViewModel>(_serviceProvider, item);
+            var normalDialog = new Views.SingleItemDialog(singleItemViewModel)
+            {
+                Owner = GetMainWindow()
+            };
             normalDialog.ShowDialog();
         }
 
         public void ShowCustomDeploymentDialog()
         {
-            var viewModel = new CustomDeploymentViewModel(_configService, _cpuDetectionService, this, _planBuilder);
+            var viewModel = _serviceProvider.GetRequiredService<CustomDeploymentViewModel>();
             var dialog = new Views.CustomDeploymentDialog(viewModel);
             dialog.Owner = GetMainWindow();
             dialog.ShowDialog();
@@ -104,7 +85,7 @@ namespace SmartDeployTool.Services
 
         public void ShowDeploymentProgress(DeploymentPlan plan, Dictionary<string, string> userSelections)
         {
-            var viewModel = new DeploymentProgressViewModel(_executor, this, plan, userSelections);
+            var viewModel = ActivatorUtilities.CreateInstance<DeploymentProgressViewModel>(_serviceProvider, plan, userSelections);
             var progressWindow = new Views.DeploymentProgressWindow(viewModel);
             progressWindow.Owner = GetMainWindow();
             progressWindow.ShowDialog();
@@ -112,7 +93,9 @@ namespace SmartDeployTool.Services
 
         public void ShowSettingsWindow()
         {
-            var settingsWindow = new Views.SettingsWindow(_settingsService, _logService, (IAppConfigProvider)_serviceProvider.GetService(typeof(IAppConfigProvider))!);
+            var viewModel = _serviceProvider.GetRequiredService<SettingsViewModel>();
+            var appConfigProvider = _serviceProvider.GetRequiredService<IAppConfigProvider>();
+            var settingsWindow = new Views.SettingsWindow(viewModel, appConfigProvider);
             settingsWindow.Owner = GetMainWindow();
             settingsWindow.ShowDialog();
         }
@@ -127,7 +110,8 @@ namespace SmartDeployTool.Services
 
         public void ShowDeploymentDetailDialog(string planName, List<SoftwareDisplayItem> items)
         {
-            var detailDialog = new Views.DeploymentDetailDialog(planName, items);
+            var viewModel = new ViewModels.DeploymentDetailViewModel(planName, items);
+            var detailDialog = new Views.DeploymentDetailDialog(viewModel);
             detailDialog.Owner = GetMainWindow();
             detailDialog.ShowDialog();
         }

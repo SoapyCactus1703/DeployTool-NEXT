@@ -83,7 +83,9 @@ namespace SmartDeployTool.Helpers
                       .Replace("|", "^|")
                       .Replace("<", "^<")
                       .Replace(">", "^>")
-                      .Replace("%", "%%");
+                      .Replace("%", "%%")
+                      .Replace("\"", "^\"")
+                      .Replace(" ", "^ ");
         }
     }
 }

@@ -14,13 +14,6 @@ namespace SmartDeployTool.Views
             ViewModel = viewModel;
             DataContext = ViewModel;
 
-            DialogTitle.Text = ViewModel.PlanName;
-            DialogSubtitle.Text = "选择部署选项";
-            IconText.Text = ViewModel.IconLetter;
-            FlowTitle.Text = ViewModel.PlanName;
-            FlowDescription.Text = ViewModel.PlanDescription;
-            FlowVersion.Text = ViewModel.PlanVersion;
-
             KeyDown += (s, e) =>
             {
                 if (e.Key == Key.Escape) DialogResult = false;

@@ -14,6 +14,7 @@ namespace SmartDeployTool.ViewModels
         private readonly IDialogService _dialogService;
         private readonly ICpuDetectionService _cpuDetectionService;
         private readonly DeploymentPlan _plan;
+        private IntelDriverSupport? _cachedDriverSupport;
 
         public Dictionary<string, string> UserSelections { get; } = new();
         public ObservableCollection<string> StepsOverview { get; } = new();
@@ -95,17 +96,23 @@ namespace SmartDeployTool.ViewModels
             UserSelections[key] = optionalItem.Options[0].Name;
         }
 
-        private void InitializeDriverSelection()
+        private IntelDriverSupport GetDriverSupport()
         {
-            IntelDriverSupport driverSupport;
+            if (_cachedDriverSupport != null) return _cachedDriverSupport;
             try
             {
-                driverSupport = _cpuDetectionService.CheckIntelDriverSupport();
+                _cachedDriverSupport = _cpuDetectionService.CheckIntelDriverSupport();
             }
             catch (Exception ex)
             {
-                driverSupport = new IntelDriverSupport { StatusMessage = $"检测失败: {ex.Message}" };
+                _cachedDriverSupport = new IntelDriverSupport { StatusMessage = $"检测失败: {ex.Message}" };
             }
+            return _cachedDriverSupport;
+        }
+
+        private void InitializeDriverSelection()
+        {
+            var driverSupport = GetDriverSupport();
 
             if (driverSupport.CanInstall)
             {
@@ -139,15 +146,7 @@ namespace SmartDeployTool.ViewModels
 
             if (_plan.Optional?.Driver != null)
             {
-                IntelDriverSupport driverSupport;
-                try
-                {
-                    driverSupport = _cpuDetectionService.CheckIntelDriverSupport();
-                }
-                catch (Exception ex)
-                {
-                    driverSupport = new IntelDriverSupport { StatusMessage = $"检测失败: {ex.Message}" };
-                }
+                var driverSupport = GetDriverSupport();
 
                 var driverOptions = driverSupport.CanInstall
                     ? new List<string> { "安装驱动", "不安装驱动" }
@@ -194,52 +193,49 @@ namespace SmartDeployTool.ViewModels
 
             if (_plan.Optional?.Driver != null)
             {
-                IntelDriverSupport driverSupport;
-                try
-                {
-                    driverSupport = _cpuDetectionService.CheckIntelDriverSupport();
-                }
-                catch (Exception ex)
-                {
-                    driverSupport = new IntelDriverSupport { StatusMessage = $"检测失败: {ex.Message}" };
-                }
-
-                var driverOptions = driverSupport.CanInstall
-                    ? new List<string> { "安装驱动", "不安装驱动" }
-                    : new List<string> { "不支持" };
-
-                var group = new OptionGroupViewModel
-                {
-                    Key = "driver",
-                    Prompt = _plan.Optional.Driver.Prompt ?? "显卡驱动",
-                    Type = OptionType.DriverComboBox,
-                    DriverStatus = driverSupport.StatusMessage,
-                    DriverCanInstall = driverSupport.CanInstall
-                };
-                foreach (var opt in driverOptions)
-                    group.Options.Add(opt);
-                group.SelectedIndex = 0;
-                group.PropertyChanged += (s, e) =>
-                {
-                    if (e.PropertyName == nameof(OptionGroupViewModel.SelectedIndex) && group.SelectedIndex >= 0)
-                    {
-                        var selected = group.Options[group.SelectedIndex];
-                        if (selected == "安装驱动")
-                        {
-                            SetSelection("driver", driverSupport.RecommendedDriver == "6-12"
-                                ? "Intel显卡驱动 (6-12代)"
-                                : "Intel显卡驱动 (3-5代)");
-                        }
-                        else
-                        {
-                            SetSelection("driver", selected);
-                        }
-                    }
-                };
-                OptionGroups.Add(group);
+                AddDriverOptionGroup();
             }
 
             AddOptionalOptionGroup("security", _plan.FinalSteps?.Security);
+        }
+
+        private void AddDriverOptionGroup()
+        {
+            var driverSupport = GetDriverSupport();
+
+            var driverOptions = driverSupport.CanInstall
+                ? new List<string> { "安装驱动", "不安装驱动" }
+                : new List<string> { "不支持" };
+
+            var group = new OptionGroupViewModel
+            {
+                Key = "driver",
+                Prompt = _plan.Optional!.Driver!.Prompt ?? "显卡驱动",
+                Type = OptionType.DriverComboBox,
+                DriverStatus = driverSupport.StatusMessage,
+                DriverCanInstall = driverSupport.CanInstall
+            };
+            foreach (var opt in driverOptions)
+                group.Options.Add(opt);
+            group.SelectedIndex = 0;
+            group.PropertyChanged += (s, e) =>
+            {
+                if (e.PropertyName == nameof(OptionGroupViewModel.SelectedIndex) && group.SelectedIndex >= 0)
+                {
+                    var selected = group.Options[group.SelectedIndex];
+                    if (selected == "安装驱动")
+                    {
+                        SetSelection("driver", driverSupport.RecommendedDriver == "6-12"
+                            ? "Intel显卡驱动 (6-12代)"
+                            : "Intel显卡驱动 (3-5代)");
+                    }
+                    else
+                    {
+                        SetSelection("driver", selected);
+                    }
+                }
+            };
+            OptionGroups.Add(group);
         }
 
         private void AddOptionalOptionGroup(string key, OptionalItemBase? optionalItem)

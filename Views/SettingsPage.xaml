@@ -46,7 +46,7 @@
                     </StackPanel>
 
                     <Button Content="卸载驱动" Style="{StaticResource BaseButtonStyle}"
-                            Background="{DynamicResource ErrorBrush}" Foreground="White"
+                            Background="{DynamicResource ErrorBrush}" Foreground="{DynamicResource OnAccentTextBrush}"
                             Width="100" Height="36"
                             Click="CleanupDriverButton_Click"
                             Grid.Column="1" VerticalAlignment="Center"/>

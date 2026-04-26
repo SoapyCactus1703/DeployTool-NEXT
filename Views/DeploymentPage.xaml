@@ -71,21 +71,21 @@
                             </Grid.ColumnDefinitions>
 
                             <Border Grid.Column="0" Width="44" Height="44"
-                                    Background="White" Opacity="0.2"
+                                    Background="{DynamicResource OnAccentTextBrush}" Opacity="0.2"
                                     CornerRadius="22" Margin="0,0,14,0">
-                                <Path Data="{StaticResource FlowIcon}" Fill="White"
+                                <Path Data="{StaticResource FlowIcon}" Fill="{DynamicResource OnAccentTextBrush}"
                                       Width="22" Height="22" Stretch="Uniform"
                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Border>
 
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                <TextBlock Text="自定义部署" FontSize="15" FontWeight="Bold" Foreground="White"/>
+                                <TextBlock Text="自定义部署" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource OnAccentTextBrush}"/>
                                 <TextBlock Text="自由选择要安装的软件" FontSize="11"
-                                           Foreground="White" Opacity="0.8" Margin="0,3,0,0"/>
+                                           Foreground="{DynamicResource OnAccentTextBrush}" Opacity="0.8" Margin="0,3,0,0"/>
                             </StackPanel>
 
                             <Path Grid.Column="2" Data="M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z"
-                                  Fill="White" Opacity="0.5" Width="16" Height="16" Stretch="Uniform"
+                                  Fill="{DynamicResource OnAccentTextBrush}" Opacity="0.5" Width="16" Height="16" Stretch="Uniform"
                                   VerticalAlignment="Center"/>
                         </Grid>
                     </Border>

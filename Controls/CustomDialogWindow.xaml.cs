@@ -23,7 +23,7 @@ namespace SmartDeployTool.Controls
 
     public partial class CustomDialogWindow : Window
     {
-        public new CustomDialogResult DialogResult { get; private set; } = CustomDialogResult.None;
+        public CustomDialogResult CustomResult { get; private set; } = CustomDialogResult.None;
 
         private string? _detailContent;
 
@@ -40,9 +40,15 @@ namespace SmartDeployTool.Controls
             {
                 if (e.Key == Key.Escape)
                 {
-                    DialogResult = CustomDialogResult.Cancel;
+                    CustomResult = CustomDialogResult.Cancel;
                     Close();
                 }
+            };
+
+            Closing += (s, e) =>
+            {
+                base.DialogResult = CustomResult == CustomDialogResult.OK
+                    || CustomResult == CustomDialogResult.Yes;
             };
 
             if (!string.IsNullOrEmpty(detail))
@@ -117,31 +123,31 @@ namespace SmartDeployTool.Controls
 
         private void OkButton_Click(object sender, RoutedEventArgs e)
         {
-            DialogResult = CustomDialogResult.OK;
+            CustomResult = CustomDialogResult.OK;
             Close();
         }
 
         private void CancelButton_Click(object sender, RoutedEventArgs e)
         {
-            DialogResult = CustomDialogResult.Cancel;
+            CustomResult = CustomDialogResult.Cancel;
             Close();
         }
 
         private void YesButton_Click(object sender, RoutedEventArgs e)
         {
-            DialogResult = CustomDialogResult.Yes;
+            CustomResult = CustomDialogResult.Yes;
             Close();
         }
 
         private void NoButton_Click(object sender, RoutedEventArgs e)
         {
-            DialogResult = CustomDialogResult.No;
+            CustomResult = CustomDialogResult.No;
             Close();
         }
 
         private void CloseButton_Click(object sender, RoutedEventArgs e)
         {
-            DialogResult = CustomDialogResult.Cancel;
+            CustomResult = CustomDialogResult.Cancel;
             Close();
         }
 
@@ -154,7 +160,7 @@ namespace SmartDeployTool.Controls
                 dialog.Owner = mainWindow;
             }
             dialog.ShowDialog();
-            return dialog.DialogResult;
+            return dialog.CustomResult;
         }
 
         public static bool ShowConfirm(string message, string title = "确认")

@@ -26,18 +26,17 @@
                     BorderThickness="0,0,0,1">
                 <Grid Margin="20,0">
                     <StackPanel VerticalAlignment="Center">
-                        <TextBlock x:Name="DialogTitle" Text="单项功能"
+                        <TextBlock Text="{Binding DialogTitleText}"
                                    FontSize="18" FontWeight="Bold"
                                    Foreground="{DynamicResource PrimaryTextBrush}"/>
-                        <TextBlock x:Name="DialogSubtitle" Text="确认执行此操作"
+                        <TextBlock Text="确认执行此操作"
                                    FontSize="12"
                                    Foreground="{DynamicResource SecondaryTextBrush}"
                                    Margin="0,2,0,0"/>
                     </StackPanel>
-                    <Button x:Name="CloseButton"
-                            Style="{StaticResource DialogCloseButtonStyle}"
+                    <Button Style="{StaticResource DialogCloseButtonStyle}"
                             HorizontalAlignment="Right"
-                            Click="CloseButton_Click"/>
+                            Command="{Binding CancelCommand}"/>
                 </Grid>
             </Border>
 
@@ -58,17 +57,17 @@
                         <Border Grid.Column="0" Width="48" Height="48"
                                 Background="{DynamicResource AccentBrush}"
                                 CornerRadius="24" Margin="0,0,16,0">
-                            <TextBlock x:Name="IconText" Text="?"
+                            <TextBlock Text="{Binding ItemIcon}"
                                        FontSize="20" FontWeight="Bold"
-                                       Foreground="White"
+                                       Foreground="{DynamicResource OnAccentTextBrush}"
                                        HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
 
                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                            <TextBlock x:Name="ItemTitle" Text="功能名称"
+                            <TextBlock Text="{Binding ItemName}"
                                        FontSize="16" FontWeight="Bold"
                                        Foreground="{DynamicResource PrimaryTextBrush}"/>
-                            <TextBlock x:Name="ItemDescription" Text="功能描述"
+                            <TextBlock Text="{Binding ItemDescription}"
                                        FontSize="12"
                                        Foreground="{DynamicResource SecondaryTextBrush}"
                                        Margin="0,4,0,0"
@@ -78,15 +77,15 @@
                 </Border>
 
                 <Border Grid.Row="1" Background="{DynamicResource HoverBackgroundBrush}"
-                        CornerRadius="8" Padding="12" Visibility="Collapsed"
-                        x:Name="OptionsPanel">
+                        CornerRadius="8" Padding="12"
+                        Visibility="{Binding IsOptionsPanelVisible, Converter={StaticResource BoolToVis}}">
                     <StackPanel>
-                        <TextBlock x:Name="OptionsPrompt" Text="请选择："
+                        <TextBlock Text="{Binding OptionsPrompt}"
                                    FontSize="13" FontWeight="SemiBold"
                                    Foreground="{DynamicResource PrimaryTextBrush}"
                                    Margin="0,0,0,8"/>
                         <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="120">
-                            <ItemsControl x:Name="OptionsItemsControl">
+                            <ItemsControl ItemsSource="{Binding SelectableOptions}">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate>
                                         <VirtualizingStackPanel/>
@@ -114,11 +113,11 @@
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                         <Button Content="取消" Style="{StaticResource SecondaryButtonStyle}"
                                 Width="90" Height="36"
-                                Click="CancelButton_Click"
+                                Command="{Binding CancelCommand}"
                                 Margin="0,0,12,0"/>
                         <Button Content="执行" Style="{StaticResource PrimaryButtonStyle}"
                                 Width="90" Height="36"
-                                Click="ExecuteButton_Click"/>
+                                Command="{Binding ExecuteCommand}"/>
                     </StackPanel>
                 </Grid>
             </Border>

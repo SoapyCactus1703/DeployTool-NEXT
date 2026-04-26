@@ -2,9 +2,7 @@ using System;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows;
 using System.Windows.Input;
-using System.Windows.Media;
 using SmartDeployTool.Models;
 using SmartDeployTool.Services;
 
@@ -15,18 +13,10 @@ namespace SmartDeployTool.ViewModels
         private readonly IUpdateService _updateService;
         private readonly ILogService _logService;
         private readonly IDialogService _dialogService;
+        private readonly IDispatcherService _dispatcherService;
         private CancellationTokenSource? _cts;
 
-        private static SolidColorBrush CreateFrozenBrush(byte r, byte g, byte b)
-        {
-            var brush = new SolidColorBrush(Color.FromRgb(r, g, b));
-            brush.Freeze();
-            return brush;
-        }
-
-        private static readonly SolidColorBrush BlueBrush = CreateFrozenBrush(59, 130, 246);
-        private static readonly SolidColorBrush RedBrush = CreateFrozenBrush(239, 68, 68);
-        private static readonly SolidColorBrush GreenBrush = CreateFrozenBrush(16, 185, 129);
+        public enum UpdateStatusType { Checking, UpToDate, UpdateAvailable, Downloading, ReadyToInstall, Error }
 
         public string CurrentVersionText => AppVersion.FullVersion;
         public string AuthorText => AppVersion.Author;
@@ -38,11 +28,11 @@ namespace SmartDeployTool.ViewModels
             set => SetProperty(ref _statusText, value);
         }
 
-        private Brush _statusDotFill = BlueBrush;
-        public Brush StatusDotFill
+        private UpdateStatusType _statusType = UpdateStatusType.Checking;
+        public UpdateStatusType StatusType
         {
-            get => _statusDotFill;
-            set => SetProperty(ref _statusDotFill, value);
+            get => _statusType;
+            set => SetProperty(ref _statusType, value);
         }
 
         private string _releaseNotes = "正在获取更新信息...";
@@ -101,11 +91,12 @@ namespace SmartDeployTool.ViewModels
         public ICommand UpdateCommand { get; }
         public ICommand OpenReleasePageCommand { get; }
 
-        public UpdateViewModel(IUpdateService updateService, ILogService logService, IDialogService dialogService)
+        public UpdateViewModel(IUpdateService updateService, ILogService logService, IDialogService dialogService, IDispatcherService dispatcherService)
         {
             _updateService = updateService;
             _logService = logService;
             _dialogService = dialogService;
+            _dispatcherService = dispatcherService;
 
             _updateService.DownloadProgressChanged += OnDownloadProgress;
             _updateService.UpdateError += OnUpdateError;
@@ -121,7 +112,7 @@ namespace SmartDeployTool.ViewModels
             {
                 IsCheckButtonEnabled = false;
                 StatusText = "正在检查...";
-                StatusDotFill = BlueBrush;
+                StatusType = UpdateStatusType.Checking;
                 ReleaseNotes = "正在获取更新信息...";
 
                 var updateInfo = await _updateService.CheckForUpdateAsync();
@@ -142,13 +133,13 @@ namespace SmartDeployTool.ViewModels
 
                 if (!string.IsNullOrEmpty(updateInfo.DownloadUrl))
                 {
-                    StatusDotFill = RedBrush;
+                    StatusType = UpdateStatusType.UpdateAvailable;
                     StatusText = $"发现新版本 v{updateInfo.Version}";
                     IsUpdateButtonVisible = true;
                 }
                 else
                 {
-                    StatusDotFill = GreenBrush;
+                    StatusType = UpdateStatusType.UpToDate;
                     StatusText = "当前已是最新版本";
                     IsUpdateButtonVisible = false;
                 }
@@ -173,11 +164,12 @@ namespace SmartDeployTool.ViewModels
             IsUpdateButtonEnabled = false;
             UpdateButtonText = "下载中...";
             IsDownloading = true;
+            StatusType = UpdateStatusType.Downloading;
 
             try
             {
                 var extension = _updateInfo.DownloadUrl.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? ".exe" : ".zip";
-                var temp = Path.Combine(Path.GetTempPath(), $"XilinMinGaoSystemToolbox_v{_updateInfo.Version}{extension}");
+                var temp = Path.Combine(Path.GetTempPath(), $"{AppVersion.Description}_v{_updateInfo.Version}{extension}");
                 _downloadPath = temp;
 
                 _cts = new CancellationTokenSource();
@@ -221,7 +213,7 @@ namespace SmartDeployTool.ViewModels
 
         private void OnDownloadProgress(object? sender, DownloadProgressEventArgs e)
         {
-            Application.Current?.Dispatcher.InvokeAsync(() =>
+            _dispatcherService.BeginInvoke(() =>
             {
                 DownloadProgress = e.ProgressPercentage;
             });
@@ -234,7 +226,7 @@ namespace SmartDeployTool.ViewModels
 
         private void ShowError(string msg)
         {
-            StatusDotFill = RedBrush;
+            StatusType = UpdateStatusType.Error;
             StatusText = msg;
             ReleaseNotes = msg;
             IsCheckButtonEnabled = true;

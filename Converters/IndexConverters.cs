@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Data;
+using System.Windows.Media;
 
 namespace SmartDeployTool.Converters
 {
@@ -36,16 +37,18 @@ namespace SmartDeployTool.Converters
     {
         public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
         {
-            if (value is int index && index == 1)
+            if (value is int index)
             {
-                return Application.Current.FindResource("AccentBrush");
+                var targetIndex = parameter is string param && int.TryParse(param, out int t) ? t : -1;
+                if (index == targetIndex)
+                    return Application.Current?.TryFindResource("AccentBrush") ?? Brushes.Blue;
             }
-            return Application.Current.FindResource("DividerBrush");
+            return Application.Current?.TryFindResource("DividerBrush") ?? Brushes.Gray;
         }
 
         public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
         {
-            throw new NotImplementedException();
+            return Binding.DoNothing;
         }
     }
 }

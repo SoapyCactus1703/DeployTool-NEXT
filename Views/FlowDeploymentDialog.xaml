@@ -12,42 +12,51 @@
 
     <Window.Resources>
         <DataTemplate x:Key="ComboBoxOptionTemplate" DataType="{x:Type models:OptionGroupViewModel}">
-            <StackPanel Margin="0,0,0,16">
-                <TextBlock Text="{Binding Prompt}" FontSize="13" FontWeight="SemiBold"
-                           Foreground="{DynamicResource PrimaryTextBrush}" Margin="0,0,0,8"/>
-                <ComboBox ItemsSource="{Binding Options}"
-                          SelectedIndex="{Binding SelectedIndex}"
-                          Height="32" FontSize="12"/>
-            </StackPanel>
+            <Border Background="{DynamicResource CardBackgroundBrush}"
+                    CornerRadius="8" Padding="12" Margin="0,0,0,12">
+                <StackPanel>
+                    <TextBlock Text="{Binding Prompt}" FontSize="13" FontWeight="SemiBold"
+                               Foreground="{DynamicResource PrimaryTextBrush}" Margin="0,0,0,8"/>
+                    <ComboBox ItemsSource="{Binding Options}"
+                              SelectedIndex="{Binding SelectedIndex}"
+                              Height="32" FontSize="12"
+                              Style="{StaticResource ModernComboBoxStyle}"/>
+                </StackPanel>
+            </Border>
         </DataTemplate>
 
         <DataTemplate x:Key="ToggleSwitchOptionTemplate" DataType="{x:Type models:OptionGroupViewModel}">
-            <StackPanel Margin="0,0,0,16">
-                <Grid>
-                    <TextBlock Text="{Binding Prompt}" FontSize="13" FontWeight="SemiBold"
-                               Foreground="{DynamicResource PrimaryTextBrush}"
-                               VerticalAlignment="Center"/>
-                    <CheckBox IsChecked="{Binding IsChecked}"
-                              HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                </Grid>
-                <TextBlock Text="{Binding Description}" FontSize="11"
-                           Foreground="{DynamicResource SecondaryTextBrush}"
-                           Margin="0,4,0,0" TextWrapping="Wrap"/>
-            </StackPanel>
+            <Border Background="{DynamicResource CardBackgroundBrush}"
+                    CornerRadius="8" Padding="12" Margin="0,0,0,12">
+                <StackPanel>
+                    <CheckBox Content="{Binding Prompt}"
+                              IsChecked="{Binding IsChecked, Mode=TwoWay}"
+                              Style="{StaticResource ToggleSwitchStyle}"
+                              FontSize="13"
+                              Foreground="{DynamicResource PrimaryTextBrush}"/>
+                    <TextBlock Text="{Binding Description}" FontSize="11"
+                               Foreground="{DynamicResource SecondaryTextBrush}"
+                               Margin="48,4,0,0" TextWrapping="Wrap"/>
+                </StackPanel>
+            </Border>
         </DataTemplate>
 
         <DataTemplate x:Key="DriverComboBoxOptionTemplate" DataType="{x:Type models:OptionGroupViewModel}">
-            <StackPanel Margin="0,0,0,16">
-                <TextBlock Text="{Binding Prompt}" FontSize="13" FontWeight="SemiBold"
-                           Foreground="{DynamicResource PrimaryTextBrush}" Margin="0,0,0,8"/>
-                <ComboBox ItemsSource="{Binding Options}"
-                          SelectedIndex="{Binding SelectedIndex}"
-                          Height="32" FontSize="12"
-                          IsEnabled="{Binding DriverCanInstall}"/>
-                <TextBlock Text="{Binding DriverStatus}" FontSize="11"
-                           Foreground="{DynamicResource SecondaryTextBrush}"
-                           Margin="0,4,0,0" TextWrapping="Wrap"/>
-            </StackPanel>
+            <Border Background="{DynamicResource CardBackgroundBrush}"
+                    CornerRadius="8" Padding="12" Margin="0,0,0,12">
+                <StackPanel>
+                    <TextBlock Text="{Binding Prompt}" FontSize="13" FontWeight="SemiBold"
+                               Foreground="{DynamicResource PrimaryTextBrush}" Margin="0,0,0,8"/>
+                    <ComboBox ItemsSource="{Binding Options}"
+                              SelectedIndex="{Binding SelectedIndex}"
+                              Height="32" FontSize="12"
+                              Style="{StaticResource ModernComboBoxStyle}"
+                              IsEnabled="{Binding DriverCanInstall}"/>
+                    <TextBlock Text="{Binding DriverStatus}" FontSize="11"
+                               Foreground="{DynamicResource SecondaryTextBrush}"
+                               Margin="0,4,0,0" TextWrapping="Wrap"/>
+                </StackPanel>
+            </Border>
         </DataTemplate>
 
         <models:OptionTypeTemplateSelector x:Key="OptionTypeTemplateSelector"
@@ -73,10 +82,10 @@
                     BorderThickness="0,0,0,1">
                 <Grid Margin="20,0">
                     <StackPanel VerticalAlignment="Center">
-                        <TextBlock x:Name="DialogTitle" Text="流程部署"
+                        <TextBlock Text="{Binding PlanName}"
                                    FontSize="18" FontWeight="Bold"
                                    Foreground="{DynamicResource PrimaryTextBrush}"/>
-                        <TextBlock x:Name="DialogSubtitle" Text="选择部署选项"
+                        <TextBlock Text="选择部署选项"
                                    FontSize="12"
                                    Foreground="{DynamicResource SecondaryTextBrush}"
                                    Margin="0,2,0,0"/>
@@ -109,25 +118,25 @@
                                     Background="{DynamicResource AccentBrush}"
                                     CornerRadius="28" Margin="0,0,0,16"
                                     HorizontalAlignment="Center">
-                                <TextBlock x:Name="IconText" Text="S"
+                                <TextBlock Text="{Binding IconLetter}"
                                            FontSize="24" FontWeight="Bold"
-                                           Foreground="White"
+                                           Foreground="{DynamicResource OnAccentTextBrush}"
                                            HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Border>
 
                             <StackPanel Grid.Row="1">
-                                <TextBlock x:Name="FlowTitle" Text="流程名称"
+                                <TextBlock Text="{Binding PlanName}"
                                            FontSize="16" FontWeight="Bold"
                                            Foreground="{DynamicResource PrimaryTextBrush}"
                                            HorizontalAlignment="Center"/>
-                                <TextBlock x:Name="FlowDescription" Text="流程描述"
+                                <TextBlock Text="{Binding PlanDescription}"
                                            FontSize="12"
                                            Foreground="{DynamicResource SecondaryTextBrush}"
                                            HorizontalAlignment="Center"
                                            Margin="0,8,0,0"
                                            TextWrapping="Wrap"
                                            TextAlignment="Center"/>
-                                <TextBlock x:Name="FlowVersion" Text="版本: 1.0"
+                                <TextBlock Text="{Binding PlanVersion, StringFormat='版本: {0}'}"
                                            FontSize="11"
                                            Foreground="{DynamicResource SecondaryTextBrush}"
                                            HorizontalAlignment="Center"
@@ -141,7 +150,7 @@
                                                FontSize="11" FontWeight="SemiBold"
                                                Foreground="{DynamicResource SecondaryTextBrush}"
                                                Margin="0,0,0,8"/>
-                                    <ItemsControl x:Name="StepsOverview">
+                                    <ItemsControl x:Name="StepsOverview" ItemsSource="{Binding StepsOverview}">
                                         <ItemsControl.ItemsPanel>
                                             <ItemsPanelTemplate>
                                                 <VirtualizingStackPanel/>

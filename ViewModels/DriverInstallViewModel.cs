@@ -3,7 +3,6 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows;
 using System.Windows.Input;
 using SmartDeployTool.Models;
 using SmartDeployTool.Services;
@@ -15,6 +14,7 @@ namespace SmartDeployTool.ViewModels
         private readonly ISdioService _sdioService;
         private readonly IDialogService _dialogService;
         private readonly IServerConnectionService _connectionService;
+        private readonly IDispatcherService _dispatcherService;
         private CancellationTokenSource? _cts;
         private bool _isInitialized;
 
@@ -149,11 +149,13 @@ namespace SmartDeployTool.ViewModels
         public DriverInstallViewModel(
             ISdioService sdioService,
             IDialogService dialogService,
-            IServerConnectionService connectionService)
+            IServerConnectionService connectionService,
+            IDispatcherService dispatcherService)
         {
             _sdioService = sdioService;
             _dialogService = dialogService;
             _connectionService = connectionService;
+            _dispatcherService = dispatcherService;
 
             Devices = new ObservableCollection<SdioDeviceInfo>();
             _isInitialized = false;
@@ -194,12 +196,12 @@ namespace SmartDeployTool.ViewModels
 
         private void OnSdioPathRefreshed(object? sender, EventArgs e)
         {
-            Application.Current?.Dispatcher.InvokeAsync(UpdateSdioStatus);
+            _dispatcherService.BeginInvoke(UpdateSdioStatus);
         }
 
         private void OnConnectionStateChanged(object? sender, EventArgs e)
         {
-            Application.Current?.Dispatcher.InvokeAsync(() =>
+            _dispatcherService.BeginInvoke(() =>
             {
                 OnPropertyChanged(nameof(IsServerConnected));
                 OnPropertyChanged(nameof(ConnectionStatus));
@@ -241,7 +243,7 @@ namespace SmartDeployTool.ViewModels
             {
                 var result = await _sdioService.ScanAsync(_cts.Token);
 
-                await Application.Current.Dispatcher.InvokeAsync(() =>
+                await _dispatcherService.InvokeAsync(() =>
                 {
                     Devices.Clear();
                     foreach (var device in result.Devices)
@@ -279,7 +281,7 @@ namespace SmartDeployTool.ViewModels
 
         private void OnSdioOutput(object? sender, string output)
         {
-            Application.Current?.Dispatcher.InvokeAsync(() =>
+            _dispatcherService.BeginInvoke(() =>
             {
                 if (output.StartsWith("Args:", StringComparison.OrdinalIgnoreCase) ||
                     output.StartsWith("[ERR]", StringComparison.OrdinalIgnoreCase) ||

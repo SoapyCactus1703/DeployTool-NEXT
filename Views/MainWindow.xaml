@@ -89,7 +89,7 @@
                                 <Style TargetType="Path">
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=Button}}" Value="True">
-                                            <Setter Property="Stroke" Value="White"/>
+                                            <Setter Property="Stroke" Value="{DynamicResource OnAccentTextBrush}"/>
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>

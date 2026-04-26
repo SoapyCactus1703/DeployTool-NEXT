@@ -119,65 +119,34 @@
                                 <RowDefinition Height="*"/>
                             </Grid.RowDefinitions>
 
-                            <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,8">
-                                <Button Width="36" Height="36"
-                                        Command="{Binding PrevGpuCommand}"
-                                        Visibility="{Binding HasMultipleGpus, Converter={StaticResource BoolToVis}}"
-                                        Content="‹" FontSize="11" Padding="0" Margin="0,0,2,0"
-                                        Background="Transparent" BorderThickness="0"
-                                        Foreground="{DynamicResource SecondaryTextBrush}" Cursor="Hand">
-                                    <Button.Style>
-                                        <Style TargetType="Button">
-                                            <Setter Property="Template">
-                                                <Setter.Value>
-                                                    <ControlTemplate TargetType="Button">
-                                                        <Border Background="{TemplateBinding Background}" CornerRadius="8">
-                                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                                        </Border>
-                                                    </ControlTemplate>
-                                                </Setter.Value>
-                                            </Setter>
-                                            <Style.Triggers>
-                                                <Trigger Property="IsMouseOver" Value="True">
-                                                    <Setter Property="Background" Value="{DynamicResource HoverBackgroundBrush}"/>
-                                                </Trigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </Button.Style>
-                                </Button>
+                            <Grid Grid.Row="0" Margin="0,0,0,8">
                                 <TextBlock Text="GPU" FontSize="12" FontWeight="Bold"
                                            Foreground="{DynamicResource SecondaryTextBrush}"
-                                           VerticalAlignment="Center"/>
-                                <TextBlock Text="{Binding GpuIndexText, Mode=OneWay}" FontSize="10" 
-                                           Foreground="{DynamicResource SecondaryTextBrush}" Margin="3,0,0,0"
-                                           Visibility="{Binding HasMultipleGpus, Converter={StaticResource BoolToVis}}"
-                                           VerticalAlignment="Center"/>
-                                <Button Width="36" Height="36"
-                                        Command="{Binding NextGpuCommand}"
-                                        Visibility="{Binding HasMultipleGpus, Converter={StaticResource BoolToVis}}"
-                                        Content="›" FontSize="11" Padding="0" Margin="2,0,0,0"
-                                        Background="Transparent" BorderThickness="0"
-                                        Foreground="{DynamicResource SecondaryTextBrush}" Cursor="Hand">
-                                    <Button.Style>
-                                        <Style TargetType="Button">
-                                            <Setter Property="Template">
-                                                <Setter.Value>
-                                                    <ControlTemplate TargetType="Button">
-                                                        <Border Background="{TemplateBinding Background}" CornerRadius="8">
-                                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                                        </Border>
-                                                    </ControlTemplate>
-                                                </Setter.Value>
-                                            </Setter>
-                                            <Style.Triggers>
-                                                <Trigger Property="IsMouseOver" Value="True">
-                                                    <Setter Property="Background" Value="{DynamicResource HoverBackgroundBrush}"/>
-                                                </Trigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </Button.Style>
-                                </Button>
-                            </StackPanel>
+                                           VerticalAlignment="Center" HorizontalAlignment="Left"/>
+                                <ItemsControl ItemsSource="{Binding GpuButtons, Mode=OneWay}"
+                                              HorizontalAlignment="Right"
+                                              VerticalAlignment="Center"
+                                              Visibility="{Binding HasMultipleGpus, Converter={StaticResource BoolToVis}}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <StackPanel Orientation="Horizontal"/>
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border CornerRadius="5" Padding="4,2" Margin="0,0,3,0" Cursor="Hand"
+                                                    Background="{Binding IsCurrent, Converter={StaticResource BoolToAccentBgConverter}}"
+                                                    MouseLeftButtonUp="GpuButton_Click"
+                                                    Tag="{Binding GpuIndex}">
+                                                <TextBlock Text="{Binding DisplayIndex}" 
+                                                           FontSize="10" FontWeight="SemiBold"
+                                                           Foreground="{Binding IsCurrent, Converter={StaticResource BoolToAccentFgConverter}}"
+                                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </Grid>
 
                             <Grid Grid.Row="1">
                                 <Grid.ColumnDefinitions>
@@ -375,14 +344,14 @@
                         <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
                             <Border CornerRadius="4" Padding="8,3" Margin="0,0,8,0"
                                     Background="{Binding WindowsActivated, Converter={StaticResource BoolToColorConverter}}">
-                                <TextBlock FontSize="10" Foreground="White" FontWeight="Medium">
+                                <TextBlock FontSize="10" Foreground="{DynamicResource StatusLabelTextBrush}" FontWeight="Medium">
                                     <Run Text="Windows "/>
                                     <Run Text="{Binding WindowsActivationText, Mode=OneWay}"/>
                                 </TextBlock>
                             </Border>
                             <Border CornerRadius="4" Padding="8,3"
                                     Background="{Binding OfficeActivated, Converter={StaticResource BoolToColorConverter}}">
-                                <TextBlock FontSize="10" Foreground="White" FontWeight="Medium">
+                                <TextBlock FontSize="10" Foreground="{DynamicResource StatusLabelTextBrush}" FontWeight="Medium">
                                     <Run Text="Office "/>
                                     <Run Text="{Binding OfficeActivationText, Mode=OneWay}"/>
                                 </TextBlock>

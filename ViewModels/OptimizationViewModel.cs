@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using System.Windows.Threading;
@@ -19,6 +20,7 @@ namespace SmartDeployTool.ViewModels
         private bool _isInitialized = false;
         private bool _isRefreshing = false;
         private bool _isOperating;
+        private CancellationTokenSource? _operationCts;
 
         public bool IsOperating
         {
@@ -30,14 +32,14 @@ namespace SmartDeployTool.ViewModels
             string Name,
             string ConfirmMessage,
             string SuccessMessage,
-            Func<Task> ExecuteAsync
+            Func<CancellationToken, Task> ExecuteAsync
         );
 
         private record ToggleAction(
             string Name,
             string ConfirmTemplate,
             string SuccessTemplate,
-            Func<int, Task> ExecuteAsync,
+            Func<int, CancellationToken, Task> ExecuteAsync,
             Func<Task<bool>> IsEnabledAsync,
             string WarningMessage
         );
@@ -124,35 +126,35 @@ namespace SmartDeployTool.ViewModels
                 new("清理临时文件",
                     "将清理以下位置的临时文件：\n\n• 用户临时文件夹 (%TEMP%)\n• Windows临时文件夹\n\n部分正在使用的文件可能无法删除。\n\n确定要执行吗？",
                     "临时文件清理完成！",
-                    _optimizationService.CleanTempFilesAsync),
+                    ct => _optimizationService.CleanTempFilesAsync(ct)),
                 new("重置HOSTS",
                     "将重置HOSTS文件为Windows默认内容。\n\n当前的HOSTS文件内容将被覆盖，此操作不可撤销。\n\n确定要执行吗？",
                     "HOSTS文件已重置为默认内容！",
-                    _optimizationService.ResetHostsFileAsync),
+                    ct => _optimizationService.ResetHostsFileAsync(ct)),
                 new("清理系统缓存",
                     "将执行以下操作：\n\n• 停止 BITS 后台智能传输服务\n• 停止 Windows Update 服务\n• 清理 SoftwareDistribution\\Download 缓存\n• 重新启动相关服务\n\n如果正在下载更新，可能会导致更新失败。\n\n确定要执行吗？",
                     "Windows更新缓存清理完成！",
-                    _optimizationService.CleanWindowsUpdateCacheAsync),
+                    ct => _optimizationService.CleanWindowsUpdateCacheAsync(ct)),
                 new("清理DNS缓存",
                     "将刷新DNS解析缓存。\n\n这可以解决部分网络连接问题。\n\n确定要执行吗？",
                     "DNS缓存已清理！",
-                    _optimizationService.FlushDnsAsync),
+                    ct => _optimizationService.FlushDnsAsync(ct)),
                 new("清理缩略图缓存",
                     "将清理Windows缩略图缓存文件。\n\n缓存会在下次浏览图片时自动重建。\n\n确定要执行吗？",
                     "缩略图缓存清理完成！",
-                    _optimizationService.CleanThumbnailCacheAsync),
+                    ct => _optimizationService.CleanThumbnailCacheAsync(ct)),
                 new("重启资源管理器",
                     "将重启Windows资源管理器进程。\n\n• 桌面临时会闪烁一下\n• 任务栏和桌面图标会重新加载\n• 未保存的文件夹窗口状态可能丢失\n\n确定要执行吗？",
                     "",
-                    _optimizationService.RestartExplorerAsync),
+                    ct => _optimizationService.RestartExplorerAsync(ct)),
                 new("清理更新残留",
                     "将清理以下位置的更新残留文件：\n\n• SoftwareDistribution\\Download\n• WinSxS\\Backup\n• Windows\\Temp\n\n此操作会停止相关服务，完成后自动恢复。\n\n确定要执行吗？",
                     "更新残留文件清理完成！",
-                    _optimizationService.CleanUpdateResidueAsync),
+                    ct => _optimizationService.CleanUpdateResidueAsync(ct)),
                 new("LSP修复/网络重置",
                     "将执行以下网络重置操作：\n\n• 重置 Winsock 目录\n• 重置 IP 协议栈\n• 刷新 DNS 缓存\n\n此操作可以解决部分网络连接问题。\n建议在操作完成后重启计算机。\n\n确定要执行吗？",
                     "网络重置完成！\n\n建议重启计算机以使更改生效。",
-                    _optimizationService.ResetLspAsync)
+                    ct => _optimizationService.ResetLspAsync(ct))
             };
 
             _toggleActions = new List<ToggleAction>
@@ -160,20 +162,20 @@ namespace SmartDeployTool.ViewModels
                 new("Windows自动更新",
                     "确定要{0}Windows自动更新吗？",
                     "Windows自动更新已{0}！",
-                    async idx => { if (idx == 0) await _optimizationService.DisableAutoUpdateAsync(); else await _optimizationService.EnableAutoUpdateAsync(); },
-                    _optimizationService.IsAutoUpdateEnabledAsync,
+                    async (idx, ct) => { if (idx == 0) await _optimizationService.DisableAutoUpdateAsync(ct); else await _optimizationService.EnableAutoUpdateAsync(ct); },
+                    () => _optimizationService.IsAutoUpdateEnabledAsync(),
                     ""),
                 new("系统休眠",
                     "确定要{0}系统休眠吗？\n\n{1}",
                     "系统休眠已{0}！",
-                    async idx => { if (idx == 0) await _optimizationService.DisableHibernateAsync(); else await _optimizationService.EnableHibernateAsync(); },
-                    _optimizationService.IsHibernateEnabledAsync,
+                    async (idx, ct) => { if (idx == 0) await _optimizationService.DisableHibernateAsync(ct); else await _optimizationService.EnableHibernateAsync(ct); },
+                    () => _optimizationService.IsHibernateEnabledAsync(),
                     ""),
                 new("用户账户控制",
                     "确定要{0}用户账户控制(UAC)吗？\n\n{1}",
                     "用户账户控制已{0}！\n\n可能需要重启系统才能生效。",
-                    async idx => { if (idx == 0) await _optimizationService.DisableUacAsync(); else await _optimizationService.EnableUacAsync(); },
-                    _optimizationService.IsUacEnabledAsync,
+                    async (idx, ct) => { if (idx == 0) await _optimizationService.DisableUacAsync(ct); else await _optimizationService.EnableUacAsync(ct); },
+                    () => _optimizationService.IsUacEnabledAsync(),
                     "⚠️ 关闭UAC会降低系统安全性，可能导致恶意软件更容易运行。")
             };
 
@@ -197,6 +199,10 @@ namespace SmartDeployTool.ViewModels
 
         public override void Dispose()
         {
+            _operationCts?.Cancel();
+            _operationCts?.Dispose();
+            _operationCts = null;
+
             if (_refreshTimer != null)
             {
                 _refreshTimer.Stop();
@@ -233,21 +239,16 @@ namespace SmartDeployTool.ViewModels
             _isRefreshing = true;
 
             var currentPlan = await _optimizationService.GetCurrentPowerPlanAsync();
-            _selectedPowerPlanIndex = currentPlan switch
+            SetProperty(ref _selectedPowerPlanIndex, currentPlan switch
             {
                 "High Performance" => 0,
                 "Power Saver" => 2,
                 _ => 1
-            };
+            }, nameof(SelectedPowerPlanIndex));
 
-            _selectedAutoUpdateIndex = await _optimizationService.IsAutoUpdateEnabledAsync() ? 1 : 0;
-            _selectedHibernateIndex = await _optimizationService.IsHibernateEnabledAsync() ? 1 : 0;
-            _selectedUacIndex = await _optimizationService.IsUacEnabledAsync() ? 1 : 0;
-
-            OnPropertyChanged(nameof(SelectedPowerPlanIndex));
-            OnPropertyChanged(nameof(SelectedAutoUpdateIndex));
-            OnPropertyChanged(nameof(SelectedHibernateIndex));
-            OnPropertyChanged(nameof(SelectedUacIndex));
+            SetProperty(ref _selectedAutoUpdateIndex, await _optimizationService.IsAutoUpdateEnabledAsync() ? 1 : 0, nameof(SelectedAutoUpdateIndex));
+            SetProperty(ref _selectedHibernateIndex, await _optimizationService.IsHibernateEnabledAsync() ? 1 : 0, nameof(SelectedHibernateIndex));
+            SetProperty(ref _selectedUacIndex, await _optimizationService.IsUacEnabledAsync() ? 1 : 0, nameof(SelectedUacIndex));
 
             _isRefreshing = false;
             _isInitialized = true;
@@ -302,12 +303,18 @@ namespace SmartDeployTool.ViewModels
             try
             {
                 IsOperating = true;
-                await action.ExecuteAsync();
+                _operationCts?.Cancel();
+                _operationCts?.Dispose();
+                _operationCts = new CancellationTokenSource();
+                var ct = _operationCts.Token;
+
+                await action.ExecuteAsync(ct);
                 if (!string.IsNullOrEmpty(action.SuccessMessage))
                 {
                     _dialogService.ShowInfo(action.SuccessMessage, "完成");
                 }
             }
+            catch (OperationCanceledException) { }
             catch (Exception ex)
             {
                 HandleException(ex);
@@ -315,6 +322,8 @@ namespace SmartDeployTool.ViewModels
             finally
             {
                 IsOperating = false;
+                _operationCts?.Dispose();
+                _operationCts = null;
                 await RefreshSystemStatusAsync();
             }
         }
@@ -334,15 +343,23 @@ namespace SmartDeployTool.ViewModels
 
             try
             {
-                await action.ExecuteAsync(index);
+                _operationCts?.Cancel();
+                _operationCts?.Dispose();
+                _operationCts = new CancellationTokenSource();
+                var ct = _operationCts.Token;
+
+                await action.ExecuteAsync(index, ct);
                 _dialogService.ShowInfo(string.Format(action.SuccessTemplate, status), "完成");
             }
+            catch (OperationCanceledException) { }
             catch (Exception ex)
             {
                 HandleException(ex);
             }
             finally
             {
+                _operationCts?.Dispose();
+                _operationCts = null;
                 await RefreshSystemStatusAsync();
             }
         }
@@ -373,15 +390,23 @@ namespace SmartDeployTool.ViewModels
 
             try
             {
-                await _optimizationService.SetPowerPlanAsync(actualPlanName);
+                _operationCts?.Cancel();
+                _operationCts?.Dispose();
+                _operationCts = new CancellationTokenSource();
+                var ct = _operationCts.Token;
+
+                await _optimizationService.SetPowerPlanAsync(actualPlanName, ct);
                 _dialogService.ShowInfo($"电源计划已切换为【{planName}】！", "完成");
             }
+            catch (OperationCanceledException) { }
             catch (Exception ex)
             {
                 HandleException(ex);
             }
             finally
             {
+                _operationCts?.Dispose();
+                _operationCts = null;
                 await RefreshSystemStatusAsync();
             }
         }

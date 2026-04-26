@@ -122,6 +122,8 @@ namespace SmartDeployTool
             services.AddSingleton<IServerConnectionService, ServerConnectionService>();
             services.AddSingleton<ITouchInteractionService, TouchInteractionService>();
             services.AddSingleton<IThemeService, ThemeService>();
+            services.AddSingleton<IDispatcherService, WpfDispatcherService>();
+            services.AddSingleton<IWpsActivationService, WpsActivationService>();
 
             services.AddSingleton<MainViewModel>();
             services.AddSingleton<SystemOverviewViewModel>();
@@ -130,6 +132,12 @@ namespace SmartDeployTool
             services.AddSingleton<DriverInstallViewModel>();
             services.AddTransient<UpdateViewModel>();
             services.AddTransient<SystemDetailViewModel>();
+            services.AddTransient<CustomDeploymentViewModel>();
+            services.AddTransient<FlowDeploymentViewModel>();
+            services.AddTransient<DeploymentProgressViewModel>();
+            services.AddTransient<SettingsViewModel>();
+            services.AddTransient<WpsActivationViewModel>();
+            services.AddTransient<SingleItemViewModel>();
 
             services.AddSingleton<MainWindow>();
         }
