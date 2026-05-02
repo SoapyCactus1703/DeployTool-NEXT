@@ -1,11 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.Versioning;
 using System.Threading;
 using LibreHardwareMonitor.Hardware;
 
 namespace SmartDeployTool.Services
 {
+    [SupportedOSPlatform("windows")]
     public partial class HardwareMonitorService
     {
         private static float GetFirstSensorValue(IHardware hardware, SensorType sensorType)
@@ -165,7 +167,7 @@ namespace SmartDeployTool.Services
 
         private GpuInfo? FindMatchingGpu(IHardware hardware)
         {
-            lock (_dataLock)
+            lock (_sensorLock)
             {
                 foreach (var g in _gpus)
                 {

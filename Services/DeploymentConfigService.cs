@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Runtime.Versioning;
 using System.Text.Json;
 using System.Threading.Tasks;
 using SmartDeployTool.Constants;
@@ -28,19 +29,22 @@ namespace SmartDeployTool.Services
         string GetDataPath();
     }
 
+    [SupportedOSPlatform("windows")]
     public class DeploymentConfigService : IDeploymentConfigService
     {
         private readonly string _localDataPath;
         private readonly ILogService _logService;
+        private readonly IConfigValidationService _validationService;
         private readonly object _lock = new();
         private Dictionary<string, SoftwareConfig> _softwareLib = new();
         private List<DeploymentCategory>? _cachedCategories;
         private List<SingleItemConfig>? _cachedSingleItems;
         private bool _isInitialized;
 
-        public DeploymentConfigService(ILogService logService)
+        public DeploymentConfigService(ILogService logService, IConfigValidationService validationService)
         {
             _logService = logService;
+            _validationService = validationService;
             _localDataPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, AppConstants.Paths.DataDir);
             _isInitialized = false;
             _hasCustomDeploymentConfig = new Lazy<bool>(() =>
@@ -189,7 +193,22 @@ namespace SmartDeployTool.Services
             try
             {
                 var json = JsonOptionsProvider.ReadJsonFile(planPath);
-                return JsonSerializer.Deserialize<DeploymentPlan>(json, JsonOptionsProvider.SnakeCase);
+                var plan = JsonSerializer.Deserialize<DeploymentPlan>(json, JsonOptionsProvider.SnakeCase);
+
+                if (plan != null)
+                {
+                    var validationResult = _validationService.ValidateDeploymentPlan(plan);
+                    if (validationResult.HasErrors)
+                    {
+                        _logService.LogError($"部署方案 '{plan.Name}' 验证失败:\n{validationResult.GetSummary()}");
+                    }
+                    if (validationResult.HasWarnings)
+                    {
+                        _logService.LogWarning($"部署方案 '{plan.Name}' 验证警告:\n{validationResult.GetSummary()}");
+                    }
+                }
+
+                return plan;
             }
             catch (Exception ex)
             {
@@ -204,13 +223,21 @@ namespace SmartDeployTool.Services
             {
                 if (_cachedSingleItems != null) return new List<SingleItemConfig>(_cachedSingleItems);
 
+                var items = LoadSingleItemsInternal();
+                _cachedSingleItems = items;
+                return new List<SingleItemConfig>(items);
+            }
+        }
+
+        private List<SingleItemConfig> LoadSingleItemsInternal()
+        {
             var items = new List<SingleItemConfig>();
             var singleItemsPath = Path.Combine(GetConfigPath(), AppConstants.Paths.SingleItemFile);
 
             if (!File.Exists(singleItemsPath))
             {
                 _logService.LogWarning("单项功能配置文件不存在");
-                return _cachedSingleItems = items;
+                return items;
             }
 
             try
@@ -219,6 +246,14 @@ namespace SmartDeployTool.Services
                 var config = JsonSerializer.Deserialize<SingleItemsConfig>(json, JsonOptionsProvider.SnakeCase);
                 if (config?.SingleItemsList != null)
                 {
+                    foreach (var item in config.SingleItemsList)
+                    {
+                        var validationResult = _validationService.ValidateSingleItem(item);
+                        if (validationResult.HasErrors)
+                        {
+                            _logService.LogError($"单项功能 '{item.Name}' 验证失败:\n{validationResult.GetSummary()}");
+                        }
+                    }
                     items.AddRange(config.SingleItemsList);
                 }
             }
@@ -227,8 +262,7 @@ namespace SmartDeployTool.Services
                 _logService.LogError($"加载单项功能配置失败: {ex.Message}");
             }
 
-            return _cachedSingleItems = items;
-            }
+            return items;
         }
 
         public SingleItemConfig? LoadSingleItem(string id)
@@ -310,7 +344,22 @@ namespace SmartDeployTool.Services
             try
             {
                 var json = JsonOptionsProvider.ReadJsonFile(configPath);
-                return JsonSerializer.Deserialize<CustomDeploymentConfig>(json, JsonOptionsProvider.Relaxed);
+                var config = JsonSerializer.Deserialize<CustomDeploymentConfig>(json, JsonOptionsProvider.Relaxed);
+
+                if (config != null)
+                {
+                    var validationResult = _validationService.ValidateCustomDeploymentConfig(config);
+                    if (validationResult.HasErrors)
+                    {
+                        _logService.LogError($"自定义部署配置验证失败:\n{validationResult.GetSummary()}");
+                    }
+                    if (validationResult.HasWarnings)
+                    {
+                        _logService.LogWarning($"自定义部署配置验证警告:\n{validationResult.GetSummary()}");
+                    }
+                }
+
+                return config;
             }
             catch (Exception ex)
             {

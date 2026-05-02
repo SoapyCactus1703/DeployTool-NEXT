@@ -36,6 +36,9 @@ namespace SmartDeployTool.ViewModels
             _globalExceptionHandler?.Invoke(ex);
         }
 
+        public virtual void OnActivated() { }
+        public virtual void OnDeactivated() { }
+
         public virtual void Dispose() { }
     }
 
@@ -156,6 +159,7 @@ namespace SmartDeployTool.ViewModels
     {
         private readonly Func<T?, Task> _execute;
         private readonly Func<T?, bool>? _canExecute;
+        private T? _currentParameter;
 
         public AsyncRelayCommand(Func<T?, Task> execute, Func<T?, bool>? canExecute = null)
         {
@@ -163,20 +167,18 @@ namespace SmartDeployTool.ViewModels
             _canExecute = canExecute;
         }
 
-        private T? _pendingParameter;
-
-        protected override bool CanExecuteCore() => _canExecute?.Invoke(_pendingParameter) ?? true;
-        protected override Task ExecuteCoreAsync() => _execute(_pendingParameter);
+        protected override bool CanExecuteCore() => _canExecute?.Invoke(_currentParameter) ?? true;
+        protected override Task ExecuteCoreAsync() => _execute(_currentParameter);
 
         public bool CanExecute(T? parameter)
         {
-            _pendingParameter = parameter;
+            _currentParameter = parameter;
             return CanExecute((object?)parameter);
         }
 
         public async void Execute(T? parameter)
         {
-            _pendingParameter = parameter;
+            _currentParameter = parameter;
             Execute((object?)null);
         }
     }

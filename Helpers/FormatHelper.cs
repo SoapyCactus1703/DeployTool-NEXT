@@ -1,7 +1,11 @@
 namespace SmartDeployTool.Helpers
 {
+    using System;
+
     public static class FormatHelper
     {
+        private static readonly char[] DangerousChars = { '&', '|', '<', '>', '(', ')', '^', '%' };
+
         public static string FormatDiskSize(long bytes)
         {
             var gb = bytes / 1024.0 / 1024.0 / 1024.0;
@@ -78,12 +82,18 @@ namespace SmartDeployTool.Helpers
 
         public static string EscapeBatchArg(string arg)
         {
+            if (string.IsNullOrEmpty(arg)) return arg;
+
+            if (arg.Contains('\r') || arg.Contains('\n'))
+                throw new ArgumentException("参数包含非法换行符", nameof(arg));
+
+            foreach (var c in DangerousChars)
+            {
+                if (arg.Contains(c))
+                    throw new ArgumentException($"参数包含危险字符 '{c}'", nameof(arg));
+            }
+
             return arg.Replace("^", "^^")
-                      .Replace("&", "^&")
-                      .Replace("|", "^|")
-                      .Replace("<", "^<")
-                      .Replace(">", "^>")
-                      .Replace("%", "%%")
                       .Replace("\"", "^\"")
                       .Replace(" ", "^ ");
         }

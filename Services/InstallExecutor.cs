@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Runtime.Versioning;
 using System.Threading;
 using System.Threading.Tasks;
 using SmartDeployTool.Constants;
@@ -19,6 +20,7 @@ namespace SmartDeployTool.Services
         Task<DeploymentResult> ExecuteDeploymentAsync(DeploymentPlan plan, Dictionary<string, string> userSelections, CancellationToken cancellationToken = default);
     }
 
+    [SupportedOSPlatform("windows")]
     public class InstallExecutor : IInstallExecutor, IDisposable
     {
         private readonly IDeploymentConfigService _configService;
@@ -26,7 +28,7 @@ namespace SmartDeployTool.Services
         private readonly IAppConfigProvider _appConfigProvider;
         private CancellationTokenSource? _cts;
         private readonly object _ctsLock = new();
-        private bool _disposed;
+        private volatile bool _disposed;
         private volatile bool _isExecuting;
 
         public event EventHandler<InstallProgress>? ProgressChanged;
@@ -80,90 +82,90 @@ namespace SmartDeployTool.Services
 
             try
             {
-            var result = new DeploymentResult
-            {
-                PlanName = plan.Name,
-                StartTime = DateTime.Now
-            };
-
-            Log($"开始执行部署方案: {plan.Name}");
-
-            var installList = BuildInstallList(plan, userSelections);
-            var totalCount = installList.Count;
-            var currentIndex = 0;
-
-            Log($"共 {totalCount} 个安装任务");
-
-            foreach (var item in installList)
-            {
-                if (_cts.Token.IsCancellationRequested)
+                var result = new DeploymentResult
                 {
-                    var remaining = installList.Count - currentIndex;
-                    for (int i = currentIndex; i < installList.Count; i++)
-                    {
-                        Log($"○ 跳过: {installList[i].Name} (用户取消部署)");
-                        result.Results.Add(new InstallResult
-                        {
-                            SoftwareName = installList[i].Name,
-                            Status = InstallStatus.Cancelled,
-                            Message = "用户取消部署，未执行"
-                        });
-                    }
-                    if (remaining > 0)
-                    {
-                        Log($"已跳过剩余 {remaining} 个任务");
-                    }
-                    break;
-                }
-
-                currentIndex++;
-                var progress = new InstallProgress
-                {
-                    CurrentSoftware = item.Name,
-                    CurrentIndex = currentIndex,
-                    TotalCount = totalCount,
-                    CurrentStatus = InstallStatus.Running,
-                    StatusMessage = GetStatusMessage(item)
+                    PlanName = plan.Name,
+                    StartTime = DateTime.Now
                 };
 
-                ProgressChanged?.Invoke(this, progress);
+                Log($"开始执行部署方案: {plan.Name}");
 
-                InstallResult installResult;
+                var installList = BuildInstallList(plan, userSelections);
+                var totalCount = installList.Count;
+                var currentIndex = 0;
 
-                try
+                Log($"共 {totalCount} 个安装任务");
+
+                foreach (var item in installList)
                 {
-                    installResult = item.InstallerType switch
+                    if (_cts.Token.IsCancellationRequested)
                     {
-                        "appx" => await InstallMsAppAsync(item, _cts.Token).ConfigureAwait(false),
-                        "batch" => await ExecuteBatchScriptAsync(item, _cts.Token).ConfigureAwait(false),
-                        "open_txt" => await OpenTextFileAsync(item, _cts.Token).ConfigureAwait(false),
-                        "inf_driver" => await InstallInfDriverAsync(item, _cts.Token).ConfigureAwait(false),
-                        _ => await InstallSoftwareAsync(item, _cts.Token).ConfigureAwait(false)
-                    };
-                }
-                catch (Exception ex)
-                {
-                    installResult = new InstallResult
+                        var remaining = installList.Count - currentIndex;
+                        for (int i = currentIndex; i < installList.Count; i++)
+                        {
+                            Log($"○ 跳过: {installList[i].Name} (用户取消部署)");
+                            result.Results.Add(new InstallResult
+                            {
+                                SoftwareName = installList[i].Name,
+                                Status = InstallStatus.Cancelled,
+                                Message = "用户取消部署，未执行"
+                            });
+                        }
+                        if (remaining > 0)
+                        {
+                            Log($"已跳过剩余 {remaining} 个任务");
+                        }
+                        break;
+                    }
+
+                    currentIndex++;
+                    var progress = new InstallProgress
                     {
-                        SoftwareName = item.Name,
-                        FileName = item.File,
-                        Status = InstallStatus.Failed,
-                        Message = ex.Message,
-                        ExitCode = -1
+                        CurrentSoftware = item.Name,
+                        CurrentIndex = currentIndex,
+                        TotalCount = totalCount,
+                        CurrentStatus = InstallStatus.Running,
+                        StatusMessage = GetStatusMessage(item)
                     };
+
+                    ProgressChanged?.Invoke(this, progress);
+
+                    InstallResult installResult;
+
+                    try
+                    {
+                        installResult = item.InstallerType switch
+                        {
+                            "appx" => await InstallMsAppAsync(item, _cts.Token).ConfigureAwait(false),
+                            "batch" => await ExecuteBatchScriptAsync(item, _cts.Token).ConfigureAwait(false),
+                            "open_txt" => await OpenTextFileAsync(item, _cts.Token).ConfigureAwait(false),
+                            "inf_driver" => await InstallInfDriverAsync(item, _cts.Token).ConfigureAwait(false),
+                            _ => await InstallSoftwareAsync(item, _cts.Token).ConfigureAwait(false)
+                        };
+                    }
+                    catch (Exception ex)
+                    {
+                        installResult = new InstallResult
+                        {
+                            SoftwareName = item.Name,
+                            FileName = item.File,
+                            Status = InstallStatus.Failed,
+                            Message = ex.Message,
+                            ExitCode = -1
+                        };
+                    }
+
+                    result.Results.Add(installResult);
+                    InstallCompleted?.Invoke(this, installResult);
+
+                    var statusIcon = installResult.IsSuccess ? "✓" : "✗";
+                    Log($"{statusIcon} [{currentIndex}/{totalCount}] {item.Name}: {installResult.Message}");
                 }
 
-                result.Results.Add(installResult);
-                InstallCompleted?.Invoke(this, installResult);
+                result.EndTime = DateTime.Now;
+                Log($"部署完成，成功: {result.SuccessCount}，失败: {result.FailedCount}，跳过: {result.SkippedCount}");
 
-                var statusIcon = installResult.IsSuccess ? "✓" : "✗";
-                Log($"{statusIcon} [{currentIndex}/{totalCount}] {item.Name}: {installResult.Message}");
-            }
-
-            result.EndTime = DateTime.Now;
-            Log($"部署完成，成功: {result.SuccessCount}，失败: {result.FailedCount}，跳过: {result.SkippedCount}");
-
-            return result;
+                return result;
             }
             finally
             {
@@ -283,7 +285,7 @@ namespace SmartDeployTool.Services
             list.Add(info);
         }
 
-        private SoftwareInfo CreateSoftwareInfo(string category, string file, string name, int order, string installerType = "")
+        private SoftwareInfo CreateSoftwareInfo(string category, string file, string name, int order, string? installerType = null)
         {
             var config = _configService.GetSoftwareConfig(category, file);
             var archiveType = DetectArchiveType(file);
@@ -294,7 +296,9 @@ namespace SmartDeployTool.Services
                 Category = category,
                 File = file,
                 SilentArgs = config?.SilentArgs ?? "",
-                InstallerType = installerType ?? config?.InstallerType ?? (archiveType ?? "nsis"),
+                InstallerType = !string.IsNullOrEmpty(installerType) ? installerType
+                    : !string.IsNullOrEmpty(config?.InstallerType) ? config.InstallerType
+                    : (archiveType ?? "nsis"),
                 CommandPrefix = config?.CommandPrefix ?? "",
                 WaitForExit = config?.WaitForExit ?? true,
                 TimeoutSeconds = config?.TimeoutSeconds > 0 ? Math.Max(config.TimeoutSeconds, 30) : 300,
@@ -339,6 +343,11 @@ namespace SmartDeployTool.Services
             {
                 using var process = new Process { StartInfo = startInfo };
                 process.Start();
+
+                ct.Register(() =>
+                {
+                    try { if (!process.HasExited) process.Kill(); } catch { }
+                });
 
                 var timeout = TimeSpan.FromSeconds(item.TimeoutSeconds);
                 var completed = await Task.Run(() => process.WaitForExit((int)timeout.TotalMilliseconds), ct).ConfigureAwait(false);
@@ -472,10 +481,9 @@ namespace SmartDeployTool.Services
             {
                 FileName = "cmd.exe",
                 Arguments = $"/c \"{scriptPath}\"",
-                UseShellExecute = false,
+                UseShellExecute = true,
                 CreateNoWindow = true,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true
+                Verb = "runas"
             };
 
             return await ExecuteProcessAsync(script, startInfo, "执行成功", "执行", ct).ConfigureAwait(false);

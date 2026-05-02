@@ -1,5 +1,6 @@
 using System;
 using System.Management;
+using System.Runtime.Versioning;
 using System.Threading;
 using SmartDeployTool.Models;
 
@@ -11,6 +12,7 @@ namespace SmartDeployTool.Services
         IntelDriverSupport CheckIntelDriverSupport();
     }
 
+    [SupportedOSPlatform("windows")]
     public class CpuDetectionService : ICpuDetectionService
     {
         private readonly Lazy<CpuInfo> _lazyCpuInfo;

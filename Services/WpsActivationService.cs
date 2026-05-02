@@ -1,9 +1,11 @@
 using System;
 using System.Runtime.InteropServices;
+using System.Runtime.Versioning;
 using SmartDeployTool.Helpers;
 
 namespace SmartDeployTool.Services
 {
+    [SupportedOSPlatform("windows")]
     public class WpsActivationService : IWpsActivationService
     {
         [DllImport("shell32.dll")]

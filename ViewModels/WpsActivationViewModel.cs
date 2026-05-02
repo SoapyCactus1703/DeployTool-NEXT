@@ -6,7 +6,7 @@ namespace SmartDeployTool.ViewModels
 {
     public class WpsActivationViewModel : ViewModelBase
     {
-        private readonly string _encryptedKey;
+        private byte[] _encryptedKeyBytes;
         private readonly ILogService _logService;
         private readonly IWpsActivationService _activationService;
 
@@ -69,9 +69,9 @@ namespace SmartDeployTool.ViewModels
 
         public event Action<bool>? CloseRequested;
 
-        public WpsActivationViewModel(string encryptedKey, ILogService logService, IWpsActivationService activationService)
+        public WpsActivationViewModel(byte[] encryptedKeyBytes, ILogService logService, IWpsActivationService activationService)
         {
-            _encryptedKey = encryptedKey;
+            _encryptedKeyBytes = encryptedKeyBytes;
             _logService = logService;
             _activationService = activationService;
         }
@@ -87,7 +87,18 @@ namespace SmartDeployTool.ViewModels
 
             try
             {
-                ActivationKey = AesEncryption.Decrypt(_encryptedKey, password);
+                var encryptedKeyStr = System.Text.Encoding.UTF8.GetString(_encryptedKeyBytes);
+                var decryptedBytes = AesEncryption.DecryptToBytes(encryptedKeyStr, password);
+                
+                try
+                {
+                    ActivationKey = System.Text.Encoding.UTF8.GetString(decryptedBytes);
+                }
+                finally
+                {
+                    Array.Clear(decryptedBytes, 0, decryptedBytes.Length);
+                }
+                
                 IsPasswordVerified = true;
                 IsPasswordPanelVisible = false;
                 IsKeyVisible = true;
@@ -116,7 +127,30 @@ namespace SmartDeployTool.ViewModels
 
         public void RequestClose(bool dialogResult = false)
         {
+            ClearSensitiveData();
             CloseRequested?.Invoke(dialogResult);
+        }
+
+        private void ClearSensitiveData()
+        {
+            if (_encryptedKeyBytes != null)
+            {
+                Array.Clear(_encryptedKeyBytes, 0, _encryptedKeyBytes.Length);
+                _encryptedKeyBytes = Array.Empty<byte>();
+            }
+            
+            if (!string.IsNullOrEmpty(_activationKey))
+            {
+                var keyChars = _activationKey.ToCharArray();
+                Array.Clear(keyChars, 0, keyChars.Length);
+                _activationKey = string.Empty;
+            }
+        }
+
+        public override void Dispose()
+        {
+            ClearSensitiveData();
+            base.Dispose();
         }
     }
 }

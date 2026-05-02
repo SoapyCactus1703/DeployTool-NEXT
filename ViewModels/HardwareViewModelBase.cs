@@ -14,6 +14,8 @@ namespace SmartDeployTool.ViewModels
         protected readonly IDialogService _dialogService;
         protected readonly Dictionary<string, object?> _cachedValues = new();
         protected readonly Dictionary<string, Func<object?>> _propertyGetters = new();
+        private List<string> _pendingNotifications = new();
+        private bool _batchUpdateActive;
 
         public string CpuName => _hardwareMonitor.CpuName;
         public float CpuLoad => _hardwareMonitor.CpuLoad;
@@ -112,14 +114,44 @@ namespace SmartDeployTool.ViewModels
             }
 
             _cachedValues[propertyName] = value;
-            OnPropertyChanged(propertyName);
+
+            if (_batchUpdateActive)
+            {
+                _pendingNotifications.Add(propertyName);
+            }
+            else
+            {
+                OnPropertyChanged(propertyName);
+            }
         }
 
         protected void UpdateDynamicProperties(string[] dynamicProperties)
         {
-            foreach (var name in dynamicProperties)
+            _batchUpdateActive = true;
+            try
             {
-                NotifyIfChanged(name);
+                foreach (var name in dynamicProperties)
+                {
+                    NotifyIfChanged(name);
+                }
+            }
+            finally
+            {
+                _batchUpdateActive = false;
+                FlushPendingNotifications();
+            }
+        }
+
+        private void FlushPendingNotifications()
+        {
+            if (_pendingNotifications.Count == 0) return;
+
+            var notifications = _pendingNotifications;
+            _pendingNotifications = new List<string>();
+
+            foreach (var name in notifications)
+            {
+                OnPropertyChanged(name);
             }
         }
 

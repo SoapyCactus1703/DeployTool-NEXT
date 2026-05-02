@@ -83,8 +83,7 @@
                                      Background="{DynamicResource HoverBackgroundBrush}"
                                      BorderThickness="0"
                                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                                     FontFamily="Cascadia Code, Consolas"
-                                     FontSize="11.5"
+                                     FontSize="12"
                                      Padding="4,2"
                                      SelectionMode="Single">
                                 <ListBox.ItemContainerStyle>
@@ -114,30 +113,10 @@
                                 </ListBox.ItemContainerStyle>
                                 <ListBox.ItemTemplate>
                                     <DataTemplate>
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="Auto"/>
-                                                <ColumnDefinition Width="Auto"/>
-                                                <ColumnDefinition Width="*"/>
-                                            </Grid.ColumnDefinitions>
-
-                                            <Border Grid.Column="0" Background="{Binding Level, Converter={StaticResource LogLevelConverter}}"
-                                                    CornerRadius="3" Padding="4,1" Margin="0,0,6,0"
-                                                    VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding Level}" FontSize="9.5" FontWeight="SemiBold"
-                                                           Foreground="{DynamicResource StatusLabelTextBrush}" VerticalAlignment="Center"
-                                                           HorizontalAlignment="Center"/>
-                                            </Border>
-
-                                            <TextBlock Grid.Column="1" Text="{Binding Timestamp, StringFormat={}{0:HH:mm:ss}}"
-                                                       Foreground="{DynamicResource SecondaryTextBrush}"
-                                                       FontSize="10.5" Margin="0,0,8,0"
-                                                       VerticalAlignment="Center"/>
-
-                                            <TextBlock Grid.Column="2" Text="{Binding Message}"
-                                                       Foreground="{DynamicResource PrimaryTextBrush}"
-                                                       TextWrapping="Wrap" VerticalAlignment="Center"/>
-                                        </Grid>
+                                        <TextBlock Text="{Binding Message}"
+                                                   Foreground="{DynamicResource PrimaryTextBrush}"
+                                                   FontSize="12"
+                                                   TextWrapping="Wrap" VerticalAlignment="Center"/>
                                     </DataTemplate>
                                 </ListBox.ItemTemplate>
                             </ListBox>

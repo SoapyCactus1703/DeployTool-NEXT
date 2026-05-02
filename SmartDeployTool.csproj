@@ -20,7 +20,7 @@
     <Description>集硬件实时监控、自动化流程部署、系统优化管理于一体的现代化Windows桌面工具</Description>
     <Copyright>Copyright © 2026 西林县民族高级中学 电教处</Copyright>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <NoWarn>MSB3277;CA1416</NoWarn>
+    <NoWarn>MSB3277</NoWarn>
     <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
     <GenerateAssemblyTitleAttribute>false</GenerateAssemblyTitleAttribute>
     <GenerateAssemblyDescriptionAttribute>false</GenerateAssemblyDescriptionAttribute>
@@ -46,6 +46,9 @@
   <ItemGroup>
     <PackageReference Include="LibreHardwareMonitorLib" Version="0.9.6" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.7" />
+    <PackageReference Include="Microsoft.Extensions.Http" Version="10.0.7" />
+    <PackageReference Include="Serilog" Version="4.3.1" />
+    <PackageReference Include="Serilog.Sinks.File" Version="7.0.0" />
     <PackageReference Include="System.Management" Version="10.0.7" />
     <PackageReference Include="System.ServiceProcess.ServiceController" Version="10.0.7" />
   </ItemGroup>
@@ -64,10 +67,10 @@
   </ItemGroup>
 
   <ItemGroup>
-    <None Remove="Data\Config\appsettings.json"/>
-    <None Remove="Data\Files\**\*"/>
-    <Content Remove="Data\Files\**\*"/>
-    <EmbeddedResource Remove="Data\Files\**\*"/>
+    <None Remove="Data\Config\appsettings.json" />
+    <None Remove="Data\Files\**\*" />
+    <Content Remove="Data\Files\**\*" />
+    <EmbeddedResource Remove="Data\Files\**\*" />
   </ItemGroup>
 
 </Project>

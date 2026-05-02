@@ -4,11 +4,13 @@ using System.IO;
 using System.Linq;
 using System.Management;
 using System.Net.NetworkInformation;
+using System.Runtime.Versioning;
 using Microsoft.Win32;
 using SmartDeployTool.Helpers;
 
 namespace SmartDeployTool.Services
 {
+    [SupportedOSPlatform("windows")]
     public partial class HardwareMonitorService
     {
         private void GetCpuNameFromWmi()
@@ -69,7 +71,7 @@ namespace SmartDeployTool.Services
 
                 if (gpuList.Count > 0)
                 {
-                    lock (_dataLock)
+                    lock (_sensorLock)
                     {
                         _gpus = gpuList.ToArray();
                         var discreteGpu = gpuList.FirstOrDefault(g => g.IsDiscrete);
@@ -455,7 +457,7 @@ namespace SmartDeployTool.Services
             catch (Exception ex)
             {
                 LogDebug($"[WMI] 磁盘信息获取失败: {ex.Message}");
-                lock (_dataLock) { _disks = Array.Empty<DiskInfo>(); }
+                lock (_sensorLock) { _disks = Array.Empty<DiskInfo>(); }
             }
         }
 
@@ -514,13 +516,13 @@ namespace SmartDeployTool.Services
                     }
                 }
 
-                lock (_dataLock) { _networks = networks.ToArray(); }
+                lock (_networkLock) { _networks = networks.ToArray(); }
                 _lastNetworkUpdate = DateTime.Now;
             }
             catch (Exception ex)
             {
                 LogDebug($"[WMI] 网络信息获取失败: {ex.Message}");
-                lock (_dataLock) { _networks = Array.Empty<NetworkInfo>(); }
+                lock (_networkLock) { _networks = Array.Empty<NetworkInfo>(); }
             }
         }
 
@@ -545,54 +547,36 @@ namespace SmartDeployTool.Services
                                  ni.NetworkInterfaceType != NetworkInterfaceType.Tunnel)
                     .ToList();
 
-                var updatedNetworks = _networks.Select(n => new NetworkInfo
+                lock (_networkLock)
                 {
-                    Name = n.Name,
-                    AdapterName = n.AdapterName,
-                    IpAddress = n.IpAddress,
-                    MacAddress = n.MacAddress,
-                    SubnetMask = n.SubnetMask,
-                    Gateway = n.Gateway,
-                    DownloadSpeed = n.DownloadSpeed,
-                    UploadSpeed = n.UploadSpeed
-                }).ToArray();
-
-                foreach (var ni in currentInterfaces)
-                {
-                    var networkIndex = Array.FindIndex(updatedNetworks, n => n.Name == ni.Name);
-                    if (networkIndex < 0) continue;
-
-                    var stats = ni.GetIPv4Statistics();
-
-                    if (_networkStats.TryGetValue(ni.Id, out var networkStat))
+                    foreach (var ni in currentInterfaces)
                     {
-                        var timeDiff = (now - networkStat.LastUpdate).TotalSeconds;
-                        if (timeDiff > 0)
+                        var network = _networks.FirstOrDefault(n => n.Name == ni.Name);
+                        if (network == null) continue;
+
+                        var stats = ni.GetIPv4Statistics();
+
+                        if (_networkStats.TryGetValue(ni.Id, out var networkStat))
                         {
-                            var receivedDiff = stats.BytesReceived - networkStat.LastBytesReceived;
-                            var sentDiff = stats.BytesSent - networkStat.LastBytesSent;
-
-                            var oldNet = updatedNetworks[networkIndex];
-                            updatedNetworks[networkIndex] = new NetworkInfo
+                            var timeDiff = (now - networkStat.LastUpdate).TotalSeconds;
+                            if (timeDiff > 0)
                             {
-                                Name = oldNet.Name,
-                                AdapterName = oldNet.AdapterName,
-                                IpAddress = oldNet.IpAddress,
-                                MacAddress = oldNet.MacAddress,
-                                SubnetMask = oldNet.SubnetMask,
-                                Gateway = oldNet.Gateway,
-                                DownloadSpeed = receivedDiff >= 0 ? (float)(receivedDiff / timeDiff) : oldNet.DownloadSpeed,
-                                UploadSpeed = sentDiff >= 0 ? (float)(sentDiff / timeDiff) : oldNet.UploadSpeed
-                            };
-                        }
+                                var receivedDiff = stats.BytesReceived - networkStat.LastBytesReceived;
+                                var sentDiff = stats.BytesSent - networkStat.LastBytesSent;
 
-                        networkStat.LastBytesReceived = stats.BytesReceived;
-                        networkStat.LastBytesSent = stats.BytesSent;
-                        networkStat.LastUpdate = now;
+                                network.UpdateSpeed(
+                                    receivedDiff >= 0 ? (float)(receivedDiff / timeDiff) : network.DownloadSpeed,
+                                    sentDiff >= 0 ? (float)(sentDiff / timeDiff) : network.UploadSpeed
+                                );
+                            }
+
+                            networkStat.LastBytesReceived = stats.BytesReceived;
+                            networkStat.LastBytesSent = stats.BytesSent;
+                            networkStat.LastUpdate = now;
+                        }
                     }
                 }
 
-                lock (_dataLock) { _networks = updatedNetworks; }
                 _lastNetworkUpdate = now;
             }
             catch (Exception ex)
@@ -698,7 +682,7 @@ namespace SmartDeployTool.Services
                     });
                 }
 
-                lock (_dataLock) { _ramSticks = sticks.ToArray(); }
+                lock (_sensorLock) { _ramSticks = sticks.ToArray(); }
             }
             catch (Exception ex)
             {
@@ -729,7 +713,7 @@ namespace SmartDeployTool.Services
                     }
                 }
 
-                lock (_dataLock) { _audioDevices = devices.ToArray(); }
+                lock (_sensorLock) { _audioDevices = devices.ToArray(); }
             }
             catch (Exception ex)
             {
@@ -775,7 +759,7 @@ namespace SmartDeployTool.Services
                     }
                 }
 
-                lock (_dataLock) { _monitors = monitors.ToArray(); }
+                lock (_sensorLock) { _monitors = monitors.ToArray(); }
             }
             catch (Exception ex)
             {

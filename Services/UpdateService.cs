@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
+using System.Runtime.Versioning;
 using System.Security.Cryptography;
 using SmartDeployTool.Constants;
 using SmartDeployTool.Helpers;
@@ -31,6 +32,7 @@ namespace SmartDeployTool.Services
         void DeleteOldBackup();
     }
 
+    [SupportedOSPlatform("windows")]
     public class UpdateService : IUpdateService, IDisposable
     {
         private readonly HttpClient _httpClient;
@@ -52,13 +54,11 @@ namespace SmartDeployTool.Services
         public event EventHandler<DownloadProgressEventArgs>? DownloadProgressChanged;
         public event EventHandler<string>? UpdateError;
 
-        public UpdateService(ILogService logService, IAppConfigProvider appConfigProvider)
+        public UpdateService(HttpClient httpClient, ILogService logService, IAppConfigProvider appConfigProvider)
         {
+            _httpClient = httpClient;
             _logService = logService;
             _giteeRepo = appConfigProvider.GiteeRepo;
-            _httpClient = new HttpClient();
-            _httpClient.DefaultRequestHeaders.Add("User-Agent", AppConstants.Update.UserAgent);
-            _httpClient.Timeout = TimeSpan.FromMinutes(10);
             
             CurrentVersion = AppVersion.Version;
         }
@@ -243,6 +243,14 @@ namespace SmartDeployTool.Services
 
         public bool InstallUpdate(string zipPath)
         {
+            if (string.IsNullOrEmpty(zipPath) || !File.Exists(zipPath))
+                throw new ArgumentException("无效的更新包路径", nameof(zipPath));
+
+            var extension = Path.GetExtension(zipPath);
+            if (!extension.Equals(".zip", StringComparison.OrdinalIgnoreCase) &&
+                !extension.Equals(".exe", StringComparison.OrdinalIgnoreCase))
+                throw new ArgumentException("更新包格式无效", nameof(zipPath));
+
             string? tempDir = null;
             try
             {
@@ -285,7 +293,7 @@ namespace SmartDeployTool.Services
                     WindowStyle = ProcessWindowStyle.Normal
                 };
                 
-                using (Process.Start(psi)) { }
+                using var updateProcess = Process.Start(psi);
                 
                 _logService.LogInfo("更新脚本已启动，程序即将关闭");
                 System.Windows.Application.Current?.Dispatcher.InvokeAsync(() => System.Windows.Application.Current.Shutdown());
@@ -423,9 +431,14 @@ exit
             }
         }
 
+        private bool _disposed;
+
         public void Dispose()
         {
+            if (_disposed) return;
+            _disposed = true;
             _httpClient.Dispose();
+            GC.SuppressFinalize(this);
         }
     }
 }

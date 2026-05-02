@@ -258,6 +258,12 @@ namespace SmartDeployTool.Services
             set { _uploadSpeed = value; OnPropertyChanged(); }
         }
 
+        public void UpdateSpeed(float downloadSpeed, float uploadSpeed)
+        {
+            DownloadSpeed = downloadSpeed;
+            UploadSpeed = uploadSpeed;
+        }
+
         protected void OnPropertyChanged([CallerMemberName] string? propertyName = null)
         {
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));

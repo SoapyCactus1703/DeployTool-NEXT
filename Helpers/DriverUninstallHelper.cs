@@ -1,10 +1,13 @@
+using System;
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.Versioning;
 using SmartDeployTool.Controls;
 using SmartDeployTool.Services;
 
 namespace SmartDeployTool.Helpers
 {
+    [SupportedOSPlatform("windows")]
     public static class DriverUninstallHelper
     {
         public static void UninstallPawnIO(IAppConfigProvider? appConfigProvider)

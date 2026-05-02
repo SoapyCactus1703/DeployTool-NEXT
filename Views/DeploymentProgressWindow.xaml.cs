@@ -1,3 +1,4 @@
+using System.Collections.Specialized;
 using System.Windows;
 using System.Windows.Input;
 using SmartDeployTool.ViewModels;
@@ -15,6 +16,7 @@ namespace SmartDeployTool.Views
             DataContext = ViewModel;
 
             ViewModel.PropertyChanged += ViewModel_PropertyChanged;
+            ViewModel.Logs.CollectionChanged += Logs_CollectionChanged;
 
             KeyDown += (s, e) =>
             {
@@ -39,6 +41,17 @@ namespace SmartDeployTool.Views
             }
         }
 
+        private void Logs_CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
+        {
+            if (e.Action == NotifyCollectionChangedAction.Add)
+            {
+                Dispatcher.BeginInvoke(() =>
+                {
+                    LogScrollViewer.ScrollToEnd();
+                });
+            }
+        }
+
         private void DeploymentProgressWindow_Loaded(object sender, RoutedEventArgs e)
         {
             _ = ViewModel.ExecuteDeploymentAsync();
@@ -57,6 +70,7 @@ namespace SmartDeployTool.Views
         protected override void OnClosed(System.EventArgs e)
         {
             ViewModel.PropertyChanged -= ViewModel_PropertyChanged;
+            ViewModel.Logs.CollectionChanged -= Logs_CollectionChanged;
             ViewModel.Dispose();
             base.OnClosed(e);
         }

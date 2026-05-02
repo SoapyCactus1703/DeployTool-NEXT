@@ -211,13 +211,13 @@ namespace SmartDeployTool.ViewModels
             base.Dispose();
         }
 
-        public void OnPageVisible()
+        public override void OnActivated()
         {
             _ = RefreshSystemStatusAsync();
             _refreshTimer?.Start();
         }
 
-        public void OnPageHidden()
+        public override void OnDeactivated()
         {
             _refreshTimer?.Stop();
         }

@@ -2,12 +2,15 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.Versioning;
 using System.Threading;
 using System.Threading.Tasks;
 using LibreHardwareMonitor.Hardware;
+using SmartDeployTool.Constants;
 
 namespace SmartDeployTool.Services
 {
+    [SupportedOSPlatform("windows")]
     public partial class HardwareMonitorService : IHardwareMonitorService
     {
         [System.Diagnostics.Conditional("DEBUG")]
@@ -21,7 +24,8 @@ namespace SmartDeployTool.Services
 
         private DiskInfo[] _disks = Array.Empty<DiskInfo>();
 
-        private readonly object _dataLock = new();
+        private readonly object _sensorLock = new();
+        private readonly object _networkLock = new();
 
         private volatile string _cpuName = "Unknown CPU";
         public string CpuName => _cpuName;
@@ -36,14 +40,14 @@ namespace SmartDeployTool.Services
         public float CpuFrequency => Interlocked.CompareExchange(ref _cpuFrequency, 0, 0);
 
         private GpuInfo[] _gpus = Array.Empty<GpuInfo>();
-        public GpuInfo[] Gpus { get { lock (_dataLock) return _gpus; } }
-        public int GpuCount { get { lock (_dataLock) return _gpus.Length; } }
+        public GpuInfo[] Gpus { get { lock (_sensorLock) return _gpus; } }
+        public int GpuCount { get { lock (_sensorLock) return _gpus.Length; } }
         private int _currentGpuIndex;
         public int CurrentGpuIndex => Volatile.Read(ref _currentGpuIndex);
 
         public void SwitchGpu(int index)
         {
-            lock (_dataLock)
+            lock (_sensorLock)
             {
                 if (index >= 0 && index < _gpus.Length)
                 {
@@ -54,7 +58,7 @@ namespace SmartDeployTool.Services
 
         private GpuInfo? GetCurrentGpu()
         {
-            lock (_dataLock)
+            lock (_sensorLock)
             {
                 int idx = _currentGpuIndex;
                 return idx >= 0 && idx < _gpus.Length ? _gpus[idx] : null;
@@ -87,8 +91,8 @@ namespace SmartDeployTool.Services
         private float _gpuFanSpeed;
         public float GpuFanSpeed => Interlocked.CompareExchange(ref _gpuFanSpeed, 0, 0);
 
-        public DiskInfo[] Disks { get { lock (_dataLock) return _disks; } }
-        public NetworkInfo[] Networks { get { lock (_dataLock) return _networks; } }
+        public DiskInfo[] Disks { get { lock (_sensorLock) return _disks; } }
+        public NetworkInfo[] Networks { get { lock (_networkLock) return _networks; } }
 
         private volatile string _osName = "Unknown OS";
         public string OsName => _osName;
@@ -130,13 +134,13 @@ namespace SmartDeployTool.Services
         public string SystemUptime => _systemUptime;
 
         private RamStickInfo[] _ramSticks = Array.Empty<RamStickInfo>();
-        public RamStickInfo[] RamSticks { get { lock (_dataLock) return _ramSticks; } }
+        public RamStickInfo[] RamSticks { get { lock (_sensorLock) return _ramSticks; } }
 
         private AudioDeviceInfo[] _audioDevices = Array.Empty<AudioDeviceInfo>();
-        public AudioDeviceInfo[] AudioDevices { get { lock (_dataLock) return _audioDevices; } }
+        public AudioDeviceInfo[] AudioDevices { get { lock (_sensorLock) return _audioDevices; } }
 
         private MonitorInfo[] _monitors = Array.Empty<MonitorInfo>();
-        public MonitorInfo[] Monitors { get { lock (_dataLock) return _monitors; } }
+        public MonitorInfo[] Monitors { get { lock (_sensorLock) return _monitors; } }
 
         private volatile string _machineName = Environment.MachineName;
         public string MachineName => _machineName;
@@ -154,6 +158,7 @@ namespace SmartDeployTool.Services
             GetCpuNameFromWmi();
             GetGpuNameFromWmi();
             GetMemoryInfo();
+            UpdateUptime();
 
             var tasks = new List<Task>
             {
@@ -171,13 +176,25 @@ namespace SmartDeployTool.Services
             await Task.WhenAll(tasks).ConfigureAwait(false);
         }
 
+        private int _uptimeUpdateCounter;
+
         public void Update()
         {
-            lock (_dataLock)
+            lock (_sensorLock)
             {
                 UpdateHardwareSensors();
+            }
+
+            lock (_networkLock)
+            {
                 UpdateNetworkSpeed();
+            }
+
+            _uptimeUpdateCounter++;
+            if (_uptimeUpdateCounter >= AppConstants.Timing.UptimeUpdateIntervalSeconds)
+            {
                 UpdateUptime();
+                _uptimeUpdateCounter = 0;
             }
         }
 

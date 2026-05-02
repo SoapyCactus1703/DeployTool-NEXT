@@ -93,7 +93,7 @@
             <Border Grid.Row="2" Margin="20,8,20,16" Background="{DynamicResource HoverBackgroundBrush}"
                     CornerRadius="8" Padding="12">
                 <ScrollViewer x:Name="LogScrollViewer" VerticalScrollBarVisibility="Auto">
-                    <ItemsControl x:Name="LogItemsControl">
+                    <ItemsControl x:Name="LogItemsControl" ItemsSource="{Binding Logs}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
                                 <VirtualizingStackPanel/>
@@ -101,9 +101,9 @@
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <TextBlock Text="{Binding}" FontSize="11" FontFamily="Consolas"
+                                <TextBlock Text="{Binding}" FontSize="12"
                                            Foreground="{DynamicResource PrimaryTextBrush}"
-                                           TextWrapping="Wrap" Margin="0,1"/>
+                                           TextWrapping="Wrap" Margin="0,2"/>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>

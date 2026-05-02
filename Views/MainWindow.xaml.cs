@@ -10,8 +10,9 @@ namespace SmartDeployTool.Views
     public partial class MainWindow : Window
     {
         private readonly ITouchInteractionService _touchInteractionService;
+        private readonly ISettingsService _settingsService;
 
-        public MainWindow(MainViewModel viewModel, ITouchInteractionService touchInteractionService)
+        public MainWindow(MainViewModel viewModel, ITouchInteractionService touchInteractionService, ISettingsService settingsService)
         {
             InitializeComponent();
             DataContext = viewModel;
@@ -22,11 +23,14 @@ namespace SmartDeployTool.Views
             MinHeight = 550;
 
             _touchInteractionService = touchInteractionService;
+            _settingsService = settingsService;
 
             StateChanged += MainWindow_StateChanged;
             Loaded += MainWindow_Loaded;
 
             viewModel.PropertyChanged += ViewModel_PropertyChanged;
+
+            RestoreWindowSettings();
         }
 
         private void ViewModel_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
@@ -117,9 +121,50 @@ namespace SmartDeployTool.Views
 
         protected override void OnClosed(EventArgs e)
         {
+            SaveWindowSettings();
             _touchInteractionService.SwipeDetected -= OnSwipeDetected;
             _touchInteractionService.Uninitialize();
             base.OnClosed(e);
+        }
+
+        private void RestoreWindowSettings()
+        {
+            var settings = _settingsService.Settings.Window;
+            if (settings == null) return;
+
+            if (!double.IsNaN(settings.Width) && !double.IsNaN(settings.Height))
+            {
+                Width = settings.Width;
+                Height = settings.Height;
+            }
+
+            if (!double.IsNaN(settings.Left) && !double.IsNaN(settings.Top))
+            {
+                Left = settings.Left;
+                Top = settings.Top;
+            }
+
+            if (settings.WindowState == (int)WindowState.Maximized)
+            {
+                WindowState = WindowState.Maximized;
+            }
+        }
+
+        private void SaveWindowSettings()
+        {
+            var isMaximized = WindowState == WindowState.Maximized;
+            var bounds = isMaximized ? RestoreBounds : new Rect(Left, Top, Width, Height);
+
+            _settingsService.Settings.Window = new WindowSettings
+            {
+                Top = bounds.Top,
+                Left = bounds.Left,
+                Width = bounds.Width,
+                Height = bounds.Height,
+                WindowState = (int)WindowState
+            };
+
+            _settingsService.Save();
         }
     }
 }

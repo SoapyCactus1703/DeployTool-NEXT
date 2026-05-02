@@ -1,11 +1,13 @@
 using System;
 using System.Diagnostics;
+using System.Runtime.Versioning;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 
 namespace SmartDeployTool.Helpers
 {
+    [SupportedOSPlatform("windows")]
     public static class ProcessHelper
     {
         public static async Task RunAsync(string fileName, string arguments, bool runAs = false, CancellationToken ct = default)
@@ -93,7 +95,8 @@ namespace SmartDeployTool.Helpers
             ct.Register(() =>
             {
                 try { if (!process.HasExited) process.Kill(entireProcessTree: true); }
-                catch { }
+                catch (InvalidOperationException) { }
+                catch (System.ComponentModel.Win32Exception) { }
             });
         }
     }

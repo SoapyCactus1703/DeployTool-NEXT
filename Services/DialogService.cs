@@ -50,20 +50,22 @@ namespace SmartDeployTool.Services
             {
                 var appConfigProvider = _serviceProvider.GetRequiredService<IAppConfigProvider>();
                 appConfigProvider.Reload();
-                var encryptedKey = appConfigProvider.WpsActivationKey;
+                var encryptedKeyBytes = appConfigProvider.GetEncryptedActivationKeyBytes();
                 
-                if (string.IsNullOrEmpty(encryptedKey))
+                if (encryptedKeyBytes.Length == 0)
                 {
                     ShowError("未配置 WPS 激活码", "错误");
                     return;
                 }
 
-                var viewModel = ActivatorUtilities.CreateInstance<WpsActivationViewModel>(_serviceProvider, encryptedKey);
+                var viewModel = ActivatorUtilities.CreateInstance<WpsActivationViewModel>(_serviceProvider, encryptedKeyBytes);
                 var dialog = new Views.WpsActivationDialog(viewModel)
                 {
                     Owner = GetMainWindow()
                 };
                 dialog.ShowDialog();
+                
+                Array.Clear(encryptedKeyBytes, 0, encryptedKeyBytes.Length);
                 return;
             }
 

@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.Versioning;
 using System.Threading;
 using System.Threading.Tasks;
 using SmartDeployTool.Constants;
@@ -15,6 +16,7 @@ namespace SmartDeployTool.Services
         Task<bool> EnsurePawnIOInstalledAsync(CancellationToken ct = default);
     }
 
+    [SupportedOSPlatform("windows")]
     public class PawnIOService : IPawnIOService
     {
         private readonly ILogService _logService;

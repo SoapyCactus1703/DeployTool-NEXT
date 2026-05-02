@@ -2,10 +2,12 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Runtime.Versioning;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Win32;
+using SmartDeployTool.Constants;
 using SmartDeployTool.Helpers;
 
 namespace SmartDeployTool.Services
@@ -36,6 +38,7 @@ namespace SmartDeployTool.Services
         event Action? RequestApplicationShutdown;
     }
 
+    [SupportedOSPlatform("windows")]
     public class SystemOptimizationService : ISystemOptimizationService
     {
         private readonly ILogService _logService;
@@ -158,9 +161,9 @@ namespace SmartDeployTool.Services
             {
                 var guid = powerPlan.ToLower() switch
                 {
-                    "high performance" => "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c",
-                    "power saver" => "a1841308-3541-4fab-bc81-f71556f20b4a",
-                    _ => "381b4222-f694-41f0-9685-ff5bb260df2e"
+                    "high performance" => AppConstants.PowerPlan.HighPerformance,
+                    "power saver" => AppConstants.PowerPlan.PowerSaver,
+                    _ => AppConstants.PowerPlan.Balanced
                 };
 
                 await RunProcessAsync("powercfg", $"/setactive {guid}", ct: ct).ConfigureAwait(false);
@@ -177,10 +180,10 @@ namespace SmartDeployTool.Services
             {
                 var output = await RunProcessWithOutputAsync("powercfg", "/getactivescheme", ct).ConfigureAwait(false);
 
-                if (output.Contains("8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c", StringComparison.OrdinalIgnoreCase))
+                if (output.Contains(AppConstants.PowerPlan.HighPerformance, StringComparison.OrdinalIgnoreCase))
                     return "High Performance";
 
-                if (output.Contains("a1841308-3541-4fab-bc81-f71556f20b4a", StringComparison.OrdinalIgnoreCase))
+                if (output.Contains(AppConstants.PowerPlan.PowerSaver, StringComparison.OrdinalIgnoreCase))
                     return "Power Saver";
 
                 return "Balanced";
@@ -254,21 +257,17 @@ namespace SmartDeployTool.Services
             {
                 await Task.Run(() =>
                 {
-                    foreach (var process in Process.GetProcesses())
+                    using var currentProcess = Process.GetCurrentProcess();
+                    try
                     {
-                        ct.ThrowIfCancellationRequested();
-                        try
-                        {
-                            EmptyWorkingSet(process.Handle);
-                        }
-                        catch (Exception ex)
-                        {
-                            _logService.LogInfo($"清理进程内存失败（权限不足）: {process.ProcessName} - {ex.Message}");
-                        }
+                        EmptyWorkingSet(currentProcess.Handle);
+                    }
+                    catch (Exception ex)
+                    {
+                        _logService.LogInfo($"清理当前进程内存失败: {ex.Message}");
                     }
                 }).ConfigureAwait(false);
             }
-            catch (OperationCanceledException) { throw; }
             catch (Exception ex)
             {
                 _logService.LogWarning($"内存清理失败: {ex.Message}");

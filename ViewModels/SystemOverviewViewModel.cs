@@ -39,8 +39,8 @@ namespace SmartDeployTool.ViewModels
     {
         private const int MaxNetworkHistoryPoints = 120;
 
-        private readonly Queue<double> _networkDownloadHistory = new();
-        private readonly Queue<double> _networkUploadHistory = new();
+        private readonly CircularBuffer _networkDownloadHistory = new(MaxNetworkHistoryPoints);
+        private readonly CircularBuffer _networkUploadHistory = new(MaxNetworkHistoryPoints);
         private double _networkPeakSpeed = 1;
         private List<GpuButtonInfo>? _gpuButtons;
 
@@ -177,13 +177,8 @@ namespace SmartDeployTool.ViewModels
             var dl = Math.Max(0, (double)TotalDownloadSpeed);
             var ul = Math.Max(0, (double)TotalUploadSpeed);
 
-            _networkDownloadHistory.Enqueue(dl);
-            _networkUploadHistory.Enqueue(ul);
-
-            while (_networkDownloadHistory.Count > MaxNetworkHistoryPoints)
-                _networkDownloadHistory.Dequeue();
-            while (_networkUploadHistory.Count > MaxNetworkHistoryPoints)
-                _networkUploadHistory.Dequeue();
+            _networkDownloadHistory.Push(dl);
+            _networkUploadHistory.Push(ul);
 
             var currentMax = Math.Max(dl, ul);
             _networkPeakSpeed = Math.Max(_networkPeakSpeed * 0.95, currentMax);

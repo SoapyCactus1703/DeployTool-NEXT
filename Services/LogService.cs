@@ -2,7 +2,9 @@ using System;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
-using System.Threading;
+using System.Linq;
+using Serilog;
+using Serilog.Events;
 using SmartDeployTool.Constants;
 
 namespace SmartDeployTool.Services
@@ -10,8 +12,11 @@ namespace SmartDeployTool.Services
     public interface ILogService
     {
         void LogInfo(string message);
+        void LogInfo(string messageTemplate, params object[] args);
         void LogWarning(string message);
+        void LogWarning(string messageTemplate, params object[] args);
         void LogError(string message);
+        void LogError(string messageTemplate, params object[] args);
         ObservableCollection<LogEntry> LogEntries { get; }
         string LogFilePath { get; }
     }
@@ -25,11 +30,10 @@ namespace SmartDeployTool.Services
 
     public class LogService : ILogService, IDisposable
     {
-        private readonly string _logFolderPath;
+        private readonly ILogger _serilogLogger;
         private readonly string _currentLogFile;
         private readonly object _lock = new();
         private readonly Timer? _cleanupTimer;
-        private readonly StreamWriter? _logWriter;
         private volatile bool _isDisposed;
 
         public ObservableCollection<LogEntry> LogEntries { get; } = new();
@@ -38,44 +42,65 @@ namespace SmartDeployTool.Services
         public LogService()
         {
             var appDir = AppDomain.CurrentDomain.BaseDirectory;
-            _logFolderPath = Path.Combine(appDir, AppConstants.Paths.DataDir, AppConstants.Paths.LogsDir);
-            
-            Directory.CreateDirectory(_logFolderPath);
-            
+            var logFolderPath = Path.Combine(appDir, AppConstants.Paths.DataDir, AppConstants.Paths.LogsDir);
+
+            Directory.CreateDirectory(logFolderPath);
+
             var logFileName = $"{AppConstants.Paths.LogFilePrefix}{DateTime.Now.ToString(AppConstants.Log.FileDateFormat)}{AppConstants.Paths.LogFileExtension}";
-            _currentLogFile = Path.Combine(_logFolderPath, logFileName);
-            
-            try
-            {
-                _logWriter = new StreamWriter(_currentLogFile, true) { AutoFlush = true };
-                _logWriter.WriteLine($"========== {AppConstants.Log.AppName} 启动于 {DateTime.Now.ToString(AppConstants.Log.EntryDateFormat)} ==========");
-            }
-            catch (Exception ex)
-            {
-                System.Diagnostics.Debug.WriteLine($"[LogService] 创建日志写入器失败: {ex.Message}");
-            }
+            _currentLogFile = Path.Combine(logFolderPath, logFileName);
+
+            _serilogLogger = new LoggerConfiguration()
+                .MinimumLevel.Debug()
+                .WriteTo.File(
+                    _currentLogFile,
+                    outputTemplate: "[{Timestamp:HH:mm:ss}] [{Level:u3}] {Message:lj}{NewLine}",
+                    fileSizeLimitBytes: 10 * 1024 * 1024,
+                    rollOnFileSizeLimit: true,
+                    retainedFileCountLimit: 10,
+                    shared: true)
+                .CreateLogger();
+
+            _serilogLogger.Information("{AppName} 启动于 {StartTime}", AppConstants.Log.AppName, DateTime.Now.ToString(AppConstants.Log.EntryDateFormat));
 
             CleanupOldLogs();
-            
+
             _cleanupTimer = new Timer(_ => CleanupOldLogs(), null, TimeSpan.FromHours(1), TimeSpan.FromHours(1));
         }
 
         public void LogInfo(string message)
         {
             AddLog("INFO", message);
-            Debug.WriteLine($"[INFO] {message}");
+            _serilogLogger.Information("{Message}", message);
+        }
+
+        public void LogInfo(string messageTemplate, params object[] args)
+        {
+            AddLog("INFO", string.Format(messageTemplate, args));
+            _serilogLogger.Information(messageTemplate, args);
         }
 
         public void LogWarning(string message)
         {
             AddLog("WARN", message);
-            Debug.WriteLine($"[WARN] {message}");
+            _serilogLogger.Warning("{Message}", message);
+        }
+
+        public void LogWarning(string messageTemplate, params object[] args)
+        {
+            AddLog("WARN", string.Format(messageTemplate, args));
+            _serilogLogger.Warning(messageTemplate, args);
         }
 
         public void LogError(string message)
         {
             AddLog("ERROR", message);
-            Debug.WriteLine($"[ERROR] {message}");
+            _serilogLogger.Error("{Message}", message);
+        }
+
+        public void LogError(string messageTemplate, params object[] args)
+        {
+            AddLog("ERROR", string.Format(messageTemplate, args));
+            _serilogLogger.Error(messageTemplate, args);
         }
 
         private void AddLog(string level, string message)
@@ -110,24 +135,7 @@ namespace SmartDeployTool.Services
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"[LogService] UI日志添加失败: {ex.Message}");
-            }
-
-            WriteToFile(entry);
-        }
-
-        private void WriteToFile(LogEntry entry)
-        {
-            try
-            {
-                lock (_lock)
-                {
-                    _logWriter?.WriteLine($"[{entry.Timestamp.ToString(AppConstants.Log.TimeFormat)}] [{entry.Level}] {entry.Message}");
-                }
-            }
-            catch (Exception ex)
-            {
-                System.Diagnostics.Debug.WriteLine($"[LogService] 写入日志文件失败: {ex.Message}");
+                Debug.WriteLine($"[LogService] UI日志添加失败: {ex.Message}");
             }
         }
 
@@ -135,9 +143,14 @@ namespace SmartDeployTool.Services
         {
             try
             {
-                var files = Directory.GetFiles(_logFolderPath, AppConstants.Paths.LogFileSearchPattern);
+                var appDir = AppDomain.CurrentDomain.BaseDirectory;
+                var logFolderPath = Path.Combine(appDir, AppConstants.Paths.DataDir, AppConstants.Paths.LogsDir);
+
+                if (!Directory.Exists(logFolderPath)) return;
+
+                var files = Directory.GetFiles(logFolderPath, AppConstants.Paths.LogFileSearchPattern);
                 var threshold = DateTime.Now.AddDays(-AppConstants.Log.RetentionDays);
-                
+
                 foreach (var file in files)
                 {
                     try
@@ -150,13 +163,13 @@ namespace SmartDeployTool.Services
                     }
                     catch (Exception ex)
                     {
-                        System.Diagnostics.Debug.WriteLine($"[LogService] 删除日志文件失败: {file} - {ex.Message}");
+                        Debug.WriteLine($"[LogService] 删除日志文件失败: {file} - {ex.Message}");
                     }
                 }
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"[LogService] 清理旧日志失败: {ex.Message}");
+                Debug.WriteLine($"[LogService] 清理旧日志失败: {ex.Message}");
             }
         }
 
@@ -164,20 +177,15 @@ namespace SmartDeployTool.Services
         {
             _isDisposed = true;
             _cleanupTimer?.Dispose();
-            
+
             try
             {
-                lock (_lock)
-                {
-                    _logWriter?.WriteLine($"========== {AppConstants.Log.AppName} 关闭于 {DateTime.Now.ToString(AppConstants.Log.EntryDateFormat)} ==========");
-                    _logWriter?.WriteLine();
-                    _logWriter?.Flush();
-                    _logWriter?.Dispose();
-                }
+                _serilogLogger.Information("{AppName} 关闭于 {StartTime}", AppConstants.Log.AppName, DateTime.Now.ToString(AppConstants.Log.EntryDateFormat));
+                (_serilogLogger as IDisposable)?.Dispose();
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"[LogService] 释放日志资源失败: {ex.Message}");
+                Debug.WriteLine($"[LogService] 释放日志资源失败: {ex.Message}");
             }
         }
     }

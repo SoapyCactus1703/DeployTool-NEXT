@@ -2,6 +2,7 @@ using System;
 using System.Threading.Tasks;
 using System.Windows;
 using Microsoft.Extensions.DependencyInjection;
+using SmartDeployTool.Constants;
 using SmartDeployTool.Controls;
 using SmartDeployTool.Services;
 using SmartDeployTool.ViewModels;
@@ -111,9 +112,14 @@ namespace SmartDeployTool
             services.AddSingleton<IHardwareMonitorService, HardwareMonitorService>();
             services.AddSingleton<ISettingsService, SettingsService>();
             services.AddSingleton<ISystemOptimizationService, SystemOptimizationService>();
-            services.AddSingleton<IUpdateService, UpdateService>();
+            services.AddHttpClient<IUpdateService, UpdateService>(client =>
+            {
+                client.DefaultRequestHeaders.Add("User-Agent", AppConstants.Update.UserAgent);
+                client.Timeout = TimeSpan.FromMinutes(10);
+            });
             services.AddSingleton<INetworkConfigService, NetworkConfigService>();
             services.AddSingleton<IDeploymentConfigService, DeploymentConfigService>();
+            services.AddSingleton<IConfigValidationService, ConfigValidationService>();
             services.AddSingleton<IInstallExecutor, InstallExecutor>();
             services.AddSingleton<ICpuDetectionService, CpuDetectionService>();
             services.AddSingleton<IDialogService, DialogService>();
@@ -125,11 +131,29 @@ namespace SmartDeployTool
             services.AddSingleton<IDispatcherService, WpfDispatcherService>();
             services.AddSingleton<IWpsActivationService, WpsActivationService>();
 
-            services.AddSingleton<MainViewModel>();
+            services.AddSingleton<IAppInitializationService, AppInitializationService>();
+            services.AddSingleton<IHardwareUpdateService, HardwareUpdateService>();
+            services.AddSingleton<INavigationService>(sp =>
+            {
+                var pageMap = new Dictionary<int, ViewModelBase>
+                {
+                    [1] = sp.GetRequiredService<SystemOverviewViewModel>(),
+                    [2] = sp.GetRequiredService<DeploymentViewModel>(),
+                    [3] = sp.GetRequiredService<OptimizationViewModel>(),
+                    [4] = sp.GetRequiredService<DriverInstallViewModel>()
+                };
+                var initActions = new Dictionary<int, Func<Task>?>
+                {
+                    [4] = sp.GetRequiredService<DriverInstallViewModel>().InitializeAsync
+                };
+                return new NavigationService(sp.GetRequiredService<ILogService>(), pageMap, initActions);
+            });
+
             services.AddSingleton<SystemOverviewViewModel>();
             services.AddSingleton<DeploymentViewModel>();
             services.AddSingleton<OptimizationViewModel>();
             services.AddSingleton<DriverInstallViewModel>();
+            services.AddSingleton<MainViewModel>();
             services.AddTransient<UpdateViewModel>();
             services.AddTransient<SystemDetailViewModel>();
             services.AddTransient<CustomDeploymentViewModel>();
@@ -146,7 +170,7 @@ namespace SmartDeployTool
         {
             try
             {
-                await Task.Delay(3000);
+                await Task.Delay(AppConstants.Timing.UpdateCheckDelayMs);
 
                 var updateService = _serviceProvider?.GetRequiredService<IUpdateService>();
                 var dialogService = _serviceProvider?.GetRequiredService<IDialogService>();

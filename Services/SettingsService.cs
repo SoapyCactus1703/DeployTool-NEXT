@@ -12,8 +12,18 @@ namespace SmartDeployTool.Services
         void Load();
     }
 
+    public class WindowSettings
+    {
+        public double Top { get; set; } = double.NaN;
+        public double Left { get; set; } = double.NaN;
+        public double Width { get; set; } = double.NaN;
+        public double Height { get; set; } = double.NaN;
+        public int WindowState { get; set; }
+    }
+
     public class AppSettings
     {
+        public WindowSettings? Window { get; set; }
     }
 
     public class SettingsService : ISettingsService

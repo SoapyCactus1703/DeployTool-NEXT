@@ -1,5 +1,4 @@
 using System;
-using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -31,7 +30,7 @@ namespace SmartDeployTool.ViewModels
         private bool _isConfirmButtonVisible;
         private string _cancelButtonText = "取消";
 
-        public ObservableCollection<string> Logs { get; } = new();
+        public RangeObservableCollection<string> Logs { get; } = new();
 
         public string PlanName => _plan.Name;
         public string CurrentTask { get => _currentTask; set => SetProperty(ref _currentTask, value); }
@@ -100,14 +99,14 @@ namespace SmartDeployTool.ViewModels
             IsCancelButtonVisible = false;
             IsConfirmButtonVisible = true;
 
+            AddLog("");
+            AddLog("─────────────────────────────");
+
             if (_isCancelled)
             {
                 Subtitle = "部署已取消";
-                AddLog("");
-                AddLog("========== 部署取消 ==========");
-                AddLog("取消原因: 用户主动取消部署");
-                AddLog("说明: 当前正在执行的操作已完成，后续操作已跳过");
-                AddLog("================================");
+                AddLog("部署已取消");
+                AddLog("当前正在执行的操作已完成，后续操作已跳过");
             }
 
             if (_result != null)
@@ -117,11 +116,14 @@ namespace SmartDeployTool.ViewModels
                 if (!_isCancelled)
                 {
                     Subtitle = $"完成 - 成功: {summary.SuccessCount}, 失败: {summary.FailedCount}, 跳过: {summary.SkippedCount}";
+                    AddLog($"部署完成！");
+                    AddLog($"成功 {summary.SuccessCount} 项 | 失败 {summary.FailedCount} 项 | 跳过 {summary.SkippedCount} 项");
                 }
                 else
                 {
                     var cancelledCount = _result.Results.Count(r => r.Status == InstallStatus.Cancelled);
                     Subtitle = $"已取消 - 成功: {summary.SuccessCount}, 失败: {summary.FailedCount}, 取消: {cancelledCount}";
+                    AddLog($"成功 {summary.SuccessCount} 项 | 失败 {summary.FailedCount} 项 | 取消 {cancelledCount} 项");
                 }
 
                 StatusMessage = $"总耗时: {summary.TotalDuration:hh\\:mm\\:ss}";
@@ -129,16 +131,16 @@ namespace SmartDeployTool.ViewModels
                 if (summary.RequiresRestart)
                 {
                     AddLog("");
-                    AddLog("注意: 部分软件安装后需要重启计算机");
+                    AddLog("⚠ 部分软件安装后需要重启计算机");
                 }
 
                 if (summary.FailedItems.Any())
                 {
                     AddLog("");
-                    AddLog("--- 失败项目 ---");
+                    AddLog("失败的项目：");
                     foreach (var item in summary.FailedItems)
                     {
-                        AddLog(item);
+                        AddLog($"  ✗ {item}");
                     }
                 }
 
@@ -148,10 +150,10 @@ namespace SmartDeployTool.ViewModels
                     if (cancelledItems.Any())
                     {
                         AddLog("");
-                        AddLog("--- 已取消项目 ---");
+                        AddLog("已取消的项目：");
                         foreach (var item in cancelledItems)
                         {
-                            AddLog($"○ {item.SoftwareName}: 用户取消部署，未执行");
+                            AddLog($"  ○ {item.SoftwareName}");
                         }
                     }
                 }
@@ -159,13 +161,15 @@ namespace SmartDeployTool.ViewModels
                 if (summary.ArchivesRequiringManualAction.Any())
                 {
                     AddLog("");
-                    AddLog("--- 需手动解压运行的压缩包 ---");
+                    AddLog("需要手动解压运行的文件：");
                     foreach (var archive in summary.ArchivesRequiringManualAction)
                     {
-                        AddLog($"[{archive.ArchiveType}] {archive.FileName} - {archive.Name}");
+                        AddLog($"  ! [{archive.ArchiveType}] {archive.Name}");
                     }
                 }
             }
+
+            AddLog("─────────────────────────────");
         }
 
         private void Executor_ProgressChanged(object? sender, InstallProgress e)
@@ -196,11 +200,21 @@ namespace SmartDeployTool.ViewModels
                 _ => "?"
             };
 
-            AddLog($"{icon} {e.SoftwareName}: {e.Message}");
+            var message = e.Status switch
+            {
+                InstallStatus.Success => e.RequiresRestart ? "安装成功（需重启）" : "安装成功",
+                InstallStatus.Failed => $"安装失败 - {e.Message}",
+                InstallStatus.Skipped => "已跳过",
+                InstallStatus.ManualRequired => "需手动解压运行",
+                InstallStatus.Cancelled => "已取消",
+                _ => e.Message
+            };
+
+            AddLog($"{icon} {e.SoftwareName} - {message}");
 
             if (_isCancelling && e.Status != InstallStatus.Cancelled)
             {
-                AddLog($"  → 当前操作已完成，后续操作将跳过");
+                AddLog("  → 当前操作已完成，后续操作将跳过");
             }
         }
 
@@ -211,16 +225,14 @@ namespace SmartDeployTool.ViewModels
 
         public void AddLog(string message)
         {
-            var timestamp = DateTime.Now.ToString("HH:mm:ss");
-            Logs.Add($"[{timestamp}] {message}");
-
-            if (Logs.Count > 500)
+            lock (_logLock)
             {
-                var keepItems = Logs.Skip(Logs.Count - 400).ToList();
-                Logs.Clear();
-                foreach (var item in keepItems)
+                Logs.Add(message);
+
+                if (Logs.Count > 500)
                 {
-                    Logs.Add(item);
+                    var keepItems = Logs.Skip(Logs.Count - 400).ToList();
+                    Logs.ReplaceAll(keepItems);
                 }
             }
         }
@@ -248,8 +260,7 @@ namespace SmartDeployTool.ViewModels
                 Subtitle = "正在取消 - 等待当前操作完成...";
                 CurrentTask = "等待当前操作完成...";
                 AddLog("");
-                AddLog(">>> 用户请求取消部署");
-                AddLog(">>> 等待当前操作完成后停止...");
+                AddLog(">>> 用户请求取消部署，等待当前操作完成...");
 
                 _cts.Cancel();
                 _executor.Cancel();

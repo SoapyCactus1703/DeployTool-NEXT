@@ -12,7 +12,7 @@ namespace SmartDeployTool.Services
         string ServerIp { get; }
         string ShareName { get; }
         string LocalCachePath { get; }
-        string WpsActivationKey { get; }
+        byte[] GetEncryptedActivationKeyBytes();
         bool IsWpsActivationEncrypted { get; }
         string GiteeRepo { get; }
         string ServerBasePath { get; }
@@ -36,7 +36,11 @@ namespace SmartDeployTool.Services
         public string ServerIp => _configuration.Network.ServerIp;
         public string ShareName => _configuration.Network.ShareName;
         public string LocalCachePath => _configuration.Network.LocalCachePath;
-        public string WpsActivationKey => _configuration.WpsActivation?.ActivationKey ?? string.Empty;
+        public byte[] GetEncryptedActivationKeyBytes()
+        {
+            var key = _configuration.WpsActivation?.ActivationKey ?? string.Empty;
+            return string.IsNullOrEmpty(key) ? Array.Empty<byte>() : System.Text.Encoding.UTF8.GetBytes(key);
+        }
         public bool IsWpsActivationEncrypted => _configuration.WpsActivation?.Encrypted ?? false;
         public string GiteeRepo => _configuration.Update?.GiteeRepo ?? AppConstants.Update.DefaultGiteeRepo;
 

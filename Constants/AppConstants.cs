@@ -97,6 +97,21 @@ namespace SmartDeployTool.Constants
             public const string Activation = "activation";
         }
 
+        public static class PowerPlan
+        {
+            public const string HighPerformance = "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c";
+            public const string PowerSaver = "a1841308-3541-4fab-bc81-f71556f20b4a";
+            public const string Balanced = "381b4222-f694-41f0-9685-ff5bb260df2e";
+        }
+
+        public static class Timing
+        {
+            public const int UpdateCheckDelayMs = 3000;
+            public const int ProgressAnimationIntervalMs = 30;
+            public const int HardwareUpdateIntervalMs = 1000;
+            public const int UptimeUpdateIntervalSeconds = 30;
+        }
+
         public static class Registry
         {
             public const string WindowsNtCurrentVersion = @"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion";
@@ -158,6 +173,43 @@ namespace SmartDeployTool.Constants
             public const string CompatibleIdMarker = "CompatibleID";
             public const string ManagerPrintStart = "{manager_print";
             public const string ManagerPrintEnd = "}manager_print";
+
+            public static readonly string[] SkipHwidPrefixes =
+            {
+                "STORAGE\\Volume",
+                "SWD\\",
+                "HTREE\\",
+                "ROOT\\",
+                "ACPI\\PNP0C",
+                "ACPI\\VEN_PNP&DEV_0C",
+                "*PNP0C",
+                "ACPI\\GenuineIntel",
+                "*GenuineIntel",
+                "ACPI\\Processor",
+                "GenCdRom",
+                "DISPLAY\\",
+                "{1ed2bbf9-",
+                "{71a27cdd-",
+                "HID\\",
+            };
+
+            public static readonly string[] SkipNames =
+            {
+                "Motherboard resources",
+                "ACPI Fan",
+                "Volume",
+                "Local Print Queue",
+                "Microsoft Hyper-V",
+                "System timer",
+                "System CMOS",
+                "Programmable interrupt controller",
+                "High precision event timer",
+                "Numeric data processor",
+                "PCI standard host CPU bridge",
+                "PCI standard ISA bridge",
+                "Composite Bus Enumerator",
+                "Microsoft Basic Display Adapter",
+            };
         }
     }
 }

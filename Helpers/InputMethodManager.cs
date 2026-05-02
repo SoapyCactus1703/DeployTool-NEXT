@@ -1,8 +1,10 @@
 using System;
 using System.Runtime.InteropServices;
+using System.Runtime.Versioning;
 
 namespace SmartDeployTool.Helpers
 {
+    [SupportedOSPlatform("windows")]
     public static class InputMethodManager
     {
         [DllImport("imm32.dll")]
