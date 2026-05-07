@@ -213,7 +213,7 @@ namespace SmartDeployTool.Services
                         Category = AppConstants.Paths.MsAppsDir,
                         File = app.Directory,
                         InstallerType = AppConstants.Install.InstallerTypeAppx,
-                        TimeoutSeconds = AppConstants.Install.MsAppsTimeoutSeconds,
+                        TimeoutSeconds = _appConfigProvider.MsAppsTimeoutSeconds,
                         Order = app.Order
                     });
                 }
@@ -301,7 +301,7 @@ namespace SmartDeployTool.Services
                     : (archiveType ?? "nsis"),
                 CommandPrefix = config?.CommandPrefix ?? "",
                 WaitForExit = config?.WaitForExit ?? true,
-                TimeoutSeconds = config?.TimeoutSeconds > 0 ? Math.Max(config.TimeoutSeconds, 30) : 300,
+                TimeoutSeconds = config?.TimeoutSeconds > 0 ? Math.Max(config.TimeoutSeconds, _appConfigProvider.MinTimeoutSeconds) : _appConfigProvider.DefaultTimeoutSeconds,
                 Order = order,
                 IsArchive = archiveType != null,
                 ArchiveType = archiveType ?? "",

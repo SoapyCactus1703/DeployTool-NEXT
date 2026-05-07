@@ -137,12 +137,22 @@ namespace SmartDeployTool.ViewModels
 
         private void OpenFlowDialog(DeploymentPlanInfo planInfo)
         {
-            if (planInfo.NotAdapted)
+            if (planInfo.IsNotAdapted)
             {
-                _dialogService.ShowWarning(
-                    $"抱歉，{planInfo.Name} 暂未适配，敬请期待后续版本更新。", 
-                    "未适配提示");
-                return;
+                var message = planInfo.NotAdaptedMessage;
+
+                if (planInfo.NotAdaptedAllowContinue)
+                {
+                    if (!_dialogService.ShowConfirm(message + "\n\n是否仍然继续？", "未适配提示"))
+                    {
+                        return;
+                    }
+                }
+                else
+                {
+                    _dialogService.ShowWarning(message, "未适配提示");
+                    return;
+                }
             }
 
             var plan = _configService.LoadPlan(planInfo.Category, planInfo.FileName);
@@ -162,6 +172,25 @@ namespace SmartDeployTool.ViewModels
 
         private void OpenCustomDeploymentDialog()
         {
+            var config = _configService.GetCustomDeploymentConfig();
+            if (config != null && config.IsNotAdapted)
+            {
+                var message = config.NotAdaptedMessage;
+
+                if (config.NotAdaptedAllowContinue)
+                {
+                    if (!_dialogService.ShowConfirm(message + "\n\n是否仍然继续？", "未适配提示"))
+                    {
+                        return;
+                    }
+                }
+                else
+                {
+                    _dialogService.ShowWarning(message, "未适配提示");
+                    return;
+                }
+            }
+
             _dialogService.ShowCustomDeploymentDialog();
         }
     }

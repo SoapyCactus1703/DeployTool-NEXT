@@ -14,6 +14,7 @@ namespace SmartDeployTool.ViewModels
         private readonly ILogService _logService;
         private readonly IDialogService _dialogService;
         private readonly IThemeService _themeService;
+        private readonly IAppConfigProvider _appConfigProvider;
         private System.Windows.Threading.DispatcherTimer? _progressAnimationTimer;
         private double _targetProgress;
 
@@ -26,6 +27,8 @@ namespace SmartDeployTool.ViewModels
         private bool _showInitializationProgress = true;
 
         public ViewModelBase CurrentViewModel => _navigationService.CurrentViewModel;
+
+        public INavigationService NavigationService => _navigationService;
 
         public int SelectedNavIndex
         {
@@ -96,6 +99,7 @@ namespace SmartDeployTool.ViewModels
             ILogService logService,
             IDialogService dialogService,
             IThemeService themeService,
+            IAppConfigProvider appConfigProvider,
             SystemOverviewViewModel systemOverviewViewModel,
             DeploymentViewModel deploymentViewModel,
             OptimizationViewModel optimizationViewModel,
@@ -107,6 +111,7 @@ namespace SmartDeployTool.ViewModels
             _logService = logService;
             _dialogService = dialogService;
             _themeService = themeService;
+            _appConfigProvider = appConfigProvider;
 
             SystemOverviewViewModel = systemOverviewViewModel;
             DeploymentViewModel = deploymentViewModel;
@@ -190,7 +195,7 @@ namespace SmartDeployTool.ViewModels
         {
             _progressAnimationTimer = new System.Windows.Threading.DispatcherTimer
             {
-                Interval = TimeSpan.FromMilliseconds(AppConstants.Timing.ProgressAnimationIntervalMs)
+                Interval = TimeSpan.FromMilliseconds(_appConfigProvider.ProgressAnimationIntervalMs)
             };
             _progressAnimationTimer.Tick += OnProgressAnimationTick;
             _progressAnimationTimer.Start();

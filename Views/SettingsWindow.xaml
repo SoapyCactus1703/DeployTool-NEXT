@@ -152,7 +152,7 @@
 
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                         <Button Content="关闭" Style="{StaticResource SecondaryButtonStyle}"
-                                Width="90" Height="36" Click="CancelButton_Click"/>
+                                Width="90" Height="36" Click="CloseButton_Click"/>
                     </StackPanel>
                 </Grid>
             </Border>

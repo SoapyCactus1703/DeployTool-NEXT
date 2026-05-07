@@ -4,6 +4,9 @@
   "version": "2.4",
   "category": "办公电脑",
   "type": "旧电脑",
+  "not_adapted": {
+    "enabled": false
+  },
   "execution_mode": "sequential",
   "migrate_users": {
     "enabled": false,

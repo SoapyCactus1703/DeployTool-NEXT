@@ -13,7 +13,12 @@ namespace SmartDeployTool.Helpers
             {
                 return $"{gb / 1024:F1} TB";
             }
-            return $"{gb:F0} GB";
+            if (gb >= 1)
+            {
+                return $"{gb:F0} GB";
+            }
+            var mb = bytes / 1024.0 / 1024.0;
+            return mb >= 1 ? $"{mb:F0} MB" : $"{bytes / 1024.0:F0} KB";
         }
 
         public static string FormatNetworkSpeed(float bytesPerSecond)
@@ -35,7 +40,7 @@ namespace SmartDeployTool.Helpers
 
         public static string FormatTemperature(float temperature)
         {
-            return temperature > 0 ? $"{(int)temperature}°C" : "--°C";
+            return !float.IsNaN(temperature) && temperature >= 0 ? $"{(int)temperature}°C" : "--°C";
         }
 
         public static string FormatFrequency(float frequencyMhz)
@@ -93,9 +98,7 @@ namespace SmartDeployTool.Helpers
                     throw new ArgumentException($"参数包含危险字符 '{c}'", nameof(arg));
             }
 
-            return arg.Replace("^", "^^")
-                      .Replace("\"", "^\"")
-                      .Replace(" ", "^ ");
+            return arg.Replace("\"", "^\"");
         }
     }
 }

@@ -52,13 +52,26 @@ namespace SmartDeployTool.Views
             }
         }
 
-        private void DeploymentProgressWindow_Loaded(object sender, RoutedEventArgs e)
+        private async void DeploymentProgressWindow_Loaded(object sender, RoutedEventArgs e)
         {
-            _ = ViewModel.ExecuteDeploymentAsync();
+            try
+            {
+                await ViewModel.ExecuteDeploymentAsync();
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"部署执行异常: {ex.Message}");
+            }
         }
 
         private void CloseButton_Click(object sender, RoutedEventArgs e)
         {
+            if (!ViewModel.IsCompleted)
+            {
+                if (ViewModel.IsCancelButtonVisible)
+                    ViewModel.CancelCommand.Execute(null);
+                return;
+            }
             Close();
         }
 
@@ -66,7 +79,6 @@ namespace SmartDeployTool.Views
         {
             Close();
         }
-
         protected override void OnClosed(System.EventArgs e)
         {
             ViewModel.PropertyChanged -= ViewModel_PropertyChanged;

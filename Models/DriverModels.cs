@@ -52,7 +52,7 @@ namespace SmartDeployTool.Models
         public string HwidReg { get; set; } = string.Empty;
         /// <summary>设备类别</summary>
         public string Class { get; set; } = string.Empty;
-        /// <summary>配置标志</summary>
+        [System.Obsolete("未被业务逻辑使用，计划在未来版本移除")]
         public string ConfigFlags { get; set; } = string.Empty;
         /// <summary>设备状态（枚举）</summary>
         public DriverDeviceStatus DeviceStatus { get; set; } = DriverDeviceStatus.Unknown;
@@ -126,13 +126,13 @@ namespace SmartDeployTool.Models
         public string Hwid { get; set; } = string.Empty;
         /// <summary>INF 文件名</summary>
         public string Inf { get; set; } = string.Empty;
-        /// <summary>驱动评分</summary>
+        [System.Obsolete("未被业务逻辑使用，计划在未来版本移除")]
         public string Score { get; set; } = string.Empty;
-        /// <summary>签名信息</summary>
+        [System.Obsolete("未被业务逻辑使用，计划在未来版本移除")]
         public string Signat { get; set; } = string.Empty;
-        /// <summary>驱动包名称</summary>
+        [System.Obsolete("未被业务逻辑使用，计划在未来版本移除")]
         public string PackName { get; set; } = string.Empty;
-        /// <summary>驱动段名称</summary>
+        [System.Obsolete("未被业务逻辑使用，计划在未来版本移除")]
         public string DrvSection { get; set; } = string.Empty;
     }
 

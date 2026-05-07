@@ -9,10 +9,12 @@ namespace SmartDeployTool.Services
     public class SdioLogParser
     {
         private readonly ILogService _logService;
+        private readonly IAppConfigProvider _appConfigProvider;
 
-        public SdioLogParser(ILogService logService)
+        public SdioLogParser(ILogService logService, IAppConfigProvider appConfigProvider)
         {
             _logService = logService;
+            _appConfigProvider = appConfigProvider;
         }
 
         public SdioScanResult ParseLog(string logPath)
@@ -21,7 +23,7 @@ namespace SmartDeployTool.Services
 
             try
             {
-                var gbkEncoding = System.Text.Encoding.GetEncoding(AppConstants.Drivers.SdioEncoding);
+                var gbkEncoding = System.Text.Encoding.GetEncoding(_appConfigProvider.SdioEncoding);
                 var lines = System.IO.File.ReadAllLines(logPath, gbkEncoding);
                 ParseDevicesFromLog(lines, result);
             }

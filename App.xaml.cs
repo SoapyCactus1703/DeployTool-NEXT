@@ -114,8 +114,9 @@ namespace SmartDeployTool
             services.AddSingleton<ISystemOptimizationService, SystemOptimizationService>();
             services.AddHttpClient<IUpdateService, UpdateService>(client =>
             {
-                client.DefaultRequestHeaders.Add("User-Agent", AppConstants.Update.UserAgent);
-                client.Timeout = TimeSpan.FromMinutes(10);
+                var config = services.BuildServiceProvider().GetRequiredService<IAppConfigProvider>();
+                client.DefaultRequestHeaders.Add("User-Agent", config.UserAgent);
+                client.Timeout = TimeSpan.FromMinutes(config.HttpTimeoutMinutes);
             });
             services.AddSingleton<INetworkConfigService, NetworkConfigService>();
             services.AddSingleton<IDeploymentConfigService, DeploymentConfigService>();
@@ -170,7 +171,10 @@ namespace SmartDeployTool
         {
             try
             {
-                await Task.Delay(AppConstants.Timing.UpdateCheckDelayMs);
+                var configProvider = _serviceProvider?.GetRequiredService<IAppConfigProvider>();
+                if (configProvider == null) return;
+
+                await Task.Delay(configProvider.CheckDelayMs);
 
                 var updateService = _serviceProvider?.GetRequiredService<IUpdateService>();
                 var dialogService = _serviceProvider?.GetRequiredService<IDialogService>();

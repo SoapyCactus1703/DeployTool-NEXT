@@ -63,7 +63,7 @@ namespace SmartDeployTool.Models
     /// </summary>
     public class DriverOptionalItem : OptionalItemBase
     {
-        /// <summary>是否安装.NET Framework</summary>
+        [System.Obsolete("未被业务逻辑使用，计划在未来版本移除")]
         [JsonPropertyName("install_dotnet")]
         public bool InstallDotnet { get; set; }
     }

@@ -37,9 +37,12 @@ namespace SmartDeployTool.Services
     {
         private readonly HttpClient _httpClient;
         private readonly ILogService _logService;
+        private readonly IAppConfigProvider _appConfigProvider;
         private readonly string _giteeRepo;
-        private const string ApiBaseUrl = AppConstants.Update.GiteeApiBaseUrl;
-        
+        private readonly string _apiBaseUrl;
+        private readonly string _releaseUrlTemplate;
+        private readonly string _defaultReleaseNotes;
+
         public string CurrentVersion { get; }
         public string OldVersionBackupName => AppConstants.Update.OldBackupSuffix;
 
@@ -50,7 +53,7 @@ namespace SmartDeployTool.Services
             get { lock (_updateInfoLock) { return _updateInfoUrl; } }
             private set { lock (_updateInfoLock) { _updateInfoUrl = value; } }
         }
-        
+
         public event EventHandler<DownloadProgressEventArgs>? DownloadProgressChanged;
         public event EventHandler<string>? UpdateError;
 
@@ -58,8 +61,12 @@ namespace SmartDeployTool.Services
         {
             _httpClient = httpClient;
             _logService = logService;
+            _appConfigProvider = appConfigProvider;
             _giteeRepo = appConfigProvider.GiteeRepo;
-            
+            _apiBaseUrl = appConfigProvider.ApiBaseUrl;
+            _releaseUrlTemplate = appConfigProvider.ReleaseUrlTemplate;
+            _defaultReleaseNotes = appConfigProvider.DefaultReleaseNotes;
+
             CurrentVersion = AppVersion.Version;
         }
 
@@ -68,7 +75,7 @@ namespace SmartDeployTool.Services
             try
             {
                 _logService.LogInfo($"正在检查更新，当前版本: v{CurrentVersion}");
-                var url = $"{ApiBaseUrl}/repos/{_giteeRepo}/releases/latest";
+                var url = $"{_apiBaseUrl}/repos/{_giteeRepo}/releases/latest";
                 var response = await _httpClient.GetStringAsync(url).ConfigureAwait(false);
                 var release = JsonSerializer.Deserialize<GiteeRelease>(response);
                 
@@ -80,7 +87,7 @@ namespace SmartDeployTool.Services
                 var updateInfo = new UpdateInfo
                 {
                     Version = latestVersion,
-                    ReleaseNotes = release.Body ?? AppConstants.Update.DefaultReleaseNotes,
+                    ReleaseNotes = release.Body ?? _defaultReleaseNotes,
                     DownloadUrl = "",
                     ReleaseDate = release.PublishedAt,
                     ReleaseName = release.Name ?? $"v{latestVersion}"
@@ -325,9 +332,9 @@ namespace SmartDeployTool.Services
             
             var script = $@"@echo off
 chcp 65001 >nul
-title {AppConstants.Log.AppName} - 自动更新程序
+title {_appConfigProvider.AppName} - 自动更新程序
 echo ========================================
-echo    {AppConstants.Log.AppName} - 自动更新程序
+echo    {_appConfigProvider.AppName} - 自动更新程序
 echo ========================================
 echo.
 
@@ -396,8 +403,8 @@ exit
         public void OpenReleasePage()
         {
             var url = !string.IsNullOrEmpty(UpdateInfoUrl) 
-                ? UpdateInfoUrl 
-                : string.Format(AppConstants.Update.GiteeReleaseUrlTemplate, _giteeRepo);
+                ? _updateInfoUrl
+                : string.Format(_releaseUrlTemplate, _giteeRepo);
             
             Process.Start(new ProcessStartInfo
             {

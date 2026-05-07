@@ -4,5 +4,9 @@
   "version": "0.1",
   "category": "教学一体机",
   "brand": "Hisense",
-  "not_adapted": true
+  "not_adapted": {
+    "enabled": true,
+    "message": "海信教学一体机暂未适配，敬请期待后续版本更新。",
+    "allow_continue": false
+  }
 }

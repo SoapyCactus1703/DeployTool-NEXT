@@ -1,0 +1,6 @@
+git clean -fd deploy_native/git clean -fd deploy_native/[package]
+name = "deploy_native"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]

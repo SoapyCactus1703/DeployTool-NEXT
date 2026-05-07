@@ -217,12 +217,20 @@ namespace SmartDeployTool.Converters
 
     public class BoolToAccentFgConverter : IValueConverter
     {
+        private static readonly SolidColorBrush FallbackSecondaryBrush;
+
+        static BoolToAccentFgConverter()
+        {
+            FallbackSecondaryBrush = new SolidColorBrush(Color.FromRgb(0x6B, 0x72, 0x80));
+            FallbackSecondaryBrush.Freeze();
+        }
+
         public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
         {
             if (value is true)
                 return Brushes.White;
             return Application.Current?.TryFindResource("SecondaryTextBrush") as Brush
-                   ?? new SolidColorBrush(Color.FromRgb(0x6B, 0x72, 0x80));
+                   ?? FallbackSecondaryBrush;
         }
 
         public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)

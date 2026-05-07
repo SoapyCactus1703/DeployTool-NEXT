@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace SmartDeployTool.Models
@@ -32,6 +33,47 @@ namespace SmartDeployTool.Models
         /// <summary>可选组件配置</summary>
         [JsonPropertyName("optionalComponents")]
         public OptionalComponentsConfig? OptionalComponents { get; set; }
+
+        [JsonPropertyName("not_adapted")]
+        public JsonElement NotAdaptedRaw { get; set; } = default;
+
+        [JsonIgnore]
+        public bool IsNotAdapted
+        {
+            get
+            {
+                if (NotAdaptedRaw.ValueKind == JsonValueKind.True) return true;
+                if (NotAdaptedRaw.ValueKind == JsonValueKind.False) return false;
+                if (NotAdaptedRaw.ValueKind == JsonValueKind.Object)
+                    return JsonSerializer.Deserialize<NotAdaptedConfig>(NotAdaptedRaw.GetRawText())?.Enabled ?? false;
+                return false;
+            }
+        }
+
+        [JsonIgnore]
+        public string NotAdaptedMessage
+        {
+            get
+            {
+                if (NotAdaptedRaw.ValueKind == JsonValueKind.Object)
+                {
+                    var config = JsonSerializer.Deserialize<NotAdaptedConfig>(NotAdaptedRaw.GetRawText());
+                    if (!string.IsNullOrEmpty(config?.Message)) return config.Message;
+                }
+                return "抱歉，自定义部署暂未适配，敬请期待后续版本更新。";
+            }
+        }
+
+        [JsonIgnore]
+        public bool NotAdaptedAllowContinue
+        {
+            get
+            {
+                if (NotAdaptedRaw.ValueKind == JsonValueKind.Object)
+                    return JsonSerializer.Deserialize<NotAdaptedConfig>(NotAdaptedRaw.GetRawText())?.AllowContinue ?? false;
+                return false;
+            }
+        }
     }
 
     /// <summary>

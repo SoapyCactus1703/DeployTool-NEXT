@@ -42,13 +42,15 @@ namespace SmartDeployTool.Services
     public class SystemOptimizationService : ISystemOptimizationService
     {
         private readonly ILogService _logService;
+        private readonly IAppConfigProvider _appConfigProvider;
 
         [DllImport("psapi.dll")]
         private static extern bool EmptyWorkingSet(IntPtr hProcess);
 
-        public SystemOptimizationService(ILogService logService)
+        public SystemOptimizationService(ILogService logService, IAppConfigProvider appConfigProvider)
         {
             _logService = logService;
+            _appConfigProvider = appConfigProvider;
         }
 
         public async Task CleanTempFilesAsync(CancellationToken ct = default)
@@ -505,9 +507,10 @@ namespace SmartDeployTool.Services
             return ProcessHelper.RunAsync(fileName, arguments, runAs, ct);
         }
 
-        private static Task<string> RunProcessWithOutputAsync(string fileName, string arguments, CancellationToken ct = default)
+        private static async Task<string> RunProcessWithOutputAsync(string fileName, string arguments, CancellationToken ct = default)
         {
-            return ProcessHelper.RunWithOutputAsync(fileName, arguments, ct);
+            var (output, _) = await ProcessHelper.RunWithOutputAsync(fileName, arguments, ct);
+            return output;
         }
 
         public void ExecuteSelfCleanup()
@@ -524,9 +527,9 @@ namespace SmartDeployTool.Services
                 var cleanupScript = Path.Combine(Path.GetTempPath(), "cleanup_deploytool.bat");
                 var scriptContent = $@"@echo off
 chcp 65001 >nul
-title 西林民高系统工具箱 - 清理程序
+title {_appConfigProvider.AppName} - 清理程序
 echo ========================================
-echo    西林民高系统工具箱 - 自动清理程序
+echo    {_appConfigProvider.AppName} - 自动清理程序
 echo ========================================
 echo.
 echo [信息] 正在等待程序退出...

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace SmartDeployTool.Models
@@ -52,9 +53,54 @@ namespace SmartDeployTool.Models
         [JsonPropertyName("file_name")]
         public string FileName { get; set; } = string.Empty;
 
-        /// <summary>标记是否未适配当前系统</summary>
         [JsonPropertyName("not_adapted")]
-        public bool NotAdapted { get; set; }
+        public JsonElement NotAdaptedRaw { get; set; } = default;
+
+        [JsonIgnore]
+        public bool IsNotAdapted => ParseNotAdaptedEnabled();
+
+        [JsonIgnore]
+        public string NotAdaptedMessage => ParseNotAdaptedMessage();
+
+        [JsonIgnore]
+        public bool NotAdaptedAllowContinue => ParseNotAdaptedAllowContinue();
+
+        private NotAdaptedConfig? ParseNotAdaptedConfig()
+        {
+            if (NotAdaptedRaw.ValueKind == JsonValueKind.Object)
+                return JsonSerializer.Deserialize<NotAdaptedConfig>(NotAdaptedRaw.GetRawText());
+            return null;
+        }
+
+        private bool ParseNotAdaptedEnabled()
+        {
+            if (NotAdaptedRaw.ValueKind == JsonValueKind.True) return true;
+            if (NotAdaptedRaw.ValueKind == JsonValueKind.False) return false;
+            return ParseNotAdaptedConfig()?.Enabled ?? false;
+        }
+
+        private string ParseNotAdaptedMessage()
+        {
+            var config = ParseNotAdaptedConfig();
+            return config?.Message ?? $"抱歉，{Name} 暂未适配，敬请期待后续版本更新。";
+        }
+
+        private bool ParseNotAdaptedAllowContinue()
+        {
+            return ParseNotAdaptedConfig()?.AllowContinue ?? false;
+        }
+    }
+
+    public class NotAdaptedConfig
+    {
+        [JsonPropertyName("enabled")]
+        public bool Enabled { get; set; }
+
+        [JsonPropertyName("message")]
+        public string? Message { get; set; }
+
+        [JsonPropertyName("allow_continue")]
+        public bool AllowContinue { get; set; }
     }
 
     /// <summary>

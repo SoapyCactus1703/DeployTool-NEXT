@@ -4,6 +4,9 @@
   "version": "2.4",
   "category": "教学一体机",
   "brand": "seewo",
+  "not_adapted": {
+    "enabled": false
+  },
   "execution_mode": "sequential",
   "migrate_users": {
     "enabled": true,

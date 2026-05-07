@@ -20,10 +20,12 @@ namespace SmartDeployTool.Services
     public class PawnIOService : IPawnIOService
     {
         private readonly ILogService _logService;
+        private readonly IAppConfigProvider _appConfigProvider;
 
-        public PawnIOService(ILogService logService)
+        public PawnIOService(ILogService logService, IAppConfigProvider appConfigProvider)
         {
             _logService = logService;
+            _appConfigProvider = appConfigProvider;
         }
 
         public bool IsPawnIOInstalled()
@@ -77,7 +79,7 @@ namespace SmartDeployTool.Services
                 var startInfo = new ProcessStartInfo
                 {
                     FileName = setupPath,
-                    Arguments = AppConstants.Drivers.PawnIOInstallArgs,
+                    Arguments = _appConfigProvider.PawnIOInstallArgs,
                     UseShellExecute = true,
                     Verb = "runas",
                     WindowStyle = ProcessWindowStyle.Hidden
@@ -99,9 +101,9 @@ namespace SmartDeployTool.Services
                 }
                 
                 _logService.LogInfo("[PawnIO] 等待系统注册驱动...");
-                await Task.Delay(AppConstants.PawnIO.WaitMilliseconds, ct).ConfigureAwait(false);
+                await Task.Delay(_appConfigProvider.PawnIOWaitMs, ct).ConfigureAwait(false);
 
-                for (int i = 0; i < AppConstants.PawnIO.MaxRetries; i++)
+                for (int i = 0; i < _appConfigProvider.PawnIOMaxRetries; i++)
                 {
                     ct.ThrowIfCancellationRequested();
                     if (IsPawnIOInstalled())
@@ -110,7 +112,7 @@ namespace SmartDeployTool.Services
                         return PawnIOInstallResult.Success;
                     }
                     _logService.LogInfo($"[PawnIO] 第 {i + 1} 次检测未通过，等待重试...");
-                    await Task.Delay(AppConstants.PawnIO.ShortWaitMilliseconds, ct).ConfigureAwait(false);
+                    await Task.Delay(_appConfigProvider.PawnIOShortWaitMs, ct).ConfigureAwait(false);
                 }
                 
                 _logService.LogWarning("[PawnIO] 驱动安装失败");
@@ -120,7 +122,7 @@ namespace SmartDeployTool.Services
             catch (Exception ex)
             {
                 _logService.LogError($"[PawnIO] 安装过程出错: {ex.Message}");
-                await Task.Delay(AppConstants.PawnIO.ShortWaitMilliseconds, ct).ConfigureAwait(false);
+                await Task.Delay(_appConfigProvider.PawnIOShortWaitMs, ct).ConfigureAwait(false);
                 return IsPawnIOInstalled() ? PawnIOInstallResult.Success : PawnIOInstallResult.InstallFailed;
             }
         }

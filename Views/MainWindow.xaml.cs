@@ -11,6 +11,7 @@ namespace SmartDeployTool.Views
     {
         private readonly ITouchInteractionService _touchInteractionService;
         private readonly ISettingsService _settingsService;
+        private readonly MainViewModel _viewModel;
 
         public MainWindow(MainViewModel viewModel, ITouchInteractionService touchInteractionService, ISettingsService settingsService)
         {
@@ -24,6 +25,7 @@ namespace SmartDeployTool.Views
 
             _touchInteractionService = touchInteractionService;
             _settingsService = settingsService;
+            _viewModel = viewModel;
 
             StateChanged += MainWindow_StateChanged;
             Loaded += MainWindow_Loaded;
@@ -53,20 +55,18 @@ namespace SmartDeployTool.Views
 
         private void OnSwipeDetected(object? sender, SwipeEventArgs e)
         {
-            if (DataContext is MainViewModel viewModel)
+            var navService = _viewModel.NavigationService;
+            var currentIndex = _viewModel.SelectedNavIndex;
+            var newIndex = e.Direction switch
             {
-                var currentIndex = viewModel.SelectedNavIndex;
-                var newIndex = e.Direction switch
-                {
-                    SwipeDirection.Left => currentIndex + 1,
-                    SwipeDirection.Right => currentIndex - 1,
-                    _ => currentIndex
-                };
+                SwipeDirection.Left => currentIndex + 1,
+                SwipeDirection.Right => currentIndex - 1,
+                _ => currentIndex
+            };
 
-                if (newIndex >= 1 && newIndex <= 4)
-                {
-                    viewModel.SelectedNavIndex = newIndex;
-                }
+            if (newIndex >= navService.MinNavIndex && newIndex <= navService.MaxNavIndex)
+            {
+                _viewModel.SelectedNavIndex = newIndex;
             }
         }
 
@@ -122,6 +122,7 @@ namespace SmartDeployTool.Views
         protected override void OnClosed(EventArgs e)
         {
             SaveWindowSettings();
+            _viewModel.PropertyChanged -= ViewModel_PropertyChanged;
             _touchInteractionService.SwipeDetected -= OnSwipeDetected;
             _touchInteractionService.Uninitialize();
             base.OnClosed(e);

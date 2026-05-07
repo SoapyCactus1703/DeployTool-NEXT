@@ -17,8 +17,6 @@ namespace SmartDeployTool.Services
 
     public class ThemeService : IThemeService
     {
-        private const string LightThemeSource = AppConstants.Theme.LightThemeFile;
-        private const string DarkThemeSource = AppConstants.Theme.DarkThemeFile;
         private const string ThemeDictionaryKey = AppConstants.Theme.ThemeDictionaryKey;
 
         private readonly IAppConfigProvider _configProvider;
@@ -52,7 +50,7 @@ namespace SmartDeployTool.Services
             var app = Application.Current;
             if (app == null) return;
 
-            var themeSource = _isDarkMode ? DarkThemeSource : LightThemeSource;
+            var themeSource = _isDarkMode ? _configProvider.DarkThemeFile : _configProvider.LightThemeFile;
 
             ResourceDictionary? oldThemeDict = null;
             foreach (var dict in app.Resources.MergedDictionaries)

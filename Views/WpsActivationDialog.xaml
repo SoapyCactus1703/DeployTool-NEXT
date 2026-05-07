@@ -170,7 +170,7 @@
                         Visibility="{Binding IsButtonPanelVisible, Converter={StaticResource BoolToVis}}">
                 <Button Content="取消"
                         Style="{StaticResource SecondaryButtonStyle}"
-                        Click="CancelButton_Click"
+                        Click="CloseButton_Click"
                         MinWidth="100"
                         MinHeight="44"
                         Padding="20,12"

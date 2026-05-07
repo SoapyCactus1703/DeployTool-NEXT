@@ -50,7 +50,7 @@ namespace SmartDeployTool.Services
         {
             _logService = logService;
             _appConfigProvider = appConfigProvider;
-            _logParser = new SdioLogParser(logService);
+            _logParser = new SdioLogParser(logService, appConfigProvider);
             System.Text.Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance);
             (_sdioBasePath, _isSdioAvailable) = DetectSdioPath();
             _logService.LogInfo($"SDIO路径: {_sdioBasePath} (可用: {_isSdioAvailable})");
@@ -86,7 +86,7 @@ namespace SmartDeployTool.Services
                 var startInfo = new ProcessStartInfo
                 {
                     FileName = exePath,
-                    Arguments = AppConstants.Drivers.Driver360Args,
+                    Arguments = _appConfigProvider.Driver360Args,
                     UseShellExecute = false,
                     CreateNoWindow = true
                 };
@@ -170,7 +170,7 @@ namespace SmartDeployTool.Services
             var startInfo = new ProcessStartInfo
             {
                 FileName = exePath,
-                Arguments = AppConstants.Drivers.SdioScanArgs,
+                Arguments = _appConfigProvider.SdioScanArgs,
                 WorkingDirectory = _sdioBasePath,
                 UseShellExecute = false,
                 CreateNoWindow = true,
@@ -240,7 +240,7 @@ namespace SmartDeployTool.Services
             var startInfo = new ProcessStartInfo
             {
                 FileName = exePath,
-                Arguments = AppConstants.Drivers.SdioInstallArgs,
+                Arguments = _appConfigProvider.SdioInstallArgs,
                 WorkingDirectory = _sdioBasePath,
                 UseShellExecute = false,
                 CreateNoWindow = true,
@@ -281,7 +281,7 @@ namespace SmartDeployTool.Services
             var startInfo = new ProcessStartInfo
             {
                 FileName = exePath,
-                Arguments = $"{AppConstants.Drivers.SdioSingleInstallArg} \"{hwid}\" \"{infFile}\"",
+                Arguments = $"{_appConfigProvider.SdioSingleInstallArg} \"{hwid}\" \"{infFile}\"",
                 WorkingDirectory = _sdioBasePath,
                 UseShellExecute = false,
                 CreateNoWindow = true,

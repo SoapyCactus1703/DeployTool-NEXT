@@ -89,26 +89,40 @@ namespace SmartDeployTool.Controls
 
         private System.Windows.Media.Brush GetIconColor(CustomDialogIcon icon)
         {
-            return icon switch
+            var fallback = icon switch
             {
-                CustomDialogIcon.Info => (System.Windows.Media.Brush)FindResource("AccentBrush"),
-                CustomDialogIcon.Warning => (System.Windows.Media.Brush)FindResource("WarningBrush"),
-                CustomDialogIcon.Error => (System.Windows.Media.Brush)FindResource("ErrorBrush"),
-                CustomDialogIcon.Question => (System.Windows.Media.Brush)FindResource("AccentBrush"),
-                _ => (System.Windows.Media.Brush)FindResource("AccentBrush")
+                CustomDialogIcon.Warning => System.Windows.Media.Brushes.Orange,
+                CustomDialogIcon.Error => System.Windows.Media.Brushes.Red,
+                _ => System.Windows.Media.Brushes.DodgerBlue
             };
+
+            var key = icon switch
+            {
+                CustomDialogIcon.Warning => "WarningBrush",
+                CustomDialogIcon.Error => "ErrorBrush",
+                _ => "AccentBrush"
+            };
+
+            return Application.Current?.TryFindResource(key) as System.Windows.Media.Brush ?? fallback;
         }
 
         private System.Windows.Media.Brush GetIconBackground(CustomDialogIcon icon)
         {
-            return icon switch
+            var fallback = icon switch
             {
-                CustomDialogIcon.Info => (System.Windows.Media.Brush)FindResource("HoverBackgroundBrush"),
-                CustomDialogIcon.Warning => (System.Windows.Media.Brush)FindResource("IconBackgroundOrangeBrush"),
-                CustomDialogIcon.Error => (System.Windows.Media.Brush)FindResource("DangerBackgroundBrush"),
-                CustomDialogIcon.Question => (System.Windows.Media.Brush)FindResource("HoverBackgroundBrush"),
-                _ => (System.Windows.Media.Brush)FindResource("HoverBackgroundBrush")
+                CustomDialogIcon.Warning => System.Windows.Media.Brushes.LightYellow,
+                CustomDialogIcon.Error => System.Windows.Media.Brushes.MistyRose,
+                _ => System.Windows.Media.Brushes.LightGray
             };
+
+            var key = icon switch
+            {
+                CustomDialogIcon.Warning => "IconBackgroundOrangeBrush",
+                CustomDialogIcon.Error => "DangerBackgroundBrush",
+                _ => "HoverBackgroundBrush"
+            };
+
+            return Application.Current?.TryFindResource(key) as System.Windows.Media.Brush ?? fallback;
         }
 
         private void CopyButton_Click(object sender, RoutedEventArgs e)

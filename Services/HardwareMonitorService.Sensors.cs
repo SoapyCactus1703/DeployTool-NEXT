@@ -20,7 +20,8 @@ namespace SmartDeployTool.Services
         {
             var temperatures = new List<float>();
             var clocks = new List<float>();
-            bool hasLoadValue = false;
+            int cpuLoadPriority = 0;
+            int cpuTempPriority = 0;
 
             foreach (var sensor in hardware.Sensors)
             {
@@ -29,26 +30,37 @@ namespace SmartDeployTool.Services
                 switch (sensor.SensorType)
                 {
                     case SensorType.Load:
-                        if (sensor.Name == "CPU Total" ||
-                            sensor.Name.Contains("Total") ||
-                            sensor.Name.Contains("Package"))
                         {
-                            Interlocked.Exchange(ref _cpuLoad, sensor.Value.Value);
-                            hasLoadValue = true;
+                            int priority = 0;
+                            if (sensor.Name == "CPU Total") priority = 3;
+                            else if (sensor.Name == "Total") priority = 2;
+
+                            if (priority > cpuLoadPriority)
+                            {
+                                Interlocked.Exchange(ref _cpuLoad, sensor.Value.Value);
+                                cpuLoadPriority = priority;
+                            }
                         }
                         break;
 
                     case SensorType.Temperature:
                         temperatures.Add(sensor.Value.Value);
-                        var name = sensor.Name.ToLower();
-                        if (name.Contains("package") ||
-                            name.Contains("tctl") ||
-                            name.Contains("tdie") ||
-                            name.Contains("core") ||
-                            name.Contains("cpu") ||
-                            name.Contains("average"))
                         {
-                            Interlocked.Exchange(ref _cpuTemperature, sensor.Value.Value);
+                            var name = sensor.Name.ToLower();
+                            int priority = 0;
+                            bool isIndividualCore = name.Contains("core #");
+
+                            if (name.Contains("package")) priority = 5;
+                            else if (name.Contains("tdie")) priority = 4;
+                            else if (name.Contains("average")) priority = 3;
+                            else if (name.Contains("tctl")) priority = 2;
+                            else if (!isIndividualCore && (name.Contains("cpu") || name.Contains("core"))) priority = 1;
+
+                            if (priority > cpuTempPriority)
+                            {
+                                Interlocked.Exchange(ref _cpuTemperature, sensor.Value.Value);
+                                cpuTempPriority = priority;
+                            }
                         }
                         break;
 
@@ -68,27 +80,29 @@ namespace SmartDeployTool.Services
                 }
             }
 
-            if (!hasLoadValue)
+            if (cpuLoadPriority == 0)
             {
                 var fallback = GetFirstSensorValue(hardware, SensorType.Load);
                 if (fallback > 0) Interlocked.Exchange(ref _cpuLoad, fallback);
             }
 
-            if (temperatures.Count > 0 && Interlocked.CompareExchange(ref _cpuTemperature, 0, 0) == 0)
+            if (cpuTempPriority == 0 && temperatures.Count > 0)
             {
                 Interlocked.Exchange(ref _cpuTemperature, temperatures.Max());
             }
 
             if (clocks.Count > 0)
             {
-                Interlocked.Exchange(ref _cpuFrequency, (float)clocks.Average());
+                Interlocked.Exchange(ref _cpuFrequency, clocks.Max());
             }
         }
 
         private void UpdateGpuSensors(IHardware hardware)
         {
-            float load = 0, temp = 0, memUsed = 0;
-            bool hasLoadValue = false, hasTempValue = false;
+            float memUsed = 0;
+            int gpuLoadPriority = 0;
+            int gpuTempPriority = 0;
+            float load = 0, temp = 0;
 
             foreach (var sensor in hardware.Sensors)
             {
@@ -97,24 +111,38 @@ namespace SmartDeployTool.Services
                 switch (sensor.SensorType)
                 {
                     case SensorType.Load:
-                        if (sensor.Name == "GPU Core" ||
-                            sensor.Name == "D3D 3D" ||
-                            sensor.Name.Contains("Core") ||
-                            sensor.Name.Contains("GPU"))
                         {
-                            load = sensor.Value.Value;
-                            hasLoadValue = true;
+                            int priority = 0;
+                            var name = sensor.Name.ToLower();
+
+                            if (sensor.Name == "GPU Core") priority = 4;
+                            else if (sensor.Name == "D3D 3D") priority = 3;
+                            else if (name.Contains("core") && !name.Contains("memory") && !name.Contains("bus")) priority = 2;
+                            else if (name.Contains("3d") || name.Contains("compute")) priority = 1;
+
+                            if (priority > gpuLoadPriority)
+                            {
+                                load = sensor.Value.Value;
+                                gpuLoadPriority = priority;
+                            }
                         }
                         break;
 
                     case SensorType.Temperature:
-                        if (sensor.Name == "GPU Core" ||
-                            sensor.Name.Contains("Core") ||
-                            sensor.Name.Contains("GPU") ||
-                            sensor.Name.Contains("Hotspot"))
                         {
-                            temp = sensor.Value.Value;
-                            hasTempValue = true;
+                            int priority = 0;
+                            var name = sensor.Name.ToLower();
+
+                            if (sensor.Name == "GPU Core") priority = 4;
+                            else if (name.Contains("core") && !name.Contains("hotspot") && !name.Contains("memory")) priority = 3;
+                            else if (name.Contains("gpu") && !name.Contains("hotspot") && !name.Contains("memory")) priority = 2;
+                            else if (name.Contains("hotspot")) priority = 1;
+
+                            if (priority > gpuTempPriority)
+                            {
+                                temp = sensor.Value.Value;
+                                gpuTempPriority = priority;
+                            }
                         }
                         break;
 
@@ -144,13 +172,13 @@ namespace SmartDeployTool.Services
                 }
             }
 
-            if (!hasLoadValue)
+            if (gpuLoadPriority == 0)
             {
                 var fallback = GetFirstSensorValue(hardware, SensorType.Load);
                 if (fallback > 0) load = fallback;
             }
 
-            if (!hasTempValue)
+            if (gpuTempPriority == 0)
             {
                 var fallback = GetFirstSensorValue(hardware, SensorType.Temperature);
                 if (fallback > 0) temp = fallback;

@@ -36,11 +36,6 @@ namespace SmartDeployTool.Views
             Close();
         }
 
-        private void CancelButton_Click(object sender, RoutedEventArgs e)
-        {
-            Close();
-        }
-
         protected override void OnClosed(System.EventArgs e)
         {
             _viewModel.Dispose();

@@ -9,6 +9,8 @@ namespace SmartDeployTool.Services
     {
         ViewModelBase CurrentViewModel { get; }
         int SelectedNavIndex { get; }
+        int MinNavIndex { get; }
+        int MaxNavIndex { get; }
         event Action<ViewModelBase>? CurrentViewModelChanged;
         event Action<int>? SelectedNavIndexChanged;
         void NavigateTo(int index);
@@ -25,6 +27,8 @@ namespace SmartDeployTool.Services
 
         public ViewModelBase CurrentViewModel => _currentViewModel;
         public int SelectedNavIndex => _selectedNavIndex;
+        public int MinNavIndex => _pages.Keys.Min();
+        public int MaxNavIndex => _pages.Keys.Max();
 
         public event Action<ViewModelBase>? CurrentViewModelChanged;
         public event Action<int>? SelectedNavIndexChanged;

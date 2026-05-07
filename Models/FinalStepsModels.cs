@@ -67,7 +67,7 @@ namespace SmartDeployTool.Models
     /// </summary>
     public class IntelDriverOption : CategorizedDeployItemBase
     {
-        /// <summary>CPU 代数范围（如 [8,9,10] 表示 8-10 代）</summary>
+        [System.Obsolete("未被业务逻辑使用，计划在未来版本移除")]
         public int[] CpuGenerationRange { get; set; } = Array.Empty<int>();
     }
 

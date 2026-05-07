@@ -43,7 +43,7 @@ namespace SmartDeployTool.Models
         /// <summary>结束时间</summary>
         public DateTime EndTime { get; set; }
         /// <summary>安装耗时</summary>
-        public TimeSpan Duration => EndTime - StartTime;
+        public TimeSpan Duration => EndTime >= StartTime ? EndTime - StartTime : TimeSpan.Zero;
         /// <summary>是否成功</summary>
         public bool IsSuccess => Status == InstallStatus.Success;
         /// <summary>是否需要重启（退出码 3010）</summary>
@@ -68,7 +68,7 @@ namespace SmartDeployTool.Models
         /// <summary>总共需要安装多少个软件</summary>
         public int TotalCount { get; set; }
         /// <summary>进度百分比（自动计算）</summary>
-        public double ProgressPercent => TotalCount > 0 ? (double)CurrentIndex / TotalCount * 100 : 0;
+        public double ProgressPercent => TotalCount > 0 ? Math.Min((double)CurrentIndex / TotalCount * 100, 100) : 0;
         /// <summary>当前安装状态</summary>
         public InstallStatus CurrentStatus { get; set; }
         /// <summary>状态描述信息（UI 展示用）</summary>
@@ -88,7 +88,7 @@ namespace SmartDeployTool.Models
         /// <summary>结束时间</summary>
         public DateTime EndTime { get; set; }
         /// <summary>总耗时</summary>
-        public TimeSpan TotalDuration => EndTime - StartTime;
+        public TimeSpan TotalDuration => EndTime >= StartTime ? EndTime - StartTime : TimeSpan.Zero;
         /// <summary>所有安装结果列表</summary>
         public List<InstallResult> Results { get; set; } = new();
         /// <summary>成功数量（只读属性）</summary>

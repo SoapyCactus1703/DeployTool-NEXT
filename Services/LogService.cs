@@ -35,12 +35,15 @@ namespace SmartDeployTool.Services
         private readonly object _lock = new();
         private readonly Timer? _cleanupTimer;
         private volatile bool _isDisposed;
+        private readonly IAppConfigProvider _appConfigProvider;
 
         public ObservableCollection<LogEntry> LogEntries { get; } = new();
         public string LogFilePath => _currentLogFile;
 
-        public LogService()
+        public LogService(IAppConfigProvider appConfigProvider)
         {
+            _appConfigProvider = appConfigProvider;
+
             var appDir = AppDomain.CurrentDomain.BaseDirectory;
             var logFolderPath = Path.Combine(appDir, AppConstants.Paths.DataDir, AppConstants.Paths.LogsDir);
 
@@ -54,17 +57,17 @@ namespace SmartDeployTool.Services
                 .WriteTo.File(
                     _currentLogFile,
                     outputTemplate: "[{Timestamp:HH:mm:ss}] [{Level:u3}] {Message:lj}{NewLine}",
-                    fileSizeLimitBytes: 10 * 1024 * 1024,
+                    fileSizeLimitBytes: _appConfigProvider.LogFileSizeLimitMb * 1024 * 1024,
                     rollOnFileSizeLimit: true,
-                    retainedFileCountLimit: 10,
+                    retainedFileCountLimit: _appConfigProvider.LogRetainedFileCount,
                     shared: true)
                 .CreateLogger();
 
-            _serilogLogger.Information("{AppName} 启动于 {StartTime}", AppConstants.Log.AppName, DateTime.Now.ToString(AppConstants.Log.EntryDateFormat));
+            _serilogLogger.Information("{AppName} 启动于 {StartTime}", _appConfigProvider.AppName, DateTime.Now.ToString(AppConstants.Log.EntryDateFormat));
 
             CleanupOldLogs();
 
-            _cleanupTimer = new Timer(_ => CleanupOldLogs(), null, TimeSpan.FromHours(1), TimeSpan.FromHours(1));
+            _cleanupTimer = new Timer(_ => CleanupOldLogs(), null, TimeSpan.FromHours(_appConfigProvider.LogCleanupIntervalHours), TimeSpan.FromHours(_appConfigProvider.LogCleanupIntervalHours));
         }
 
         public void LogInfo(string message)
@@ -121,9 +124,9 @@ namespace SmartDeployTool.Services
                 {
                     dispatcher.InvokeAsync(() =>
                     {
-                        if (LogEntries.Count > AppConstants.Log.MaxEntries)
+                        if (LogEntries.Count > _appConfigProvider.LogMaxEntries)
                         {
-                            var removeCount = LogEntries.Count - AppConstants.Log.RetainedEntries;
+                            var removeCount = LogEntries.Count - _appConfigProvider.LogRetainedEntries;
                             for (int i = 0; i < removeCount; i++)
                             {
                                 LogEntries.RemoveAt(0);
@@ -149,7 +152,7 @@ namespace SmartDeployTool.Services
                 if (!Directory.Exists(logFolderPath)) return;
 
                 var files = Directory.GetFiles(logFolderPath, AppConstants.Paths.LogFileSearchPattern);
-                var threshold = DateTime.Now.AddDays(-AppConstants.Log.RetentionDays);
+                var threshold = DateTime.Now.AddDays(-_appConfigProvider.LogRetentionDays);
 
                 foreach (var file in files)
                 {
@@ -180,7 +183,7 @@ namespace SmartDeployTool.Services
 
             try
             {
-                _serilogLogger.Information("{AppName} 关闭于 {StartTime}", AppConstants.Log.AppName, DateTime.Now.ToString(AppConstants.Log.EntryDateFormat));
+                _serilogLogger.Information("{AppName} 关闭于 {StartTime}", _appConfigProvider.AppName, DateTime.Now.ToString(AppConstants.Log.EntryDateFormat));
                 (_serilogLogger as IDisposable)?.Dispose();
             }
             catch (Exception ex)

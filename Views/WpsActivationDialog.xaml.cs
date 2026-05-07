@@ -77,14 +77,15 @@ namespace SmartDeployTool.Views
             }
         }
 
-        private void CancelButton_Click(object sender, RoutedEventArgs e)
+        private void CloseButton_Click(object sender, RoutedEventArgs e)
         {
             _viewModel.RequestClose(false);
         }
 
-        private void CloseButton_Click(object sender, RoutedEventArgs e)
+        protected override void OnClosed(System.EventArgs e)
         {
-            _viewModel.RequestClose(false);
+            _viewModel.Dispose();
+            base.OnClosed(e);
         }
 
         private async void CopyButton_Click(object sender, RoutedEventArgs e)

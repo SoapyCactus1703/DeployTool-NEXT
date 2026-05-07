@@ -1,6 +1,9 @@
 {
   "version": "1.0",
   "description": "自定义部署配置文件",
+  "not_adapted": {
+    "enabled": false
+  },
   "commonSoftware": [
     { "name": "腾讯QQ", "category": "Apk", "file": "QQ_9.9.29_260401_x64_01.exe", "order": 10 },
     { "name": "微信", "category": "Apk", "file": "WeChatWin_4.1.8.exe", "order": 11 },

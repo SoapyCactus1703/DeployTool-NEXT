@@ -15,11 +15,13 @@ namespace SmartDeployTool.Services
     [SupportedOSPlatform("windows")]
     public class CpuDetectionService : ICpuDetectionService
     {
+        private readonly IAppConfigProvider _appConfigProvider;
         private readonly Lazy<CpuInfo> _lazyCpuInfo;
         private readonly Lazy<IntelDriverSupport> _lazyDriverSupport;
 
-        public CpuDetectionService()
+        public CpuDetectionService(IAppConfigProvider appConfigProvider)
         {
+            _appConfigProvider = appConfigProvider;
             _lazyCpuInfo = new Lazy<CpuInfo>(DetectCpuInfo, LazyThreadSafetyMode.ExecutionAndPublication);
             _lazyDriverSupport = new Lazy<IntelDriverSupport>(DetectIntelDriverSupport, LazyThreadSafetyMode.ExecutionAndPublication);
         }
@@ -131,13 +133,13 @@ namespace SmartDeployTool.Services
             {
                 support.SupportStatus = IntelDriverStatus.Supported;
                 support.StatusMessage = $"Intel第{cpuInfo.Generation}代处理器，支持3-5代驱动";
-                support.RecommendedDriver = "3-5";
+                support.RecommendedDriver = _appConfigProvider.Intel3To5Gen;
             }
             else if (cpuInfo.Generation >= 6 && cpuInfo.Generation <= 12)
             {
                 support.SupportStatus = IntelDriverStatus.Supported;
                 support.StatusMessage = $"Intel第{cpuInfo.Generation}代处理器，支持6-12代驱动";
-                support.RecommendedDriver = "6-12";
+                support.RecommendedDriver = _appConfigProvider.Intel6To12GenKey;
             }
             else if (cpuInfo.Generation > 0)
             {

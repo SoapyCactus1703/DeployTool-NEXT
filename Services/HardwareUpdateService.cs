@@ -16,6 +16,7 @@ namespace SmartDeployTool.Services
         private readonly IHardwareMonitorService _hardwareMonitor;
         private readonly IDispatcherService _dispatcherService;
         private readonly ILogService _logService;
+        private readonly IAppConfigProvider _appConfigProvider;
         private readonly SystemOverviewViewModel _systemOverviewViewModel;
         private System.Timers.Timer? _updateTimer;
         private volatile bool _disposed;
@@ -24,13 +25,17 @@ namespace SmartDeployTool.Services
             IHardwareMonitorService hardwareMonitor,
             IDispatcherService dispatcherService,
             ILogService logService,
+            IAppConfigProvider appConfigProvider,
             SystemOverviewViewModel systemOverviewViewModel)
         {
             _hardwareMonitor = hardwareMonitor;
             _dispatcherService = dispatcherService;
             _logService = logService;
+            _appConfigProvider = appConfigProvider;
             _systemOverviewViewModel = systemOverviewViewModel;
         }
+
+        private int UpdateIntervalMs => _appConfigProvider.HardwareUpdateIntervalMs;
 
         public void Start()
         {
@@ -39,7 +44,7 @@ namespace SmartDeployTool.Services
             _updateTimer?.Stop();
             _updateTimer?.Dispose();
 
-            _updateTimer = new System.Timers.Timer(AppConstants.Timing.HardwareUpdateIntervalMs);
+            _updateTimer = new System.Timers.Timer(UpdateIntervalMs);
             _updateTimer.Elapsed += UpdateTimer_Elapsed;
             _updateTimer.AutoReset = true;
             _updateTimer.Start();
@@ -57,9 +62,9 @@ namespace SmartDeployTool.Services
             try
             {
                 await UpdateHardwareDataAsync();
-                if (_updateTimer != null && _updateTimer.Interval != AppConstants.Timing.HardwareUpdateIntervalMs)
+                if (_updateTimer != null && _updateTimer.Interval != UpdateIntervalMs)
                 {
-                    _updateTimer.Interval = AppConstants.Timing.HardwareUpdateIntervalMs;
+                    _updateTimer.Interval = UpdateIntervalMs;
                 }
             }
             catch (OperationCanceledException) { _logService?.LogInfo("硬件监控更新已取消"); }
@@ -69,7 +74,7 @@ namespace SmartDeployTool.Services
                 _logService.LogError($"数据更新错误: {ex.Message}");
                 if (_updateTimer != null)
                 {
-                    _updateTimer.Interval = AppConstants.Timing.HardwareUpdateIntervalMs * 5;
+                    _updateTimer.Interval = UpdateIntervalMs * 5;
                 }
             }
         }

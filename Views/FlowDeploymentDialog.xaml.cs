@@ -25,11 +25,6 @@ namespace SmartDeployTool.Views
             DialogResult = false;
         }
 
-        private void CancelButton_Click(object sender, RoutedEventArgs e)
-        {
-            DialogResult = false;
-        }
-
         private void ViewDetailsButton_Click(object sender, RoutedEventArgs e)
         {
             ViewModel.ViewDetailsCommand.Execute(null);

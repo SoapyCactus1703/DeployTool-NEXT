@@ -16,6 +16,7 @@ namespace SmartDeployTool.Services
         [System.Diagnostics.Conditional("DEBUG")]
         private static void LogDebug(string message) => System.Diagnostics.Debug.WriteLine(message);
 
+        private readonly IAppConfigProvider _appConfigProvider;
         private Computer? _computer;
 
         private NetworkInfo[] _networks = Array.Empty<NetworkInfo>();
@@ -26,6 +27,11 @@ namespace SmartDeployTool.Services
 
         private readonly object _sensorLock = new();
         private readonly object _networkLock = new();
+
+        public HardwareMonitorService(IAppConfigProvider appConfigProvider)
+        {
+            _appConfigProvider = appConfigProvider;
+        }
 
         private volatile string _cpuName = "Unknown CPU";
         public string CpuName => _cpuName;
@@ -191,7 +197,7 @@ namespace SmartDeployTool.Services
             }
 
             _uptimeUpdateCounter++;
-            if (_uptimeUpdateCounter >= AppConstants.Timing.UptimeUpdateIntervalSeconds)
+            if (_uptimeUpdateCounter >= _appConfigProvider.UptimeUpdateIntervalSeconds)
             {
                 UpdateUptime();
                 _uptimeUpdateCounter = 0;
