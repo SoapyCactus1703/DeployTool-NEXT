@@ -62,28 +62,20 @@
 
                         <Grid Grid.Row="0">
                             <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="*"/>
+                                <RowDefinition Height="Auto"/>
                             </Grid.RowDefinitions>
 
-                            <TextBlock Grid.Row="0" Text="CPU" FontSize="12" FontWeight="Bold"
-                                       Foreground="{DynamicResource SecondaryTextBrush}"
-                                       Margin="0,0,0,8"/>
-
-                            <Grid Grid.Row="1">
+                            <Grid Grid.Row="0">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="140"/>
                                     <ColumnDefinition Width="*"/>
                                 </Grid.ColumnDefinitions>
 
-                                <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,8,0">
-                                    <TextBlock Text="{Binding CpuName, Mode=OneWay}" FontSize="12" 
-                                               Foreground="{DynamicResource PrimaryTextBrush}"
-                                               TextWrapping="Wrap" MaxHeight="36"/>
-                                    <TextBlock Text="{Binding CpuFrequencyText, Mode=OneWay}" FontSize="11" 
-                                               Foreground="{DynamicResource SecondaryTextBrush}"
-                                               Margin="0,4,0,0"/>
-                                </StackPanel>
+                                <TextBlock Grid.Column="0" Text="{Binding CpuName, Mode=OneWay}" FontSize="12"
+                                           Foreground="{DynamicResource PrimaryTextBrush}"
+                                           TextWrapping="Wrap" VerticalAlignment="Center"
+                                           Margin="0,0,8,0"/>
 
                                 <Grid Grid.Column="1" VerticalAlignment="Center">
                                     <Grid.ColumnDefinitions>
@@ -91,23 +83,27 @@
                                         <ColumnDefinition Width="*"/>
                                     </Grid.ColumnDefinitions>
 
-                                    <controls:CircularProgress Grid.Column="0" 
-                                                               Value="{Binding CpuLoad, Mode=OneWay}" 
-                                                               Text="{Binding CpuLoadText, Mode=OneWay}" 
+                                    <controls:CircularProgress Grid.Column="0"
+                                                               Value="{Binding CpuLoad, Mode=OneWay}"
+                                                               Text="{Binding CpuLoadText, Mode=OneWay}"
                                                                Width="100" Height="100"
                                                                HorizontalAlignment="Center"
                                                                ProgressColor="{DynamicResource AccentBrush}"
                                                                StrokeThickness="8"/>
-                                    
-                                    <controls:CircularProgress Grid.Column="1" 
-                                                               Value="{Binding CpuTemperaturePercent, Mode=OneWay}" 
-                                                               Text="{Binding CpuTemperaturePercentText, Mode=OneWay}" 
+
+                                    <controls:CircularProgress Grid.Column="1"
+                                                               Value="{Binding CpuTemperaturePercent, Mode=OneWay}"
+                                                               Text="{Binding CpuTemperaturePercentText, Mode=OneWay}"
                                                                Width="100" Height="100"
                                                                HorizontalAlignment="Center"
                                                                ProgressColor="{DynamicResource WarningBrush}"
                                                                StrokeThickness="8"/>
                                 </Grid>
                             </Grid>
+
+                            <TextBlock Grid.Row="1" Text="{Binding CpuFrequencyText, Mode=OneWay}" FontSize="11"
+                                       Foreground="{DynamicResource SecondaryTextBrush}"
+                                       HorizontalAlignment="Left" Margin="0,6,0,0"/>
                         </Grid>
 
                         <Border Grid.Row="1" Height="1" Margin="0,10"
@@ -117,6 +113,7 @@
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="*"/>
+                                <RowDefinition Height="Auto"/>
                             </Grid.RowDefinitions>
 
                             <Grid Grid.Row="0" Margin="0,0,0,8">
@@ -138,7 +135,7 @@
                                                     Background="{Binding IsCurrent, Converter={StaticResource BoolToAccentBgConverter}}"
                                                     MouseLeftButtonUp="GpuButton_Click"
                                                     Tag="{Binding GpuIndex}">
-                                                <TextBlock Text="{Binding DisplayIndex}" 
+                                                <TextBlock Text="{Binding DisplayIndex}"
                                                            FontSize="10" FontWeight="SemiBold"
                                                            Foreground="{Binding IsCurrent, Converter={StaticResource BoolToAccentFgConverter}}"
                                                            HorizontalAlignment="Center" VerticalAlignment="Center"/>
@@ -154,17 +151,10 @@
                                     <ColumnDefinition Width="*"/>
                                 </Grid.ColumnDefinitions>
 
-                                <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,8,0">
-                                    <TextBlock Text="{Binding GpuName, Mode=OneWay}" FontSize="12" 
-                                               Foreground="{DynamicResource PrimaryTextBrush}"
-                                               TextWrapping="Wrap" MaxHeight="36"/>
-                                    <TextBlock Text="{Binding GpuMemoryText, Mode=OneWay}" FontSize="11" 
-                                               Foreground="{DynamicResource SecondaryTextBrush}"
-                                               Margin="0,4,0,0"/>
-                                    <TextBlock Text="{Binding GpuDriverVersion, Mode=OneWay}" FontSize="10" 
-                                               Foreground="{DynamicResource SecondaryTextBrush}"
-                                               Margin="0,2,0,0"/>
-                                </StackPanel>
+                                <TextBlock Grid.Column="0" Text="{Binding GpuName, Mode=OneWay}" FontSize="12"
+                                           Foreground="{DynamicResource PrimaryTextBrush}"
+                                           TextWrapping="Wrap" VerticalAlignment="Center"
+                                           Margin="0,0,8,0"/>
 
                                 <Grid Grid.Column="1" VerticalAlignment="Center">
                                     <Grid.ColumnDefinitions>
@@ -172,23 +162,31 @@
                                         <ColumnDefinition Width="*"/>
                                     </Grid.ColumnDefinitions>
 
-                                    <controls:CircularProgress Grid.Column="0" 
-                                                               Value="{Binding GpuLoad, Mode=OneWay}" 
-                                                               Text="{Binding GpuLoadText, Mode=OneWay}" 
+                                    <controls:CircularProgress Grid.Column="0"
+                                                               Value="{Binding GpuLoad, Mode=OneWay}"
+                                                               Text="{Binding GpuLoadText, Mode=OneWay}"
                                                                Width="100" Height="100"
                                                                HorizontalAlignment="Center"
                                                                ProgressColor="{DynamicResource AccentBrush}"
                                                                StrokeThickness="8"/>
-                                    
-                                    <controls:CircularProgress Grid.Column="1" 
-                                                               Value="{Binding GpuTemperaturePercent, Mode=OneWay}" 
-                                                               Text="{Binding GpuTemperaturePercentText, Mode=OneWay}" 
+
+                                    <controls:CircularProgress Grid.Column="1"
+                                                               Value="{Binding GpuTemperaturePercent, Mode=OneWay}"
+                                                               Text="{Binding GpuTemperaturePercentText, Mode=OneWay}"
                                                                Width="100" Height="100"
                                                                HorizontalAlignment="Center"
                                                                ProgressColor="{DynamicResource WarningBrush}"
                                                                StrokeThickness="8"/>
                                 </Grid>
                             </Grid>
+
+                            <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,6,0,0">
+                                <TextBlock Text="{Binding GpuMemoryText, Mode=OneWay}" FontSize="11"
+                                           Foreground="{DynamicResource SecondaryTextBrush}"/>
+                                <TextBlock Text="{Binding GpuDriverVersion, Mode=OneWay}" FontSize="10"
+                                           Foreground="{DynamicResource SecondaryTextBrush}"
+                                           Margin="12,0,0,0"/>
+                            </StackPanel>
                         </Grid>
                     </Grid>
                 </Border>

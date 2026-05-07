@@ -124,6 +124,12 @@ namespace SmartDeployTool.Services
         private volatile string _biosVersion = "Unknown";
         public string BiosVersion => _biosVersion;
 
+        private volatile string _computerModel = "";
+        public string ComputerModel => _computerModel;
+
+        private volatile string _computerManufacturer = "";
+        public string ComputerManufacturer => _computerManufacturer;
+
         private volatile string _cpuId = "";
         public string CpuId => _cpuId;
 

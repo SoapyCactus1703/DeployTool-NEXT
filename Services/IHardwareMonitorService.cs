@@ -48,6 +48,8 @@ namespace SmartDeployTool.Services
         
         string MotherboardName { get; }
         string BiosVersion { get; }
+        string ComputerModel { get; }
+        string ComputerManufacturer { get; }
         string CpuId { get; }
         int CpuCoreCount { get; }
         int CpuThreadCount { get; }

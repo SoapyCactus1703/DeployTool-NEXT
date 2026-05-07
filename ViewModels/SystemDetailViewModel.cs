@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Windows.Input;
 using SmartDeployTool.Helpers;
 using SmartDeployTool.Services;
@@ -8,6 +9,20 @@ namespace SmartDeployTool.ViewModels
     public class SystemDetailViewModel : HardwareViewModelBase
     {
         private System.Windows.Threading.DispatcherTimer? _refreshTimer;
+        private int _selectedSection;
+
+        public int SelectedSection
+        {
+            get => _selectedSection;
+            set
+            {
+                if (_selectedSection != value)
+                {
+                    _selectedSection = value;
+                    OnPropertyChanged();
+                }
+            }
+        }
 
         public string CpuId => _hardwareMonitor.CpuId;
         public int CpuCoreCount => _hardwareMonitor.CpuCoreCount;
@@ -33,6 +48,73 @@ namespace SmartDeployTool.ViewModels
         public bool HasAudioDevices => AudioDevices?.Length > 0;
         public bool HasMonitors => Monitors?.Length > 0;
 
+        public string ComputerModelText
+        {
+            get
+            {
+                var model = ComputerModel;
+                var manufacturer = ComputerManufacturer;
+                if (string.IsNullOrEmpty(model) || model == "To be filled by O.E.M.")
+                    return MotherboardName;
+                if (!string.IsNullOrEmpty(manufacturer) && !model.StartsWith(manufacturer))
+                    return $"{manufacturer} {model}";
+                return model;
+            }
+        }
+
+        public string GpuSummaryText
+        {
+            get
+            {
+                var gpus = AllGpus;
+                if (gpus == null || gpus.Length == 0) return "未检测到";
+                return string.Join(" | ", gpus.Select(g => g.Name));
+            }
+        }
+
+        public string MonitorSummaryText
+        {
+            get
+            {
+                var monitors = Monitors;
+                if (monitors == null || monitors.Length == 0) return "未检测到";
+                return string.Join(" | ", monitors.Select(m => m.Name));
+            }
+        }
+
+        public string AudioSummaryText
+        {
+            get
+            {
+                var devices = AudioDevices;
+                if (devices == null || devices.Length == 0) return "未检测到";
+                return string.Join(" | ", devices.Select(d => d.Name));
+            }
+        }
+
+        public string DiskSummaryText
+        {
+            get
+            {
+                var disks = Disks;
+                if (disks == null || disks.Length == 0) return "未检测到";
+                var parts = disks.SelectMany(d => d.Partitions)
+                    .Where(p => !string.IsNullOrEmpty(p.DriveLetter))
+                    .Select(p => $"{p.DriveLetter} {p.TotalSizeText}");
+                return parts.Any() ? string.Join("  |  ", parts) : "未检测到";
+            }
+        }
+
+        public string NetworkSummaryText
+        {
+            get
+            {
+                var nets = Networks;
+                if (nets == null || nets.Length == 0) return "未检测到";
+                return string.Join(" | ", nets.Select(n => n.AdapterName));
+            }
+        }
+
         private static readonly string[] _dynamicProperties =
         {
             nameof(CpuLoad), nameof(CpuTemperature), nameof(CpuFrequency),
@@ -42,7 +124,7 @@ namespace SmartDeployTool.ViewModels
             nameof(MemoryLoad), nameof(MemoryAvailable),
             nameof(MemoryUsedText), nameof(MemoryAvailableText), nameof(MemoryLoadPercentText),
             nameof(Disks), nameof(Networks), nameof(SystemUptime),
-            nameof(AllGpus)
+            nameof(AllGpus), nameof(DiskSummaryText), nameof(NetworkSummaryText)
         };
 
         public ICommand CloseCommand { get; }
@@ -50,6 +132,7 @@ namespace SmartDeployTool.ViewModels
         public SystemDetailViewModel(IHardwareMonitorService hardwareMonitor, IDialogService dialogService)
             : base(hardwareMonitor, dialogService)
         {
+            _selectedSection = 0;
             CloseCommand = new RelayCommand(_ => CloseWindow());
 
             _refreshTimer = new System.Windows.Threading.DispatcherTimer

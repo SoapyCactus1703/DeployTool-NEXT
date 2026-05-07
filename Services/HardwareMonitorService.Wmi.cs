@@ -589,6 +589,23 @@ namespace SmartDeployTool.Services
         {
             try
             {
+                using var csSearcher = new ManagementObjectSearcher("SELECT Model, Manufacturer FROM Win32_ComputerSystem");
+                foreach (ManagementObject obj in csSearcher.Get())
+                {
+                    var model = obj["Model"]?.ToString()?.Trim();
+                    var manufacturer = obj["Manufacturer"]?.ToString()?.Trim();
+                    if (!string.IsNullOrEmpty(model)) _computerModel = model;
+                    if (!string.IsNullOrEmpty(manufacturer)) _computerManufacturer = manufacturer;
+                    break;
+                }
+            }
+            catch (Exception ex)
+            {
+                LogDebug($"[WMI] 电脑型号获取失败: {ex.Message}");
+            }
+
+            try
+            {
                 using var mbSearcher = new ManagementObjectSearcher("SELECT Manufacturer, Product FROM Win32_BaseBoard");
                 foreach (ManagementObject obj in mbSearcher.Get())
                 {

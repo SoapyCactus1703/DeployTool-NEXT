@@ -51,4 +51,19 @@ namespace SmartDeployTool.Converters
             return Binding.DoNothing;
         }
     }
+
+    public class IndexToVisibilityConverter : IValueConverter
+    {
+        public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+        {
+            if (value is int index && parameter is string param && int.TryParse(param, out int target))
+                return index == target ? Visibility.Visible : Visibility.Collapsed;
+            return Visibility.Collapsed;
+        }
+
+        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+        {
+            return Binding.DoNothing;
+        }
+    }
 }

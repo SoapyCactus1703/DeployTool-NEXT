@@ -67,6 +67,8 @@ namespace SmartDeployTool.ViewModels
 
         public string MachineName => _hardwareMonitor.MachineName;
         public string UserName => _hardwareMonitor.UserName;
+        public string ComputerModel => _hardwareMonitor.ComputerModel;
+        public string ComputerManufacturer => _hardwareMonitor.ComputerManufacturer;
 
         protected HardwareViewModelBase(IHardwareMonitorService hardwareMonitor, IDialogService dialogService)
         {
