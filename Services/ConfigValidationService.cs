@@ -88,17 +88,17 @@ namespace SmartDeployTool.Services
                 ValidateOptionalItem(result, plan.Optional.Browser, "Browser");
                 ValidateOptionalItem(result, plan.Optional.Wps, "WPS");
                 ValidateOptionalItem(result, plan.Optional.InputMethod, "InputMethod");
-                ValidateOptionalDriverItem(result, plan.Optional.Driver, "Driver");
+                ValidateOptionalItem(result, plan.Optional.Driver, "Driver");
             }
 
             if (plan.FinalSteps != null)
             {
                 if (plan.FinalSteps.Activation != null)
-                    ValidateCategorizedItem(result, plan.FinalSteps.Activation, "FinalSteps.Activation");
+                    ValidateStepItem(result, plan.FinalSteps.Activation, "FinalSteps.Activation");
                 if (plan.FinalSteps.Dotnet != null)
-                    ValidateCategorizedItem(result, plan.FinalSteps.Dotnet, "FinalSteps.Dotnet");
+                    ValidateStepItem(result, plan.FinalSteps.Dotnet, "FinalSteps.Dotnet");
                 if (plan.FinalSteps.Security != null)
-                    ValidateOptionalItem(result, plan.FinalSteps.Security, "FinalSteps.Security");
+                    ValidateStepItem(result, plan.FinalSteps.Security, "FinalSteps.Security");
             }
 
             if (plan.MsApps?.Enabled == true && plan.MsApps.Apps != null)
@@ -145,9 +145,9 @@ namespace SmartDeployTool.Services
             if (string.IsNullOrWhiteSpace(config.Version))
                 result.Warnings.Add(new ConfigValidationError { Context = "CustomDeployment", Message = "缺少版本号", Field = nameof(config.Version) });
 
-            ValidateSoftwareList(result, config.CommonSoftware, "CommonSoftware");
-            ValidateSoftwareList(result, config.MsApps, "MsApps");
-            ValidateSoftwareList(result, config.Scripts, "Scripts");
+            ValidatePlanItemRefList(result, config.CommonSoftware, "CommonSoftware");
+            ValidatePlanItemRefList(result, config.MsApps, "MsApps");
+            ValidatePlanItemRefList(result, config.Scripts, "Scripts");
 
             if (config.OptionalComponents != null)
             {
@@ -177,35 +177,48 @@ namespace SmartDeployTool.Services
                 var opt = item.Options[i];
                 if (string.IsNullOrWhiteSpace(opt.Name))
                     result.Errors.Add(new ConfigValidationError { Context = $"{context}.Options[{i}]", Message = "选项名称不能为空", Field = nameof(opt.Name) });
-                if (string.IsNullOrWhiteSpace(opt.File))
+                if (string.IsNullOrWhiteSpace(opt.File) && !IsSkipOption(opt.Name))
                     result.Warnings.Add(new ConfigValidationError { Context = $"{context}.Options[{i}]", Message = $"选项 '{opt.Name}' 缺少文件名", Field = nameof(opt.File) });
             }
         }
 
-        private void ValidateOptionalDriverItem(ConfigValidationResult result, DriverOptionalItem? item, string context)
+        private void ValidateStepItem(ConfigValidationResult result, StepItem item, string context)
         {
-            ValidateOptionalItem(result, item, context);
-        }
-
-        private void ValidateCategorizedItem(ConfigValidationResult result, CategorizedDeployItemBase item, string context)
-        {
-            if (string.IsNullOrWhiteSpace(item.File))
-                result.Errors.Add(new ConfigValidationError { Context = context, Message = $"缺少文件名", Field = nameof(item.File) });
-            if (string.IsNullOrWhiteSpace(item.Category))
-                result.Warnings.Add(new ConfigValidationError { Context = context, Message = "缺少分类", Field = nameof(item.Category) });
-        }
-
-        private void ValidateSoftwareList(ConfigValidationResult result, List<SelectableSoftwareConfig>? softwareList, string context)
-        {
-            if (softwareList == null) return;
-
-            for (int i = 0; i < softwareList.Count; i++)
+            if (item.IsOptional)
             {
-                var sw = softwareList[i];
-                if (string.IsNullOrWhiteSpace(sw.Name))
-                    result.Errors.Add(new ConfigValidationError { Context = $"{context}[{i}]", Message = "软件名称不能为空", Field = nameof(sw.Name) });
-                if (string.IsNullOrWhiteSpace(sw.File))
-                    result.Warnings.Add(new ConfigValidationError { Context = $"{context}[{i}]", Message = $"软件 '{sw.Name}' 缺少文件名", Field = nameof(sw.File) });
+                if (item.Options == null || item.Options.Count == 0)
+                {
+                    result.Warnings.Add(new ConfigValidationError { Context = context, Message = "可选步骤没有配置选项列表", Field = "Options" });
+                    return;
+                }
+
+                for (int i = 0; i < item.Options.Count; i++)
+                {
+                    var opt = item.Options[i];
+                    if (string.IsNullOrWhiteSpace(opt.Name))
+                        result.Errors.Add(new ConfigValidationError { Context = $"{context}.Options[{i}]", Message = "选项名称不能为空", Field = nameof(opt.Name) });
+                }
+            }
+            else
+            {
+                if (string.IsNullOrWhiteSpace(item.File))
+                    result.Errors.Add(new ConfigValidationError { Context = context, Message = "缺少文件名", Field = nameof(item.File) });
+                if (string.IsNullOrWhiteSpace(item.Category))
+                    result.Warnings.Add(new ConfigValidationError { Context = context, Message = "缺少分类", Field = nameof(item.Category) });
+            }
+        }
+
+        private void ValidatePlanItemRefList(ConfigValidationResult result, List<PlanItemRef>? items, string context)
+        {
+            if (items == null) return;
+
+            for (int i = 0; i < items.Count; i++)
+            {
+                var item = items[i];
+                if (string.IsNullOrWhiteSpace(item.Name))
+                    result.Errors.Add(new ConfigValidationError { Context = $"{context}[{i}]", Message = "软件名称不能为空", Field = nameof(item.Name) });
+                if (string.IsNullOrWhiteSpace(item.File) && !string.Equals(item.Category, "MsApps", StringComparison.OrdinalIgnoreCase))
+                    result.Warnings.Add(new ConfigValidationError { Context = $"{context}[{i}]", Message = $"软件 '{item.Name}' 缺少文件名", Field = nameof(item.File) });
             }
         }
 
@@ -224,9 +237,20 @@ namespace SmartDeployTool.Services
                 var opt = group.Options[i];
                 if (string.IsNullOrWhiteSpace(opt.Name))
                     result.Errors.Add(new ConfigValidationError { Context = $"{context}.Options[{i}]", Message = "选项名称不能为空", Field = nameof(opt.Name) });
-                if (string.IsNullOrWhiteSpace(opt.File))
+                if (string.IsNullOrWhiteSpace(opt.File) && !IsSkipOption(opt.Name))
                     result.Warnings.Add(new ConfigValidationError { Context = $"{context}.Options[{i}]", Message = $"选项 '{opt.Name}' 缺少文件名", Field = nameof(opt.File) });
             }
+        }
+
+        private static bool IsSkipOption(string name)
+        {
+            if (string.IsNullOrWhiteSpace(name)) return true;
+            var skipKeywords = new[] { "不安装", "不激活", "跳过", "无" };
+            foreach (var keyword in skipKeywords)
+            {
+                if (name.Contains(keyword)) return true;
+            }
+            return false;
         }
     }
 }

@@ -1,154 +1,95 @@
 using System.Collections.Generic;
-using System.Text.Json.Serialization;
+using YamlDotNet.Serialization;
 
 namespace SmartDeployTool.Models
 {
-    /// <summary>
-    /// 最终步骤配置 - 定义部署完成后的收尾工作
-    /// 包括激活、驱动安装、系统优化等
-    /// </summary>
     public class FinalStepsConfig
     {
-        /// <summary>激活配置</summary>
-        [JsonPropertyName("activation")]
-        public ActivationItem? Activation { get; set; }
+        [YamlMember(Alias = "activation")]
+        public StepItem? Activation { get; set; }
 
-        /// <summary>驱动安装配置</summary>
-        [JsonPropertyName("driver")]
+        [YamlMember(Alias = "driver")]
         public DriverStepConfig? Driver { get; set; }
 
-        /// <summary>.NET Framework 安装配置</summary>
-        [JsonPropertyName("dotnet")]
-        public DotnetItem? Dotnet { get; set; }
+        [YamlMember(Alias = "dotnet")]
+        public StepItem? Dotnet { get; set; }
 
-        /// <summary>右键菜单优化配置</summary>
-        [JsonPropertyName("context_menu_optimize")]
-        public ContextMenuOptimizeItem? ContextMenuOptimize { get; set; }
+        [YamlMember(Alias = "context_menu_optimize")]
+        public StepItem? ContextMenuOptimize { get; set; }
 
-        /// <summary>时间同步配置</summary>
-        [JsonPropertyName("time_sync")]
-        public TimeSyncItem? TimeSync { get; set; }
+        [YamlMember(Alias = "time_sync")]
+        public StepItem? TimeSync { get; set; }
 
-        /// <summary>安全软件配置</summary>
-        [JsonPropertyName("security")]
-        public SecurityItem? Security { get; set; }
+        [YamlMember(Alias = "security")]
+        public StepItem? Security { get; set; }
     }
 
-    /// <summary>
-    /// 激活项目配置
-    /// </summary>
-    public class ActivationItem : CategorizedDeployItemBase
+    public class StepItem
     {
-        /// <summary>激活说明备注</summary>
-        [JsonPropertyName("note")]
-        public string Note { get; set; } = string.Empty;
-    }
+        [YamlMember(Alias = "ref")]
+        public string? Ref { get; set; }
 
-    /// <summary>
-    /// 驱动步骤配置 - 支持 Intel 驱动自动检测
-    /// </summary>
-    public class DriverStepConfig
-    {
-        /// <summary>Intel 自动检测配置</summary>
-        [JsonPropertyName("intel_auto_detect")]
-        public IntelAutoDetectStep? IntelAutoDetect { get; set; }
+        [YamlMember(Alias = "name")]
+        public string Name { get; set; } = string.Empty;
 
-        /// <summary>执行顺序</summary>
-        [JsonPropertyName("order")]
+        [YamlMember(Alias = "category")]
+        public string Category { get; set; } = string.Empty;
+
+        [YamlMember(Alias = "file")]
+        public string File { get; set; } = string.Empty;
+
+        [YamlMember(Alias = "order")]
         public int Order { get; set; }
 
-        /// <summary>备注说明</summary>
-        [JsonPropertyName("note")]
+        [YamlMember(Alias = "enabled")]
+        public bool? Enabled { get; set; }
+
+        [YamlMember(Alias = "note")]
+        public string? Note { get; set; }
+
+        [YamlMember(Alias = "prompt")]
+        public string? Prompt { get; set; }
+
+        [YamlMember(Alias = "required")]
+        public bool Required { get; set; }
+
+        [YamlMember(Alias = "multi_select")]
+        public bool MultiSelect { get; set; }
+
+        [YamlMember(Alias = "options")]
+        public List<OptionalOption>? Options { get; set; }
+
+        [YamlIgnore]
+        public bool IsOptional => !string.IsNullOrEmpty(Prompt);
+    }
+
+    public class DriverStepConfig
+    {
+        [YamlMember(Alias = "intel_auto_detect")]
+        public IntelAutoDetectStep? IntelAutoDetect { get; set; }
+
+        [YamlMember(Alias = "order")]
+        public int Order { get; set; }
+
+        [YamlMember(Alias = "note")]
         public string Note { get; set; } = string.Empty;
     }
 
-    /// <summary>
-    /// Intel 驱动选项 - 根据 CPU 代数匹配
-    /// </summary>
-    public class IntelDriverOption : CategorizedDeployItemBase
-    {
-        [System.Obsolete("未被业务逻辑使用，计划在未来版本移除")]
-        public int[] CpuGenerationRange { get; set; } = Array.Empty<int>();
-    }
-
-    /// <summary>
-    /// Intel 自动检测步骤配置
-    /// </summary>
     public class IntelAutoDetectStep
     {
-        /// <summary>是否启用自动检测</summary>
-        [JsonPropertyName("enabled")]
+        [YamlMember(Alias = "enabled")]
         public bool Enabled { get; set; }
 
-        /// <summary>检测方式（如"SDIO"）</summary>
-        [JsonPropertyName("detection_method")]
+        [YamlMember(Alias = "detection_method")]
         public string DetectionMethod { get; set; } = string.Empty;
 
-        /// <summary>前置条件（如需要先安装.NET）</summary>
-        [JsonPropertyName("prerequisite")]
-        public PrerequisiteItem? Prerequisite { get; set; }
+        [YamlMember(Alias = "prerequisite")]
+        public StepItem? Prerequisite { get; set; }
 
-        /// <summary>驱动选项列表（按 CPU 代数匹配）</summary>
-        [JsonPropertyName("options")]
-        public List<IntelDriverOption> Options { get; set; } = new();
+        [YamlMember(Alias = "options")]
+        public List<StepItem> Options { get; set; } = new();
 
-        /// <summary>降级方案（检测失败时使用）</summary>
-        [JsonPropertyName("fallback")]
+        [YamlMember(Alias = "fallback")]
         public string Fallback { get; set; } = string.Empty;
-    }
-
-    /// <summary>
-    /// 前置条件项目
-    /// </summary>
-    public class PrerequisiteItem : CategorizedDeployItemBase
-    {
-    }
-
-    /// <summary>
-    /// 右键菜单优化项目
-    /// </summary>
-    public class ContextMenuOptimizeItem : CategorizedDeployItemBase
-    {
-        /// <summary>是否启用</summary>
-        [JsonPropertyName("enabled")]
-        public bool Enabled { get; set; }
-
-        /// <summary>备注说明</summary>
-        [JsonPropertyName("note")]
-        public string Note { get; set; } = string.Empty;
-    }
-
-    /// <summary>
-    /// 安全软件项目（继承自可选项基类）
-    /// </summary>
-    public class SecurityItem : OptionalItemBase
-    {
-        /// <summary>备注说明</summary>
-        [JsonPropertyName("note")]
-        public string Note { get; set; } = string.Empty;
-    }
-
-    /// <summary>
-    /// .NET Framework 安装项目
-    /// </summary>
-    public class DotnetItem : CategorizedDeployItemBase
-    {
-        /// <summary>备注说明</summary>
-        [JsonPropertyName("note")]
-        public string Note { get; set; } = string.Empty;
-    }
-
-    /// <summary>
-    /// 时间同步项目
-    /// </summary>
-    public class TimeSyncItem : CategorizedDeployItemBase
-    {
-        /// <summary>是否启用</summary>
-        [JsonPropertyName("enabled")]
-        public bool Enabled { get; set; }
-
-        /// <summary>备注说明</summary>
-        [JsonPropertyName("note")]
-        public string Note { get; set; } = string.Empty;
     }
 }

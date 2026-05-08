@@ -1,0 +1,308 @@
+version: "3.0"
+
+installer_types:
+  nsis:
+    description: NSIS安装程序
+    default_args: /S
+    process_detection: installer_process
+  inno:
+    description: Inno Setup安装程序
+    default_args: /SILENT /NORESTART
+    process_detection: installer_process
+  msi:
+    description: Windows Installer
+    default_args: /quiet /norestart
+    command_prefix: msiexec /i
+    process_detection: msiexec
+  appx:
+    description: Windows应用包
+    install_command: powershell -NoProfile -ExecutionPolicy Bypass -File
+    script_path: MsApps/Install-MsApps.ps1
+    process_detection: powershell
+  batch:
+    description: 批处理脚本
+    command_prefix: cmd /c
+    process_detection: cmd
+  dotnet:
+    description: .NET SDK安装程序
+    default_args: /install /quiet /norestart
+    process_detection: installer_process
+  inf_driver:
+    description: INF驱动安装
+    process_detection: installer_process
+  custom:
+    description: 自定义参数安装程序
+    process_detection: installer_process
+  heu:
+    description: HEU KMS激活工具
+    default_args: /smart
+    process_detection: installer_process
+  intel:
+    description: Intel驱动程序
+    default_args: -s -f --noExtras
+    process_detection: installer_process
+  zip: { description: ZIP压缩包, requires_manual_extract: true, process_detection: none }
+  rar: { description: RAR压缩包, requires_manual_extract: true, process_detection: none }
+  7z: { description: 7-Zip压缩包, requires_manual_extract: true, process_detection: none }
+
+archive_config:
+  supported_extensions: [.zip, .rar, .7z, .tar, .gz, .tar.gz, .tgz]
+  default_extract_path: "%TEMP%\\SmartDeployTool\\Extracted"
+  auto_detect_installer: true
+  installer_patterns: ["*.exe", "*.msi", "setup.exe", "install.exe", "*.bat"]
+
+execution_config:
+  sequential_install: true
+  max_concurrent_installs: 1
+  retry_count: 2
+  retry_delay_seconds: 5
+  check_interval_ms: 500
+
+software:
+  heif:
+    name: HEIF图片扩展
+    category: MsApps
+    directory: heif
+    installer_type: appx
+    timeout_seconds: 120
+  hevc:
+    name: HEVC视频扩展
+    category: MsApps
+    directory: hevc
+    installer_type: appx
+    timeout_seconds: 120
+  vp9:
+    name: VP9视频编解码器
+    category: MsApps
+    directory: vp9
+    installer_type: appx
+    timeout_seconds: 120
+  photos:
+    name: Windows照片
+    category: MsApps
+    directory: photos
+    installer_type: appx
+    timeout_seconds: 180
+  camera:
+    name: Windows相机
+    category: MsApps
+    directory: camera
+    installer_type: appx
+    timeout_seconds: 120
+  music:
+    name: Groove音乐
+    category: MsApps
+    directory: music
+    installer_type: appx
+    timeout_seconds: 120
+  qq:
+    name: 腾讯QQ
+    category: Apk
+    file: QQ_9.9.29_260401_x64_01.exe
+    silent_args: /S
+    installer_type: nsis
+    timeout_seconds: 300
+  wechat:
+    name: 微信
+    category: Apk
+    file: WeChatWin_4.1.8.exe
+    silent_args: /S
+    installer_type: nsis
+    timeout_seconds: 300
+  360zip:
+    name: 360压缩
+    category: Apk
+    file: 360zip_1.0.0.1031_Setup.exe
+    silent_args: /S
+    installer_type: nsis
+    timeout_seconds: 180
+  bili:
+    name: 哔哩哔哩
+    category: Apk
+    file: bili_win-install.exe
+    silent_args: /S
+    installer_type: nsis
+    timeout_seconds: 300
+  edge:
+    name: Microsoft Edge
+    category: Apk
+    file: MicrosoftEdgeEnterpriseX64.msi
+    silent_args: /quiet /norestart
+    installer_type: msi
+    command_prefix: msiexec /i
+    timeout_seconds: 600
+  360_browser:
+    name: 360极速浏览器
+    category: Apk
+    file: 360csex_23.1.1200.64.exe
+    silent_args: --silent-install=3_1_1
+    installer_type: custom
+    timeout_seconds: 300
+  wps:
+    name: WPS Office
+    category: Apk
+    file: WPS_Setup_25225.exe
+    silent_args: /S
+    installer_type: nsis
+    timeout_seconds: 600
+  wps_pro:
+    name: WPS Office 2019 专业版
+    category: Apk
+    file: WPS_Office_2019_Pro.exe
+    silent_args: /S
+    installer_type: nsis
+    timeout_seconds: 600
+    requires_activation: true
+  wetype:
+    name: 微信输入法
+    category: "Input method"
+    file: WeTypeSetup_1.4.3.8_3.exe
+    silent_args: /S
+    installer_type: nsis
+    timeout_seconds: 180
+  sogou_input:
+    name: 搜狗输入法
+    category: "Input method"
+    file: 搜狗输入法.exe
+    silent_args: /S
+    installer_type: nsis
+    timeout_seconds: 180
+  huorong:
+    name: 火绒安全
+    category: "Security software"
+    file: sysdiag-all-x64-6.0.9.3-2026.04.08.2.exe
+    silent_args: ""
+    installer_type: nsis
+    timeout_seconds: 300
+  360_security:
+    name: 360极速安全卫士
+    category: "Security software"
+    file: setupbeta_jisu.exe
+    silent_args: /S
+    installer_type: nsis
+    timeout_seconds: 300
+  heu_kms:
+    name: HEU KMS激活工具
+    category: Apk
+    file: HEU_KMS_Activator_v63.3.3.exe
+    silent_args: /smart
+    installer_type: heu
+    timeout_seconds: 120
+  dotnet_sdk:
+    name: .NET SDK 10.0
+    category: Apk
+    file: dotnet-sdk-10.0.201-win-x64.exe
+    silent_args: /install /quiet /norestart
+    installer_type: dotnet
+    timeout_seconds: 600
+    is_prerequisite: true
+  migrate_users:
+    name: 迁移用户文件夹至D盘
+    category: Scripts
+    file: MigrateUsersToD.bat
+    installer_type: batch
+    timeout_seconds: 300
+  context_menu:
+    name: 右键菜单优化
+    category: Scripts
+    file: OptimizeContextMenu.bat
+    installer_type: batch
+    timeout_seconds: 30
+  startup_optimize:
+    name: 启动项优化
+    category: Scripts
+    file: OptimizeStartup.bat
+    installer_type: batch
+    timeout_seconds: 30
+  time_sync:
+    name: 时间校准
+    category: Scripts
+    file: SyncTime.bat
+    installer_type: batch
+    timeout_seconds: 60
+  intel_driver_3_5:
+    name: Intel显卡驱动 (3-5代)
+    category: Drivers
+    file: Intel_Graphics_3-5gen
+    installer_type: inf_driver
+    inf_file: igdlh64gl_20.5171_3-5gen_W7810_8550.inf
+    timeout_seconds: 600
+    cpu_generation: { min: 3, max: 5 }
+  intel_driver_6_12:
+    name: Intel显卡驱动 (6-12代)
+    category: Drivers
+    file: Intel_Graphics_6-12gen
+    installer_type: inf_driver
+    inf_file: iigd64gl_dch_30.1191_6-12gen1809+3455&12400.inf
+    timeout_seconds: 600
+    cpu_generation: { min: 6, max: 12 }
+  seewo_whiteboard5:
+    name: 希沃白板5
+    category: Apk
+    file: EasiNoteSetup_5.2.4.9612_seewo.exe
+    silent_args: /S
+    installer_type: nsis
+    timeout_seconds: 600
+  seewo_whiteboard_lite:
+    name: 希沃轻白板
+    category: Apk
+    file: EasiNote5C_1.0.1.9547(20260408093040).exe
+    silent_args: /S
+    installer_type: nsis
+    timeout_seconds: 600
+  seewo_manager:
+    name: 希沃管家
+    category: Apk
+    file: SeewoServiceSetup_1.6.3.3929.exe
+    silent_args: /S
+    installer_type: nsis
+    timeout_seconds: 300
+  seewo_assistant:
+    name: 希沃课堂助手
+    category: Apk
+    file: SeewoIwbAssistant_0.0.3.1251.exe
+    silent_args: /S
+    installer_type: nsis
+    timeout_seconds: 300
+  seewo_camera:
+    name: 希沃视频展台
+    category: Apk
+    file: EasiCameraSetup_2.1.0.4392.exe
+    silent_args: /S
+    installer_type: nsis
+    timeout_seconds: 300
+  class_master:
+    name: 班级优化大师
+    category: Apk
+    file: EasiCare_PC_2.1.0.3239(20250328203940).exe
+    silent_args: /S
+    installer_type: nsis
+    timeout_seconds: 300
+
+single_items:
+  - ref: heu_kms
+    id: system_activation
+    description: 激活 Windows 系统
+    icon: 激
+  - id: wps_activation
+    name: WPS 专业版激活
+    description: 显示 WPS Office 2019 专业版激活码（需先安装 WPS 专业版）
+    icon: W
+    category: Activation
+    installer_type: wps_activation
+  - ref: context_menu
+    id: context_menu_optimize
+    description: 优化右键菜单，提升操作效率
+    icon: 右
+  - ref: startup_optimize
+    id: startup_optimize
+    description: 优化开机启动项，提升开机速度
+    icon: 启
+  - ref: time_sync
+    id: time_sync
+    description: 校准系统时间，同步 NTP 服务器 (ntp.aliyun.com)
+    icon: 时
+  - ref: dotnet_sdk
+    id: dotnet_install
+    description: 安装 .NET SDK 10.0 运行时
+    icon: .

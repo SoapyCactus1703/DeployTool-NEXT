@@ -1,0 +1,53 @@
+version: "2.0"
+description: 自定义部署配置文件
+
+not_adapted:
+  enabled: false
+
+common_software:
+  - { ref: qq, order: 10 }
+  - { ref: wechat, order: 11 }
+  - { ref: 360zip, order: 12 }
+  - { ref: bili, order: 13 }
+
+ms_apps:
+  - { ref: heif, order: 1 }
+  - { ref: hevc, order: 2 }
+  - { ref: vp9, order: 3 }
+  - { ref: photos, order: 4 }
+  - { ref: music, order: 5 }
+
+scripts:
+  - { ref: context_menu, order: 100 }
+  - { ref: time_sync, order: 101 }
+
+optional_components:
+  browser:
+    prompt: 浏览器
+    options:
+      - { name: 不安装, file: "" }
+      - ref: edge
+      - ref: 360_browser
+  wps:
+    prompt: WPS Office
+    options:
+      - { name: 不安装, file: "" }
+      - ref: wps
+      - ref: wps_pro
+  input_method:
+    prompt: 输入法
+    options:
+      - { name: 不安装, file: "" }
+      - ref: wetype
+      - ref: sogou_input
+  security:
+    prompt: 安全软件
+    options:
+      - { name: 不安装, file: "" }
+      - ref: huorong
+      - ref: 360_security
+  activation:
+    prompt: 系统激活
+    options:
+      - { name: 不激活, file: "" }
+      - ref: heu_kms

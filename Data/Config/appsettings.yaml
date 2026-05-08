@@ -1,0 +1,62 @@
+network:
+  server_ip: ""
+  share_name: ""
+  local_cache_path: ""
+
+wps_activation:
+  activation_key: "6S0VLUmvzquF0KlSfxNMw/ZIYWvf04Cw3rrIX2QBfDjc+3koPGoRz0xd70Eyrwu8dgeOyRpImsdZyYGOZrnIrZ2pfG+kbI07+w=="
+  encrypted: true
+
+update:
+  gitee_repo: "soapycactus1703SoapyCactus1703/DeployTool"
+  api_base_url: "https://gitee.com/api/v5"
+  release_url_template: "https://gitee.com/{0}/releases"
+  user_agent: SmartDeployTool-Updater
+  default_release_notes: 暂无更新说明
+  check_delay_ms: 3000
+  http_timeout_minutes: 10
+
+pawnio:
+  uninstall_paths: []
+  wait_ms: 2000
+  short_wait_ms: 1000
+  max_retries: 3
+  install_args: "-install -silent"
+
+drivers:
+  sdio_executables: [SDIO_x64_R829.exe, SDIO_R829.exe]
+  driver_360_filename: 360驱动大师.exe
+  sdio_scan_args: "-nogui -verbose:31"
+  sdio_install_args: "-nogui -autoinstall -autoclose -verbose:31"
+  sdio_single_install_arg: "-install"
+  driver_360_args: "-q"
+  sdio_encoding: GBK
+  intel_6to12_gen: Intel_Graphics_6-12gen
+  intel_3to5_gen: Intel_Graphics_3-5gen
+  intel_6to12_gen_key: "6-12"
+  intel_driver_name: Intel显卡驱动
+
+timing:
+  update_check_delay_ms: 3000
+  progress_animation_interval_ms: 30
+  hardware_update_interval_ms: 1000
+  uptime_update_interval_seconds: 30
+
+install:
+  default_timeout_seconds: 300
+  min_timeout_seconds: 30
+  msapps_timeout_seconds: 120
+
+log:
+  app_name: 西林民高系统工具箱
+  max_entries: 1000
+  retained_entries: 900
+  retention_days: 7
+  file_size_limit_mb: 10
+  retained_file_count: 10
+  cleanup_interval_hours: 1
+
+appearance:
+  theme: light
+  light_theme_file: Themes/QQNTTheme.xaml
+  dark_theme_file: Themes/QQNTTheme.Dark.xaml

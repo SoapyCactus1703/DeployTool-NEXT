@@ -1,0 +1,68 @@
+name: 办公电脑-旧电脑部署
+description: 旧办公电脑维护部署方案（Windows 7）
+version: "3.0"
+category: 办公电脑
+type: 旧电脑
+
+not_adapted:
+  enabled: false
+
+execution_mode: sequential
+
+migrate_users:
+  enabled: false
+  prompt: 是否迁移用户文件夹至D盘？
+  order: 0
+
+ms_apps:
+  enabled: false
+  note: Windows 7不支持Microsoft应用（Appx/MSIX）
+
+software:
+  - { ref: 360_browser, required: true, order: 10, note: Windows 7使用360极速浏览器 }
+  - { ref: qq, required: false, order: 11, note: 如已安装可跳过 }
+  - { ref: wechat, required: false, order: 12, note: 如已安装可跳过 }
+
+optional:
+  wps:
+    prompt: 请选择WPS版本：
+    required: false
+    multi_select: false
+    order: 20
+    options:
+      - ref: wps
+      - ref: wps_pro
+      - { name: 跳过安装, category: "", file: "" }
+  input_method:
+    prompt: 请选择输入法：
+    required: false
+    multi_select: false
+    order: 21
+    options:
+      - ref: wetype
+      - ref: sogou_input
+      - { name: 跳过安装, category: "", file: "" }
+
+final_steps:
+  activation:
+    ref: heu_kms
+    order: 30
+    note: 系统激活
+  context_menu_optimize:
+    ref: context_menu
+    enabled: true
+    order: 31
+  time_sync:
+    ref: time_sync
+    enabled: true
+    order: 32
+  security:
+    prompt: 请选择安全软件：
+    required: false
+    multi_select: false
+    order: 33
+    options:
+      - ref: huorong
+      - ref: 360_security
+      - { name: 跳过安装, category: "", file: "" }
+    note: 安全软件

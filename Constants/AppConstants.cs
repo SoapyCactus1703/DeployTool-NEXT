@@ -12,11 +12,9 @@ namespace SmartDeployTool.Constants
             public const string LogsDir = "Logs";
             public const string ScriptsDir = "Scripts";
             public const string MsAppsDir = "MsApps";
-            public const string AppSettingsFile = "appsettings.json";
-            public const string SoftwareLibFile = "软件库.json";
-            public const string SingleItemFile = "单项功能.json";
-            public const string CustomDeployFile = "自定义部署.json";
-            public const string InstallStatusFile = "安装状态接口.json";
+            public const string AppSettingsFile = "appsettings.yaml";
+            public const string RegistryFile = "registry.yaml";
+            public const string CustomDeployFile = "custom_deploy.yaml";
             public const string VersionFile = "version.json";
             public const string SdioClientDir = "SDIO_Client";
             public const string SdioServerDriversDir = "SDIO_Server\\drivers";

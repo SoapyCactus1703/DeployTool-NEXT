@@ -314,7 +314,7 @@ namespace SmartDeployTool.Services
                     try { Directory.Delete(tempDir, true); } catch (Exception innerEx)
                     { _logService?.LogWarning($"清理临时目录失败: {tempDir}, {innerEx.Message}"); }
                 }
-                _logService.LogError($"安装更新失败: {ex.Message}");
+                _logService?.LogError($"安装更新失败: {ex.Message}");
                 UpdateError?.Invoke(this, $"安装更新失败: {ex.Message}");
                 return false;
             }

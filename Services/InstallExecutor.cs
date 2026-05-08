@@ -267,7 +267,7 @@ namespace SmartDeployTool.Services
                     "batch"));
             }
 
-            AddOptionalSelection(list, plan.FinalSteps?.Security, userSelections, "security");
+            AddStepSelection(list, plan.FinalSteps?.Security, userSelections, "security");
 
             return list.OrderBy(s => s.Order).ToList();
         }
@@ -281,6 +281,19 @@ namespace SmartDeployTool.Services
             if (option == null || string.IsNullOrEmpty(option.File)) return;
 
             var info = CreateSoftwareInfo(option.Category, option.File, option.Name, optionalItem.Order);
+            info.RequiresActivation = option.RequiresActivation;
+            list.Add(info);
+        }
+
+        private void AddStepSelection(List<SoftwareInfo> list, StepItem? step, Dictionary<string, string> userSelections, string selectionKey)
+        {
+            if (step == null) return;
+            if (!userSelections.TryGetValue(selectionKey, out var selection) || string.IsNullOrEmpty(selection)) return;
+
+            var option = step.Options?.FirstOrDefault(o => o.Name == selection);
+            if (option == null || string.IsNullOrEmpty(option.File)) return;
+
+            var info = CreateSoftwareInfo(option.Category, option.File, option.Name, step.Order);
             info.RequiresActivation = option.RequiresActivation;
             list.Add(info);
         }

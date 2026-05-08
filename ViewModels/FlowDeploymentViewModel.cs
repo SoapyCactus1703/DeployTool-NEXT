@@ -87,13 +87,19 @@ namespace SmartDeployTool.ViewModels
                 InitializeDriverSelection();
             }
 
-            InitializeOptionalSelection("security", _plan.FinalSteps?.Security);
+            InitializeStepSelection("security", _plan.FinalSteps?.Security);
         }
 
         private void InitializeOptionalSelection(string key, OptionalItemBase? optionalItem)
         {
             if (optionalItem?.Options == null || optionalItem.Options.Count == 0) return;
             UserSelections[key] = optionalItem.Options[0].Name;
+        }
+
+        private void InitializeStepSelection(string key, StepItem? step)
+        {
+            if (step?.Options == null || step.Options.Count == 0) return;
+            UserSelections[key] = step.Options[0].Name;
         }
 
         private IntelDriverSupport GetDriverSupport()
@@ -155,7 +161,7 @@ namespace SmartDeployTool.ViewModels
                 groups.Add(("driver", _plan.Optional.Driver.Prompt ?? "显卡驱动", driverOptions, 0, true, driverSupport.StatusMessage, driverSupport.CanInstall, driverSupport.RecommendedDriver ?? ""));
             }
 
-            AddOptionalGroup(groups, "security", _plan.FinalSteps?.Security);
+            AddStepGroup(groups, "security", _plan.FinalSteps?.Security);
 
             return (groups.Count > 0, groups);
         }
@@ -166,6 +172,14 @@ namespace SmartDeployTool.ViewModels
 
             var options = optionalItem.Options.Select(o => o.Name).ToList();
             groups.Add((key, optionalItem.Prompt, options, 0, false, "", false, ""));
+        }
+
+        private void AddStepGroup(List<(string Key, string Prompt, List<string> Options, int SelectedIndex, bool IsDriver, string DriverStatus, bool DriverCanInstall, string RecommendedDriver)> groups, string key, StepItem? step)
+        {
+            if (step?.Options == null || step.Options.Count == 0) return;
+
+            var options = step.Options.Select(o => o.Name).ToList();
+            groups.Add((key, step.Prompt ?? key, options, 0, false, "", false, ""));
         }
 
         private void BuildOptionGroups()
@@ -196,7 +210,7 @@ namespace SmartDeployTool.ViewModels
                 AddDriverOptionGroup();
             }
 
-            AddOptionalOptionGroup("security", _plan.FinalSteps?.Security);
+            AddStepOptionGroup("security", _plan.FinalSteps?.Security);
         }
 
         private void AddDriverOptionGroup()
@@ -249,6 +263,27 @@ namespace SmartDeployTool.ViewModels
                 Type = OptionType.ComboBox
             };
             foreach (var opt in optionalItem.Options.Select(o => o.Name))
+                group.Options.Add(opt);
+            group.SelectedIndex = 0;
+            group.PropertyChanged += (s, e) =>
+            {
+                if (e.PropertyName == nameof(OptionGroupViewModel.SelectedIndex) && group.SelectedIndex >= 0)
+                    SetSelection(key, group.Options[group.SelectedIndex]);
+            };
+            OptionGroups.Add(group);
+        }
+
+        private void AddStepOptionGroup(string key, StepItem? step)
+        {
+            if (step?.Options == null || step.Options.Count == 0) return;
+
+            var group = new OptionGroupViewModel
+            {
+                Key = key,
+                Prompt = step.Prompt ?? key,
+                Type = OptionType.ComboBox
+            };
+            foreach (var opt in step.Options.Select(o => o.Name))
                 group.Options.Add(opt);
             group.SelectedIndex = 0;
             group.PropertyChanged += (s, e) =>
@@ -330,17 +365,17 @@ namespace SmartDeployTool.ViewModels
                 items.Add(new SoftwareDisplayItem { Order = _plan.Optional.Driver.Order, Name = "Intel显卡驱动", Category = "驱动", Status = "自动检测" });
             }
 
-            var finalStepEntries = new (object? item, Func<object, SoftwareDisplayItem>? factory)[]
+            var finalStepEntries = new (StepItem? item, string category)[]
             {
-                (_plan.FinalSteps?.Activation as object, o => new SoftwareDisplayItem { Order = ((ActivationItem)o).Order, Name = ((ActivationItem)o).Name, Category = "系统激活", Status = "必装" }),
-                (_plan.FinalSteps?.Dotnet as object, o => new SoftwareDisplayItem { Order = ((DotnetItem)o).Order, Name = ((DotnetItem)o).Name, Category = "运行时", Status = "必装" }),
+                (_plan.FinalSteps?.Activation, "系统激活"),
+                (_plan.FinalSteps?.Dotnet, "运行时"),
             };
 
             foreach (var entry in finalStepEntries)
             {
-                if (entry.item != null && entry.factory != null)
+                if (entry.item != null)
                 {
-                    items.Add(entry.factory(entry.item));
+                    items.Add(new SoftwareDisplayItem { Order = entry.item.Order, Name = entry.item.Name, Category = entry.category, Status = "必装" });
                 }
             }
 

@@ -1,6 +1,5 @@
 using System;
 using System.IO;
-using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using SmartDeployTool.Constants;
@@ -123,7 +122,7 @@ namespace SmartDeployTool.Services
                     Directory.CreateDirectory(localConfigPath);
                 }
 
-                var configFiles = new[] { AppConstants.Paths.SoftwareLibFile, AppConstants.Paths.SingleItemFile, AppConstants.Paths.InstallStatusFile, AppConstants.Paths.CustomDeployFile };
+                var configFiles = new[] { AppConstants.Paths.RegistryFile, AppConstants.Paths.CustomDeployFile, AppConstants.Paths.AppSettingsFile };
                 var syncSuccess = false;
 
                 foreach (var file in configFiles)
@@ -168,7 +167,7 @@ namespace SmartDeployTool.Services
                             Directory.CreateDirectory(localCategoryPath);
                         }
 
-                        foreach (var planFile in Directory.GetFiles(categoryDir, "*.json"))
+                        foreach (var planFile in Directory.GetFiles(categoryDir, "*.yaml"))
                         {
                             var fileName = Path.GetFileName(planFile);
                             var dstFile = Path.Combine(localCategoryPath, fileName);
@@ -236,8 +235,8 @@ namespace SmartDeployTool.Services
                         return null;
                     }
 
-                    var json = JsonOptionsProvider.ReadJsonFile(versionPath);
-                    return JsonSerializer.Deserialize<VersionInfo>(json);
+                    var yaml = YamlOptionsProvider.ReadYamlFile(versionPath);
+                    return YamlOptionsProvider.Deserializer.Deserialize<VersionInfo>(yaml);
                 }
                 catch (OperationCanceledException) { throw; }
                 catch (Exception ex)
@@ -259,8 +258,8 @@ namespace SmartDeployTool.Services
                     return null;
                 }
 
-                var json = JsonOptionsProvider.ReadJsonFile(versionPath);
-                return JsonSerializer.Deserialize<VersionInfo>(json);
+                var yaml = YamlOptionsProvider.ReadYamlFile(versionPath);
+                return YamlOptionsProvider.Deserializer.Deserialize<VersionInfo>(yaml);
             }
             catch (Exception ex)
             {

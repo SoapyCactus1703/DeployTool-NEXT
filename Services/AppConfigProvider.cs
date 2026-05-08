@@ -1,5 +1,4 @@
 using System.IO;
-using System.Text.Json;
 using System.Threading;
 using SmartDeployTool.Constants;
 using SmartDeployTool.Models;
@@ -152,13 +151,7 @@ namespace SmartDeployTool.Services
 
                 if (File.Exists(_configFilePath))
                 {
-                    var json = JsonOptionsProvider.ReadJsonFile(_configFilePath);
-                    System.Diagnostics.Debug.WriteLine($"[Config] JSON 内容：{json}");
-
-                    var config = JsonSerializer.Deserialize<AppConfiguration>(json, new JsonSerializerOptions
-                    {
-                        PropertyNameCaseInsensitive = true
-                    });
+                    var config = YamlOptionsProvider.LoadYamlFile<AppConfiguration>(_configFilePath);
                     if (config != null)
                     {
                         System.Diagnostics.Debug.WriteLine($"[Config] 加载成功，WPS 激活码：{(string.IsNullOrEmpty(config.WpsActivation?.ActivationKey) ? "未配置" : "***")}");
