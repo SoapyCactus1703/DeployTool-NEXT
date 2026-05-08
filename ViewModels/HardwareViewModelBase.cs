@@ -21,6 +21,11 @@ namespace SmartDeployTool.ViewModels
         public float CpuLoad => _hardwareMonitor.CpuLoad;
         public float CpuTemperature => _hardwareMonitor.CpuTemperature;
         public float CpuFrequency => _hardwareMonitor.CpuFrequency;
+        public int CpuL2CacheSize => _hardwareMonitor.CpuL2CacheSize;
+        public int CpuL3CacheSize => _hardwareMonitor.CpuL3CacheSize;
+        public string CpuManufacturer => _hardwareMonitor.CpuManufacturer;
+        public string CpuL2CacheText => CpuL2CacheSize > 0 ? $"{CpuL2CacheSize} KB" : "--";
+        public string CpuL3CacheText => CpuL3CacheSize > 0 ? $"{CpuL3CacheSize / 1024} MB" : "--";
         public string CpuLoadText => FormatHelper.FormatPercent(CpuLoad);
         public string CpuTemperatureText => FormatHelper.FormatTemperature(CpuTemperature);
         public string CpuFrequencyText => FormatHelper.FormatFrequency(CpuFrequency);
@@ -69,6 +74,14 @@ namespace SmartDeployTool.ViewModels
         public string UserName => _hardwareMonitor.UserName;
         public string ComputerModel => _hardwareMonitor.ComputerModel;
         public string ComputerManufacturer => _hardwareMonitor.ComputerManufacturer;
+
+        public string BiosManufacturer => _hardwareMonitor.BiosManufacturer;
+        public string BiosDate => _hardwareMonitor.BiosDate;
+        public string DotNetVersion => _hardwareMonitor.DotNetVersion;
+        public string SecureBootStatus => _hardwareMonitor.SecureBootStatus;
+        public string BiosMode => _hardwareMonitor.BiosMode;
+        public string PowerPlan => _hardwareMonitor.PowerPlan;
+        public string VirtualMemoryTotal => _hardwareMonitor.VirtualMemoryTotal;
 
         protected HardwareViewModelBase(IHardwareMonitorService hardwareMonitor, IDialogService dialogService)
         {

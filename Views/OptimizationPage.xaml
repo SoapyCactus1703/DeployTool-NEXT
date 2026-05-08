@@ -164,9 +164,10 @@
                                            Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,2,0,0"/>
                             </StackPanel>
 
-                            <ComboBox Grid.Column="2" Width="90" FontSize="12"
+                            <ComboBox Grid.Column="2" Width="100" FontSize="12"
                                       Style="{StaticResource ModernComboBoxStyle}"
                                       SelectedIndex="{Binding SelectedPowerPlanIndex}" VerticalAlignment="Center">
+                                <ComboBoxItem Content="卓越性能"/>
                                 <ComboBoxItem Content="高性能"/>
                                 <ComboBoxItem Content="平衡"/>
                                 <ComboBoxItem Content="节能"/>

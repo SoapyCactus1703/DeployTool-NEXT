@@ -320,7 +320,10 @@ namespace SmartDeployTool.Services
         public SoftwareConfig? GetSoftwareConfig(string category, string file)
         {
             var key = $"{category}/{file}";
-            return _softwareLib?.GetValueOrDefault(key);
+            lock (_lock)
+            {
+                return _softwareLib?.GetValueOrDefault(key);
+            }
         }
 
         public string GetDataPath()

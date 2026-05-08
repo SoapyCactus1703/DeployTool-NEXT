@@ -99,65 +99,70 @@ namespace SmartDeployTool.Services
                 };
             }
 
-            int order = 1;
+            var allItems = new List<(SoftwareItem Item, int OriginalOrder)>();
 
-            foreach (var app in selectedMsApps.OrderBy(s => s.Order))
+            foreach (var app in selectedMsApps)
             {
                 plan.MsApps.Enabled = true;
                 plan.MsApps.Apps.Add(new MsAppItem
                 {
                     Name = app.Name,
                     Directory = app.File,
-                    Order = order++
+                    Order = app.Order
                 });
             }
 
-            foreach (var sw in selectedCommonSoftware.OrderBy(s => s.Order))
+            foreach (var sw in selectedCommonSoftware)
             {
-                plan.Software.Add(new SoftwareItem
+                allItems.Add((new SoftwareItem
                 {
                     Name = sw.Name,
                     Category = sw.Category,
                     File = sw.File,
-                    Order = order++
-                });
+                    Order = sw.Order
+                }, sw.Order));
             }
 
-            AddOptionalComponentToPlan(plan, ref order, config.OptionalComponents?.Browser?.Options, comboBoxSelections.GetValueOrDefault(AppConstants.ComponentKeys.Browser, -1));
-            AddOptionalComponentToPlan(plan, ref order, config.OptionalComponents?.Wps?.Options, comboBoxSelections.GetValueOrDefault(AppConstants.ComponentKeys.Wps, -1));
-            AddOptionalComponentToPlan(plan, ref order, config.OptionalComponents?.InputMethod?.Options, comboBoxSelections.GetValueOrDefault(AppConstants.ComponentKeys.InputMethod, -1));
-            AddOptionalComponentToPlan(plan, ref order, config.OptionalComponents?.Security?.Options, comboBoxSelections.GetValueOrDefault(AppConstants.ComponentKeys.Security, -1));
-            AddOptionalComponentToPlan(plan, ref order, config.OptionalComponents?.Activation?.Options, comboBoxSelections.GetValueOrDefault(AppConstants.ComponentKeys.Activation, -1));
+            CollectOptionalComponent(allItems, config.OptionalComponents?.Browser?.Options, comboBoxSelections.GetValueOrDefault(AppConstants.ComponentKeys.Browser, -1));
+            CollectOptionalComponent(allItems, config.OptionalComponents?.Wps?.Options, comboBoxSelections.GetValueOrDefault(AppConstants.ComponentKeys.Wps, -1));
+            CollectOptionalComponent(allItems, config.OptionalComponents?.InputMethod?.Options, comboBoxSelections.GetValueOrDefault(AppConstants.ComponentKeys.InputMethod, -1));
+            CollectOptionalComponent(allItems, config.OptionalComponents?.Security?.Options, comboBoxSelections.GetValueOrDefault(AppConstants.ComponentKeys.Security, -1));
+            CollectOptionalComponent(allItems, config.OptionalComponents?.Activation?.Options, comboBoxSelections.GetValueOrDefault(AppConstants.ComponentKeys.Activation, -1));
 
             if (installDriver && driverSupport.CanInstall)
             {
                 var file = driverSupport.RecommendedDriver == AppConstants.Drivers.Intel6to12GenKey
                     ? AppConstants.Drivers.Intel6to12Gen
                     : AppConstants.Drivers.Intel3to5Gen;
-                plan.Software.Add(new SoftwareItem
+                allItems.Add((new SoftwareItem
                 {
                     Name = AppConstants.Drivers.IntelDriverName,
                     Category = AppConstants.Defaults.DriverCategory,
                     File = file,
-                    Order = order++
-                });
+                }, AppConstants.CustomDeployment.DriverOrder));
             }
 
-            foreach (var script in selectedScripts.OrderBy(s => s.Order))
+            foreach (var script in selectedScripts)
             {
-                plan.Software.Add(new SoftwareItem
+                allItems.Add((new SoftwareItem
                 {
                     Name = script.Name,
                     Category = script.Category,
                     File = script.File,
-                    Order = order++
-                });
+                }, script.Order));
+            }
+
+            int order = 1;
+            foreach (var item in allItems.OrderBy(x => x.OriginalOrder))
+            {
+                item.Item.Order = order++;
+                plan.Software.Add(item.Item);
             }
 
             return plan;
         }
 
-        private static void AddOptionalComponentToPlan(DeploymentPlan plan, ref int order, List<OptionalComponentOption>? options, int selectedIndex)
+        private static void CollectOptionalComponent(List<(SoftwareItem Item, int OriginalOrder)> items, List<OptionalComponentOption>? options, int selectedIndex)
         {
             if (options == null || selectedIndex < 0 || selectedIndex >= options.Count)
                 return;
@@ -166,13 +171,12 @@ namespace SmartDeployTool.Services
             if (string.IsNullOrEmpty(option.File))
                 return;
 
-            plan.Software.Add(new SoftwareItem
+            items.Add((new SoftwareItem
             {
                 Name = option.Name,
                 Category = option.Category ?? AppConstants.Defaults.DefaultSoftwareCategory,
                 File = option.File,
-                Order = order++
-            });
+            }, option.Order));
         }
     }
 }

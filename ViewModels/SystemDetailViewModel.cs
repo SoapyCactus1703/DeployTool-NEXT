@@ -68,7 +68,7 @@ namespace SmartDeployTool.ViewModels
             {
                 var gpus = AllGpus;
                 if (gpus == null || gpus.Length == 0) return "未检测到";
-                return string.Join(" | ", gpus.Select(g => g.Name));
+                return string.Join(Environment.NewLine, gpus.Select(g => g.Name));
             }
         }
 
@@ -78,7 +78,7 @@ namespace SmartDeployTool.ViewModels
             {
                 var monitors = Monitors;
                 if (monitors == null || monitors.Length == 0) return "未检测到";
-                return string.Join(" | ", monitors.Select(m => m.Name));
+                return string.Join(Environment.NewLine, monitors.Select(m => m.Name));
             }
         }
 
@@ -88,7 +88,7 @@ namespace SmartDeployTool.ViewModels
             {
                 var devices = AudioDevices;
                 if (devices == null || devices.Length == 0) return "未检测到";
-                return string.Join(" | ", devices.Select(d => d.Name));
+                return string.Join(Environment.NewLine, devices.Select(d => d.Name));
             }
         }
 
@@ -98,10 +98,7 @@ namespace SmartDeployTool.ViewModels
             {
                 var disks = Disks;
                 if (disks == null || disks.Length == 0) return "未检测到";
-                var parts = disks.SelectMany(d => d.Partitions)
-                    .Where(p => !string.IsNullOrEmpty(p.DriveLetter))
-                    .Select(p => $"{p.DriveLetter} {p.TotalSizeText}");
-                return parts.Any() ? string.Join("  |  ", parts) : "未检测到";
+                return string.Join(Environment.NewLine, disks.Select(d => d.ModelText));
             }
         }
 
@@ -111,7 +108,7 @@ namespace SmartDeployTool.ViewModels
             {
                 var nets = Networks;
                 if (nets == null || nets.Length == 0) return "未检测到";
-                return string.Join(" | ", nets.Select(n => n.AdapterName));
+                return string.Join(Environment.NewLine, nets.Select(n => n.AdapterName));
             }
         }
 
@@ -119,12 +116,19 @@ namespace SmartDeployTool.ViewModels
         {
             nameof(CpuLoad), nameof(CpuTemperature), nameof(CpuFrequency),
             nameof(CpuLoadText), nameof(CpuTemperatureText), nameof(CpuFrequencyText),
+            nameof(CpuL2CacheSize), nameof(CpuL3CacheSize), nameof(CpuManufacturer),
+            nameof(CpuL2CacheText), nameof(CpuL3CacheText),
             nameof(GpuLoad), nameof(GpuTemperature), nameof(GpuMemoryUsed),
             nameof(GpuLoadText), nameof(GpuTemperatureText), nameof(GpuMemoryText),
             nameof(MemoryLoad), nameof(MemoryAvailable),
             nameof(MemoryUsedText), nameof(MemoryAvailableText), nameof(MemoryLoadPercentText),
             nameof(Disks), nameof(Networks), nameof(SystemUptime),
-            nameof(AllGpus), nameof(DiskSummaryText), nameof(NetworkSummaryText)
+            nameof(AllGpus), nameof(DiskSummaryText), nameof(NetworkSummaryText),
+            nameof(WindowsActivated), nameof(WindowsActivationText),
+            nameof(OfficeInstalled), nameof(OfficeActivated), nameof(OfficeActivationText),
+            nameof(BiosManufacturer), nameof(BiosDate),
+            nameof(DotNetVersion), nameof(SecureBootStatus), nameof(BiosMode),
+            nameof(PowerPlan), nameof(VirtualMemoryTotal)
         };
 
         public ICommand CloseCommand { get; }

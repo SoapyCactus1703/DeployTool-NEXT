@@ -47,7 +47,10 @@ namespace SmartDeployTool.Views
             {
                 Dispatcher.BeginInvoke(() =>
                 {
-                    LogScrollViewer.ScrollToEnd();
+                    if (LogItemsControl.Items.Count > 0)
+                    {
+                        LogItemsControl.ScrollIntoView(LogItemsControl.Items[LogItemsControl.Items.Count - 1]);
+                    }
                 });
             }
         }

@@ -136,11 +136,11 @@ namespace SmartDeployTool.Services
                     {
                         installResult = item.InstallerType switch
                         {
-                            "appx" => await InstallMsAppAsync(item, _cts.Token).ConfigureAwait(false),
+                            "appx" => await InstallWithRetryAsync(item, InstallMsAppAsync, _cts.Token).ConfigureAwait(false),
                             "batch" => await ExecuteBatchScriptAsync(item, _cts.Token).ConfigureAwait(false),
                             "open_txt" => await OpenTextFileAsync(item, _cts.Token).ConfigureAwait(false),
                             "inf_driver" => await InstallInfDriverAsync(item, _cts.Token).ConfigureAwait(false),
-                            _ => await InstallSoftwareAsync(item, _cts.Token).ConfigureAwait(false)
+                            _ => await InstallWithRetryAsync(item, InstallSoftwareAsync, _cts.Token).ConfigureAwait(false)
                         };
                     }
                     catch (Exception ex)
@@ -571,6 +571,28 @@ namespace SmartDeployTool.Services
 
             var result = await ExecuteProcessAsync(driver, startInfo, "驱动安装成功", "驱动安装", ct).ConfigureAwait(false);
             Log($"驱动安装完成，退出码: {result.ExitCode}");
+            return result;
+        }
+
+        private async Task<InstallResult> InstallWithRetryAsync(SoftwareInfo item, Func<SoftwareInfo, CancellationToken, Task<InstallResult>> installFunc, CancellationToken ct)
+        {
+            const int maxRetries = 2;
+            InstallResult result = await installFunc(item, ct).ConfigureAwait(false);
+
+            if (result.Status == InstallStatus.Failed && maxRetries > 0)
+            {
+                for (int attempt = 1; attempt <= maxRetries; attempt++)
+                {
+                    if (ct.IsCancellationRequested) break;
+
+                    Log($"↻ 重试 ({attempt}/{maxRetries}): {item.Name}");
+                    await Task.Delay(2000, ct).ConfigureAwait(false);
+                    result = await installFunc(item, ct).ConfigureAwait(false);
+
+                    if (result.Status != InstallStatus.Failed) break;
+                }
+            }
+
             return result;
         }
 

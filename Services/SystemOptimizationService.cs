@@ -163,6 +163,7 @@ namespace SmartDeployTool.Services
             {
                 var guid = powerPlan.ToLower() switch
                 {
+                    "ultimate performance" => AppConstants.PowerPlan.UltimatePerformance,
                     "high performance" => AppConstants.PowerPlan.HighPerformance,
                     "power saver" => AppConstants.PowerPlan.PowerSaver,
                     _ => AppConstants.PowerPlan.Balanced
@@ -181,6 +182,9 @@ namespace SmartDeployTool.Services
             try
             {
                 var output = await RunProcessWithOutputAsync("powercfg", "/getactivescheme", ct).ConfigureAwait(false);
+
+                if (output.Contains(AppConstants.PowerPlan.UltimatePerformance, StringComparison.OrdinalIgnoreCase))
+                    return "Ultimate Performance";
 
                 if (output.Contains(AppConstants.PowerPlan.HighPerformance, StringComparison.OrdinalIgnoreCase))
                     return "High Performance";

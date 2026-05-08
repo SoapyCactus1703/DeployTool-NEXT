@@ -45,6 +45,15 @@ namespace SmartDeployTool.Services
         private float _cpuFrequency;
         public float CpuFrequency => Interlocked.CompareExchange(ref _cpuFrequency, 0, 0);
 
+        private int _cpuL2CacheSize;
+        public int CpuL2CacheSize => Volatile.Read(ref _cpuL2CacheSize);
+
+        private int _cpuL3CacheSize;
+        public int CpuL3CacheSize => Volatile.Read(ref _cpuL3CacheSize);
+
+        private volatile string _cpuManufacturer = "";
+        public string CpuManufacturer => _cpuManufacturer;
+
         private GpuInfo[] _gpus = Array.Empty<GpuInfo>();
         public GpuInfo[] Gpus { get { lock (_sensorLock) return _gpus; } }
         public int GpuCount { get { lock (_sensorLock) return _gpus.Length; } }
@@ -124,6 +133,12 @@ namespace SmartDeployTool.Services
         private volatile string _biosVersion = "Unknown";
         public string BiosVersion => _biosVersion;
 
+        private volatile string _biosManufacturer = "";
+        public string BiosManufacturer => _biosManufacturer;
+
+        private volatile string _biosDate = "";
+        public string BiosDate => _biosDate;
+
         private volatile string _computerModel = "";
         public string ComputerModel => _computerModel;
 
@@ -163,6 +178,21 @@ namespace SmartDeployTool.Services
         private volatile string _monitorDebugInfo = "";
         public string MonitorDebugInfo => _monitorDebugInfo;
 
+        private volatile string _dotNetVersion = "";
+        public string DotNetVersion => _dotNetVersion;
+
+        private volatile string _secureBootStatus = "";
+        public string SecureBootStatus => _secureBootStatus;
+
+        private volatile string _biosMode = "";
+        public string BiosMode => _biosMode;
+
+        private volatile string _powerPlan = "";
+        public string PowerPlan => _powerPlan;
+
+        private volatile string _virtualMemoryTotal = "";
+        public string VirtualMemoryTotal => _virtualMemoryTotal;
+
         public async Task InitializeAsync()
         {
             _monitorDebugInfo = "初始化中...";
@@ -182,7 +212,8 @@ namespace SmartDeployTool.Services
                 Task.Run(() => GetMotherboardInfo()),
                 Task.Run(() => GetRamStickInfo()),
                 Task.Run(() => GetAudioDeviceInfo()),
-                Task.Run(() => GetMonitorInfo())
+                Task.Run(() => GetMonitorInfo()),
+                Task.Run(() => GetSystemExtraInfo())
             };
 
             await Task.WhenAll(tasks).ConfigureAwait(false);
@@ -303,6 +334,9 @@ namespace SmartDeployTool.Services
                             break;
                         case HardwareType.Motherboard:
                             UpdateMotherboardSensors(hardware);
+                            break;
+                        case HardwareType.Storage:
+                            UpdateStorageSensors(hardware);
                             break;
                     }
 

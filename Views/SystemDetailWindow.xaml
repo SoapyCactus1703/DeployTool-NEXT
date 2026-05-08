@@ -50,7 +50,7 @@
 
             <Grid Grid.Row="2">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="140"/>
+                    <ColumnDefinition Width="160"/>
                     <ColumnDefinition Width="1"/>
                     <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
@@ -63,8 +63,8 @@
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                         <ListBox.ItemContainerStyle>
                             <Style TargetType="ListBoxItem">
-                                <Setter Property="Height" Value="38"/>
-                                <Setter Property="Margin" Value="6,1"/>
+                                <Setter Property="Height" Value="48"/>
+                                <Setter Property="Margin" Value="8,2"/>
                                 <Setter Property="Padding" Value="0"/>
                                 <Setter Property="Cursor" Value="Hand"/>
                                 <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}"/>
@@ -75,8 +75,8 @@
                                                 <Grid>
                                                     <Rectangle x:Name="SelectionIndicator" Width="3" RadiusX="2" RadiusY="2"
                                                                Fill="{DynamicResource AccentBrush}" Opacity="0"
-                                                               HorizontalAlignment="Left" Margin="4,8,0,8"/>
-                                                    <ContentPresenter Margin="16,0,0,0" VerticalAlignment="Center"/>
+                                                               HorizontalAlignment="Left" Margin="4,10,0,10"/>
+                                                    <ContentPresenter Margin="20,0,0,0" VerticalAlignment="Center"/>
                                                 </Grid>
                                             </Border>
                                             <ControlTemplate.Triggers>
@@ -104,68 +104,79 @@
 
                         <ListBoxItem>
                             <StackPanel Orientation="Horizontal">
-                                <Path Data="{StaticResource ComputerIcon}" Width="16" Height="16" Stretch="Uniform" VerticalAlignment="Center">
+                                <Path Data="{StaticResource ComputerIcon}" Width="18" Height="18" Stretch="Uniform" VerticalAlignment="Center">
                                     <Path.Style><Style TargetType="Path"><Setter Property="Fill" Value="{DynamicResource SecondaryTextBrush}"/><Style.Triggers>
                                         <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True"><Setter Property="Fill" Value="{DynamicResource AccentBrush}"/></DataTrigger>
                                         <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True"><Setter Property="Fill" Value="{DynamicResource PrimaryTextBrush}"/></DataTrigger>
                                     </Style.Triggers></Style></Path.Style>
                                 </Path>
-                                <TextBlock Text="概览" FontSize="12" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="概览" FontSize="13" Margin="10,0,0,0" VerticalAlignment="Center"/>
                             </StackPanel>
                         </ListBoxItem>
                         <ListBoxItem>
                             <StackPanel Orientation="Horizontal">
-                                <Path Data="{StaticResource CpuIcon}" Width="16" Height="16" Stretch="Uniform" VerticalAlignment="Center">
+                                <Path Data="{StaticResource CpuIcon}" Width="18" Height="18" Stretch="Uniform" VerticalAlignment="Center">
                                     <Path.Style><Style TargetType="Path"><Setter Property="Fill" Value="{DynamicResource SecondaryTextBrush}"/><Style.Triggers>
                                         <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True"><Setter Property="Fill" Value="{DynamicResource AccentBrush}"/></DataTrigger>
                                         <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True"><Setter Property="Fill" Value="{DynamicResource PrimaryTextBrush}"/></DataTrigger>
                                     </Style.Triggers></Style></Path.Style>
                                 </Path>
-                                <TextBlock Text="CPU" FontSize="12" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="CPU" FontSize="13" Margin="10,0,0,0" VerticalAlignment="Center"/>
                             </StackPanel>
                         </ListBoxItem>
                         <ListBoxItem>
                             <StackPanel Orientation="Horizontal">
-                                <Path Data="{StaticResource GpuIcon}" Width="16" Height="16" Stretch="Uniform" VerticalAlignment="Center">
+                                <Path Data="{StaticResource GpuIcon}" Width="18" Height="18" Stretch="Uniform" VerticalAlignment="Center">
                                     <Path.Style><Style TargetType="Path"><Setter Property="Fill" Value="{DynamicResource SecondaryTextBrush}"/><Style.Triggers>
                                         <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True"><Setter Property="Fill" Value="{DynamicResource AccentBrush}"/></DataTrigger>
                                         <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True"><Setter Property="Fill" Value="{DynamicResource PrimaryTextBrush}"/></DataTrigger>
                                     </Style.Triggers></Style></Path.Style>
                                 </Path>
-                                <TextBlock Text="GPU" FontSize="12" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="GPU" FontSize="13" Margin="10,0,0,0" VerticalAlignment="Center"/>
                             </StackPanel>
                         </ListBoxItem>
                         <ListBoxItem>
                             <StackPanel Orientation="Horizontal">
-                                <Path Data="{StaticResource MemoryIcon}" Width="16" Height="16" Stretch="Uniform" VerticalAlignment="Center">
+                                <Path Data="{StaticResource MemoryIcon}" Width="18" Height="18" Stretch="Uniform" VerticalAlignment="Center">
                                     <Path.Style><Style TargetType="Path"><Setter Property="Fill" Value="{DynamicResource SecondaryTextBrush}"/><Style.Triggers>
                                         <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True"><Setter Property="Fill" Value="{DynamicResource AccentBrush}"/></DataTrigger>
                                         <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True"><Setter Property="Fill" Value="{DynamicResource PrimaryTextBrush}"/></DataTrigger>
                                     </Style.Triggers></Style></Path.Style>
                                 </Path>
-                                <TextBlock Text="内存" FontSize="12" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="内存" FontSize="13" Margin="10,0,0,0" VerticalAlignment="Center"/>
                             </StackPanel>
                         </ListBoxItem>
                         <ListBoxItem>
                             <StackPanel Orientation="Horizontal">
-                                <Path Data="{StaticResource DiskIcon}" Width="16" Height="16" Stretch="Uniform" VerticalAlignment="Center">
+                                <Path Data="{StaticResource DiskIcon}" Width="18" Height="18" Stretch="Uniform" VerticalAlignment="Center">
                                     <Path.Style><Style TargetType="Path"><Setter Property="Fill" Value="{DynamicResource SecondaryTextBrush}"/><Style.Triggers>
                                         <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True"><Setter Property="Fill" Value="{DynamicResource AccentBrush}"/></DataTrigger>
                                         <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True"><Setter Property="Fill" Value="{DynamicResource PrimaryTextBrush}"/></DataTrigger>
                                     </Style.Triggers></Style></Path.Style>
                                 </Path>
-                                <TextBlock Text="硬盘" FontSize="12" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="硬盘" FontSize="13" Margin="10,0,0,0" VerticalAlignment="Center"/>
                             </StackPanel>
                         </ListBoxItem>
                         <ListBoxItem>
                             <StackPanel Orientation="Horizontal">
-                                <Path Data="{StaticResource MotherboardIcon}" Width="16" Height="16" Stretch="Uniform" VerticalAlignment="Center">
+                                <Path Data="{StaticResource MotherboardIcon}" Width="18" Height="18" Stretch="Uniform" VerticalAlignment="Center">
                                     <Path.Style><Style TargetType="Path"><Setter Property="Fill" Value="{DynamicResource SecondaryTextBrush}"/><Style.Triggers>
                                         <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True"><Setter Property="Fill" Value="{DynamicResource AccentBrush}"/></DataTrigger>
                                         <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True"><Setter Property="Fill" Value="{DynamicResource PrimaryTextBrush}"/></DataTrigger>
                                     </Style.Triggers></Style></Path.Style>
                                 </Path>
-                                <TextBlock Text="主板" FontSize="12" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="主板" FontSize="13" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </ListBoxItem>
+                        <ListBoxItem>
+                            <StackPanel Orientation="Horizontal">
+                                <Path Data="{StaticResource SystemInfoIcon}" Width="18" Height="18" Stretch="Uniform" VerticalAlignment="Center">
+                                    <Path.Style><Style TargetType="Path"><Setter Property="Fill" Value="{DynamicResource SecondaryTextBrush}"/><Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True"><Setter Property="Fill" Value="{DynamicResource AccentBrush}"/></DataTrigger>
+                                        <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True"><Setter Property="Fill" Value="{DynamicResource PrimaryTextBrush}"/></DataTrigger>
+                                    </Style.Triggers></Style></Path.Style>
+                                </Path>
+                                <TextBlock Text="系统" FontSize="13" Margin="10,0,0,0" VerticalAlignment="Center"/>
                             </StackPanel>
                         </ListBoxItem>
                     </ListBox>
@@ -264,10 +275,10 @@
                                             <ColumnDefinition Width="56"/>
                                             <ColumnDefinition Width="*"/>
                                         </Grid.ColumnDefinitions>
-                                        <Path Data="{StaticResource GpuIcon}" Fill="{DynamicResource WarningBrush}" Width="14" Height="14" Stretch="Uniform" VerticalAlignment="Center"/>
-                                        <TextBlock Grid.Column="1" Text="显卡" FontSize="11" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center"/>
+                                        <Path Data="{StaticResource GpuIcon}" Fill="{DynamicResource WarningBrush}" Width="14" Height="14" Stretch="Uniform" VerticalAlignment="Top" Margin="0,2,0,0"/>
+                                        <TextBlock Grid.Column="1" Text="显卡" FontSize="11" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Top" Margin="0,2,0,0"/>
                                         <TextBlock Grid.Column="2" Text="{Binding GpuSummaryText, Mode=OneWay}" FontSize="12" FontWeight="Medium"
-                                                   Foreground="{DynamicResource PrimaryTextBrush}" TextWrapping="Wrap"/>
+                                                   Foreground="{DynamicResource PrimaryTextBrush}" TextWrapping="Wrap" LineHeight="18"/>
                                     </Grid>
                                     <Border Background="{DynamicResource DividerBrush}" Height="1" Margin="10,0"/>
 
@@ -277,10 +288,10 @@
                                             <ColumnDefinition Width="56"/>
                                             <ColumnDefinition Width="*"/>
                                         </Grid.ColumnDefinitions>
-                                        <Path Data="{StaticResource ComputerIcon}" Fill="{DynamicResource AccentBrush}" Width="14" Height="14" Stretch="Uniform" VerticalAlignment="Center"/>
-                                        <TextBlock Grid.Column="1" Text="显示器" FontSize="11" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center"/>
+                                        <Path Data="{StaticResource ComputerIcon}" Fill="{DynamicResource AccentBrush}" Width="14" Height="14" Stretch="Uniform" VerticalAlignment="Top" Margin="0,2,0,0"/>
+                                        <TextBlock Grid.Column="1" Text="显示器" FontSize="11" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Top" Margin="0,2,0,0"/>
                                         <TextBlock Grid.Column="2" Text="{Binding MonitorSummaryText, Mode=OneWay}" FontSize="12" FontWeight="Medium"
-                                                   Foreground="{DynamicResource PrimaryTextBrush}" TextWrapping="Wrap"/>
+                                                   Foreground="{DynamicResource PrimaryTextBrush}" TextWrapping="Wrap" LineHeight="18"/>
                                     </Grid>
                                     <Border Background="{DynamicResource DividerBrush}" Height="1" Margin="10,0"/>
 
@@ -290,10 +301,10 @@
                                             <ColumnDefinition Width="56"/>
                                             <ColumnDefinition Width="*"/>
                                         </Grid.ColumnDefinitions>
-                                        <Path Data="{StaticResource SpeakerIcon}" Fill="{DynamicResource PurpleAccentBrush}" Width="14" Height="14" Stretch="Uniform" VerticalAlignment="Center"/>
-                                        <TextBlock Grid.Column="1" Text="声卡" FontSize="11" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center"/>
+                                        <Path Data="{StaticResource SpeakerIcon}" Fill="{DynamicResource PurpleAccentBrush}" Width="14" Height="14" Stretch="Uniform" VerticalAlignment="Top" Margin="0,2,0,0"/>
+                                        <TextBlock Grid.Column="1" Text="声卡" FontSize="11" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Top" Margin="0,2,0,0"/>
                                         <TextBlock Grid.Column="2" Text="{Binding AudioSummaryText, Mode=OneWay}" FontSize="12" FontWeight="Medium"
-                                                   Foreground="{DynamicResource PrimaryTextBrush}" TextWrapping="Wrap"/>
+                                                   Foreground="{DynamicResource PrimaryTextBrush}" TextWrapping="Wrap" LineHeight="18"/>
                                     </Grid>
                                     <Border Background="{DynamicResource DividerBrush}" Height="1" Margin="10,0"/>
 
@@ -303,10 +314,10 @@
                                             <ColumnDefinition Width="56"/>
                                             <ColumnDefinition Width="*"/>
                                         </Grid.ColumnDefinitions>
-                                        <Path Data="{StaticResource DiskIcon}" Fill="{DynamicResource AccentBrush}" Width="14" Height="14" Stretch="Uniform" VerticalAlignment="Center"/>
-                                        <TextBlock Grid.Column="1" Text="磁盘" FontSize="11" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center"/>
+                                        <Path Data="{StaticResource DiskIcon}" Fill="{DynamicResource AccentBrush}" Width="14" Height="14" Stretch="Uniform" VerticalAlignment="Top" Margin="0,2,0,0"/>
+                                        <TextBlock Grid.Column="1" Text="硬盘" FontSize="11" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Top" Margin="0,2,0,0"/>
                                         <TextBlock Grid.Column="2" Text="{Binding DiskSummaryText, Mode=OneWay}" FontSize="12" FontWeight="Medium"
-                                                   Foreground="{DynamicResource PrimaryTextBrush}"/>
+                                                   Foreground="{DynamicResource PrimaryTextBrush}" TextWrapping="Wrap" LineHeight="18"/>
                                     </Grid>
                                     <Border Background="{DynamicResource DividerBrush}" Height="1" Margin="10,0"/>
 
@@ -316,10 +327,10 @@
                                             <ColumnDefinition Width="56"/>
                                             <ColumnDefinition Width="*"/>
                                         </Grid.ColumnDefinitions>
-                                        <Path Data="{StaticResource NetworkIcon}" Fill="{DynamicResource SuccessBrush}" Width="14" Height="14" Stretch="Uniform" VerticalAlignment="Center"/>
-                                        <TextBlock Grid.Column="1" Text="网卡" FontSize="11" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center"/>
+                                        <Path Data="{StaticResource NetworkIcon}" Fill="{DynamicResource SuccessBrush}" Width="14" Height="14" Stretch="Uniform" VerticalAlignment="Top" Margin="0,2,0,0"/>
+                                        <TextBlock Grid.Column="1" Text="网卡" FontSize="11" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Top" Margin="0,2,0,0"/>
                                         <TextBlock Grid.Column="2" Text="{Binding NetworkSummaryText, Mode=OneWay}" FontSize="12" FontWeight="Medium"
-                                                   Foreground="{DynamicResource PrimaryTextBrush}" TextWrapping="Wrap"/>
+                                                   Foreground="{DynamicResource PrimaryTextBrush}" TextWrapping="Wrap" LineHeight="18"/>
                                     </Grid>
                                 </StackPanel>
                             </Border>
@@ -344,6 +355,7 @@
                                             <ColumnDefinition Width="*"/>
                                             <ColumnDefinition Width="*"/>
                                             <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="*"/>
                                         </Grid.ColumnDefinitions>
                                         <StackPanel Grid.Column="0" Margin="0,0,8,0">
                                             <TextBlock Text="核心 / 线程" FontSize="9" Foreground="{DynamicResource SecondaryTextBrush}"/>
@@ -353,7 +365,26 @@
                                             <TextBlock Text="当前频率" FontSize="9" Foreground="{DynamicResource SecondaryTextBrush}"/>
                                             <TextBlock Text="{Binding CpuFrequencyText, Mode=OneWay}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextBrush}" Margin="0,1,0,0"/>
                                         </StackPanel>
-                                        <StackPanel Grid.Column="2">
+                                        <StackPanel Grid.Column="2" Margin="0,0,8,0">
+                                            <TextBlock Text="L2 缓存" FontSize="9" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                                            <TextBlock Text="{Binding CpuL2CacheText, Mode=OneWay}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextBrush}" Margin="0,1,0,0"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="3">
+                                            <TextBlock Text="L3 缓存" FontSize="9" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                                            <TextBlock Text="{Binding CpuL3CacheText, Mode=OneWay}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextBrush}" Margin="0,1,0,0"/>
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <Grid Margin="0,0,0,8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0" Margin="0,0,8,0">
+                                            <TextBlock Text="制造商" FontSize="9" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                                            <TextBlock Text="{Binding CpuManufacturer, Mode=OneWay}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextBrush}" Margin="0,1,0,0"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1">
                                             <TextBlock Text="CPU ID" FontSize="9" Foreground="{DynamicResource SecondaryTextBrush}"/>
                                             <TextBlock Text="{Binding CpuId, Mode=OneWay}" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextBrush}"
                                                        TextTrimming="CharacterEllipsis" ToolTip="{Binding CpuId, Mode=OneWay}" Margin="0,2,0,0"/>
@@ -423,7 +454,7 @@
                                                                 <TextBlock Text="独显" FontSize="8" Foreground="{DynamicResource StatusLabelTextBrush}" FontWeight="Medium"/>
                                                             </Border>
                                                         </Grid>
-                                                        <Grid>
+                                                        <Grid Margin="0,0,0,4">
                                                             <Grid.ColumnDefinitions>
                                                                 <ColumnDefinition Width="*"/>
                                                                 <ColumnDefinition Width="*"/>
@@ -449,6 +480,32 @@
                                                             <StackPanel Grid.Column="3">
                                                                 <TextBlock Text="驱动" FontSize="8" Foreground="{DynamicResource SecondaryTextBrush}"/>
                                                                 <TextBlock Text="{Binding DriverVersion, Mode=OneWay}" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextBrush}" Margin="0,1,0,0" TextTrimming="CharacterEllipsis"/>
+                                                            </StackPanel>
+                                                        </Grid>
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="*"/>
+                                                                <ColumnDefinition Width="*"/>
+                                                                <ColumnDefinition Width="*"/>
+                                                                <ColumnDefinition Width="*"/>
+                                                            </Grid.ColumnDefinitions>
+                                                            <StackPanel Grid.Column="0" Margin="0,0,4,0">
+                                                                <TextBlock Text="分辨率" FontSize="8" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                                                                <TextBlock Text="{Binding CurrentResolution, Mode=OneWay}" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextBrush}" Margin="0,1,0,0"/>
+                                                            </StackPanel>
+                                                            <StackPanel Grid.Column="1" Margin="0,0,4,0">
+                                                                <TextBlock Text="刷新率" FontSize="8" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                                                                <TextBlock FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextBrush}" Margin="0,1,0,0">
+                                                                    <TextBlock.Text><MultiBinding StringFormat="{}{0} Hz"><Binding Path="CurrentRefreshRate" Mode="OneWay"/></MultiBinding></TextBlock.Text>
+                                                                </TextBlock>
+                                                            </StackPanel>
+                                                            <StackPanel Grid.Column="2" Margin="0,0,4,0">
+                                                                <TextBlock Text="核心频率" FontSize="8" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                                                                <TextBlock Text="{Binding CoreClock, StringFormat='{}{0:F0} MHz', Mode=OneWay}" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextBrush}" Margin="0,1,0,0"/>
+                                                            </StackPanel>
+                                                            <StackPanel Grid.Column="3">
+                                                                <TextBlock Text="驱动日期" FontSize="8" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                                                                <TextBlock Text="{Binding DriverDate, Mode=OneWay}" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextBrush}" Margin="0,1,0,0"/>
                                                             </StackPanel>
                                                         </Grid>
                                                     </StackPanel>
@@ -523,11 +580,13 @@
                                         <ItemsControl.ItemsPanel><ItemsPanelTemplate><VirtualizingStackPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
-                                                <Border Background="{DynamicResource HoverBackgroundBrush}" CornerRadius="4" Padding="10" Margin="0,0,0,4">
+                                                    <Border Background="{DynamicResource HoverBackgroundBrush}" CornerRadius="4" Padding="10" Margin="0,0,0,4">
                                                     <Grid>
                                                         <Grid.ColumnDefinitions>
                                                             <ColumnDefinition Width="Auto"/>
                                                             <ColumnDefinition Width="*"/>
+                                                            <ColumnDefinition Width="Auto"/>
+                                                            <ColumnDefinition Width="Auto"/>
                                                             <ColumnDefinition Width="Auto"/>
                                                             <ColumnDefinition Width="Auto"/>
                                                             <ColumnDefinition Width="Auto"/>
@@ -541,8 +600,12 @@
                                                         <Border Grid.Column="3" Background="{DynamicResource HoverBackgroundBrush}" CornerRadius="3" Padding="5,1" Margin="0,0,4,0" BorderThickness="1" BorderBrush="{DynamicResource DividerBrush}">
                                                             <TextBlock Text="{Binding Speed}" FontSize="8" Foreground="{DynamicResource SecondaryTextBrush}"/>
                                                         </Border>
-                                                        <TextBlock Grid.Column="4" Text="{Binding Slot}" FontSize="9" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,0,6,0" VerticalAlignment="Center"/>
-                                                        <TextBlock Grid.Column="5" Text="{Binding PartNumber}" FontSize="8" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="100" ToolTip="{Binding PartNumber}"/>
+                                                        <Border Grid.Column="4" Background="{DynamicResource HoverBackgroundBrush}" CornerRadius="3" Padding="5,1" Margin="0,0,4,0" BorderThickness="1" BorderBrush="{DynamicResource DividerBrush}">
+                                                            <TextBlock Text="{Binding FormFactor}" FontSize="8" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                                                        </Border>
+                                                        <TextBlock Grid.Column="5" Text="{Binding Voltage}" FontSize="8" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                                        <TextBlock Grid.Column="6" Text="{Binding Slot}" FontSize="9" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                                        <TextBlock Grid.Column="7" Text="{Binding PartNumber}" FontSize="8" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="100" ToolTip="{Binding PartNumber}"/>
                                                     </Grid>
                                                 </Border>
                                             </DataTemplate>
@@ -567,19 +630,109 @@
                                         <ItemsControl.ItemsPanel><ItemsPanelTemplate><VirtualizingStackPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
-                                                <StackPanel>
-                                                    <TextBlock Text="{Binding Model, Mode=OneWay}" FontSize="10" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,0,0,4" TextTrimming="CharacterEllipsis" ToolTip="{Binding Model, Mode=OneWay}"/>
-                                                    <ItemsControl ItemsSource="{Binding Partitions}">
-                                                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><VirtualizingStackPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                                                        <ItemsControl.ItemTemplate>
-                                                            <DataTemplate>
-                                                                <Border Background="{DynamicResource HoverBackgroundBrush}" CornerRadius="6" Padding="12" Margin="0,0,0,6">
-                                                                    <Grid>
+                                                <Border Background="{DynamicResource HoverBackgroundBrush}" CornerRadius="6" Padding="12" Margin="0,0,0,8">
+                                                    <StackPanel>
+                                                        <Grid Margin="0,0,0,6">
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="*"/>
+                                                                <ColumnDefinition Width="Auto"/>
+                                                            </Grid.ColumnDefinitions>
+                                                            <TextBlock Grid.Column="0" Text="{Binding ModelText, Mode=OneWay}" FontSize="12" FontWeight="SemiBold"
+                                                                       Foreground="{DynamicResource PrimaryTextBrush}" TextWrapping="Wrap"/>
+                                                            <Border Grid.Column="1" CornerRadius="3" Padding="5,1" Margin="6,0,0,0">
+                                                                <Border.Style>
+                                                                    <Style TargetType="Border">
+                                                                        <Setter Property="Background" Value="{DynamicResource SuccessBrush}"/>
+                                                                        <Style.Triggers>
+                                                                            <DataTrigger Binding="{Binding MediaTypeText}" Value="SSD">
+                                                                                <Setter Property="Background" Value="{DynamicResource AccentBrush}"/>
+                                                                            </DataTrigger>
+                                                                        </Style.Triggers>
+                                                                    </Style>
+                                                                </Border.Style>
+                                                                <TextBlock Text="{Binding MediaTypeText}" FontSize="8" Foreground="{DynamicResource StatusLabelTextBrush}" FontWeight="Medium"/>
+                                                            </Border>
+                                                        </Grid>
+
+                                                        <Grid Margin="0,0,0,4">
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="*"/>
+                                                                <ColumnDefinition Width="*"/>
+                                                                <ColumnDefinition Width="*"/>
+                                                                <ColumnDefinition Width="*"/>
+                                                            </Grid.ColumnDefinitions>
+                                                            <StackPanel Grid.Column="0" Margin="0,0,4,0">
+                                                                <TextBlock Text="接口" FontSize="8" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                                                                <TextBlock Text="{Binding InterfaceType}" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextBrush}" Margin="0,1,0,0"/>
+                                                            </StackPanel>
+                                                            <StackPanel Grid.Column="1" Margin="0,0,4,0">
+                                                                <TextBlock Text="总容量" FontSize="8" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                                                                <TextBlock Text="{Binding TotalSizeText, Mode=OneWay}" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextBrush}" Margin="0,1,0,0"/>
+                                                            </StackPanel>
+                                                            <StackPanel Grid.Column="2" Margin="0,0,4,0">
+                                                                <TextBlock Text="温度" FontSize="8" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                                                                <TextBlock Text="{Binding TemperatureText, Mode=OneWay}" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextBrush}" Margin="0,1,0,0"/>
+                                                            </StackPanel>
+                                                            <StackPanel Grid.Column="3">
+                                                                <TextBlock Text="SMART" FontSize="8" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                                                                <TextBlock FontSize="10" FontWeight="SemiBold" Margin="0,1,0,0">
+                                                                    <TextBlock.Style>
+                                                                        <Style TargetType="TextBlock">
+                                                                            <Setter Property="Text" Value="--"/>
+                                                                            <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}"/>
+                                                                            <Style.Triggers>
+                                                                                <DataTrigger Binding="{Binding SmartStatus}" Value="OK">
+                                                                                    <Setter Property="Text" Value="✓ 正常"/>
+                                                                                    <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}"/>
+                                                                                </DataTrigger>
+                                                                                <DataTrigger Binding="{Binding SmartStatus}" Value="Bad">
+                                                                                    <Setter Property="Text" Value="✗ 异常"/>
+                                                                                    <Setter Property="Foreground" Value="{DynamicResource WarningBrush}"/>
+                                                                                </DataTrigger>
+                                                                            </Style.Triggers>
+                                                                        </Style>
+                                                                    </TextBlock.Style>
+                                                                </TextBlock>
+                                                            </StackPanel>
+                                                        </Grid>
+
+                                                        <Grid Margin="0,0,0,4">
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="*"/>
+                                                                <ColumnDefinition Width="*"/>
+                                                                <ColumnDefinition Width="*"/>
+                                                                <ColumnDefinition Width="*"/>
+                                                            </Grid.ColumnDefinitions>
+                                                            <StackPanel Grid.Column="0" Margin="0,0,4,0">
+                                                                <TextBlock Text="序列号" FontSize="8" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                                                                <TextBlock Text="{Binding SerialNumber}" FontSize="9" Foreground="{DynamicResource PrimaryTextBrush}" Margin="0,1,0,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding SerialNumber}"/>
+                                                            </StackPanel>
+                                                            <StackPanel Grid.Column="1" Margin="0,0,4,0">
+                                                                <TextBlock Text="固件" FontSize="8" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                                                                <TextBlock Text="{Binding FirmwareRevision}" FontSize="9" Foreground="{DynamicResource PrimaryTextBrush}" Margin="0,1,0,0"/>
+                                                            </StackPanel>
+                                                            <StackPanel Grid.Column="2" Margin="0,0,4,0">
+                                                                <TextBlock Text="剩余寿命" FontSize="8" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                                                                <TextBlock Text="{Binding RemainingLifeText, Mode=OneWay}" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextBrush}" Margin="0,1,0,0"/>
+                                                            </StackPanel>
+                                                            <StackPanel Grid.Column="3">
+                                                                <TextBlock Text="写入量" FontSize="8" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                                                                <TextBlock Text="{Binding TotalWritesText, Mode=OneWay}" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextBrush}" Margin="0,1,0,0"/>
+                                                            </StackPanel>
+                                                        </Grid>
+
+                                                        <Border Background="{DynamicResource DividerBrush}" Height="1" Margin="0,2,0,6"/>
+
+                                                        <ItemsControl ItemsSource="{Binding Partitions}">
+                                                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><VirtualizingStackPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate>
+                                                                    <Grid Margin="0,0,0,4">
                                                                         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                                                                        <Grid Grid.Row="0" Margin="0,0,0,4">
+                                                                        <Grid Grid.Row="0" Margin="0,0,0,3">
                                                                             <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                                                             <StackPanel Grid.Column="0" Orientation="Horizontal">
-                                                                                <TextBlock Text="{Binding DriveLetter, Mode=OneWay}" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}"/>
+                                                                                <TextBlock Text="{Binding DriveLetter, Mode=OneWay}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}"/>
                                                                                 <TextBlock Text="{Binding Label, Mode=OneWay}" FontSize="10" Foreground="{DynamicResource SecondaryTextBrush}" Margin="6,0,0,0" VerticalAlignment="Center"/>
                                                                             </StackPanel>
                                                                             <TextBlock Grid.Column="2" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextBrush}">
@@ -588,7 +741,7 @@
                                                                         </Grid>
                                                                         <Grid Grid.Row="1">
                                                                             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                                                            <ProgressBar Grid.Column="0" Value="{Binding UsedPercent, Mode=OneWay}" Maximum="100" Height="5" BorderThickness="0" Background="{DynamicResource DividerBrush}" Foreground="{DynamicResource AccentBrush}" Margin="0,0,6,0">
+                                                                            <ProgressBar Grid.Column="0" Value="{Binding UsedPercent, Mode=OneWay}" Maximum="100" Height="4" BorderThickness="0" Background="{DynamicResource DividerBrush}" Foreground="{DynamicResource AccentBrush}" Margin="0,0,6,0">
                                                                                 <ProgressBar.Template>
                                                                                     <ControlTemplate TargetType="ProgressBar">
                                                                                         <Grid>
@@ -603,11 +756,11 @@
                                                                             </TextBlock>
                                                                         </Grid>
                                                                     </Grid>
-                                                                </Border>
-                                                            </DataTemplate>
-                                                        </ItemsControl.ItemTemplate>
-                                                    </ItemsControl>
-                                                </StackPanel>
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
+                                                    </StackPanel>
+                                                </Border>
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
@@ -636,10 +789,20 @@
                                         <TextBlock Grid.Column="0" Text="主板型号" FontSize="10" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,0,14,0" VerticalAlignment="Center"/>
                                         <TextBlock Grid.Column="1" Text="{Binding MotherboardName, Mode=OneWay}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextBrush}" TextWrapping="Wrap"/>
                                     </Grid>
-                                    <Grid>
+                                    <Grid Margin="0,0,0,6">
                                         <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                                         <TextBlock Grid.Column="0" Text="BIOS 版本" FontSize="10" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,0,14,0" VerticalAlignment="Center"/>
                                         <TextBlock Grid.Column="1" Text="{Binding BiosVersion, Mode=OneWay}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextBrush}" TextWrapping="Wrap"/>
+                                    </Grid>
+                                    <Grid Margin="0,0,0,6">
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="BIOS 制造商" FontSize="10" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,0,14,0" VerticalAlignment="Center"/>
+                                        <TextBlock Grid.Column="1" Text="{Binding BiosManufacturer, Mode=OneWay}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextBrush}" TextWrapping="Wrap"/>
+                                    </Grid>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="BIOS 日期" FontSize="10" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,0,14,0" VerticalAlignment="Center"/>
+                                        <TextBlock Grid.Column="1" Text="{Binding BiosDate, Mode=OneWay}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextBrush}" TextWrapping="Wrap"/>
                                     </Grid>
                                 </StackPanel>
                             </Border>
@@ -658,7 +821,7 @@
                                             <DataTemplate>
                                                 <Border Background="{DynamicResource HoverBackgroundBrush}" CornerRadius="4" Padding="10" Margin="0,0,0,4">
                                                     <Grid>
-                                                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                                                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                                                         <Grid Grid.Row="0" Margin="0,0,0,2">
                                                             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                                             <TextBlock Text="{Binding AdapterName, Mode=OneWay}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextBrush}" TextTrimming="CharacterEllipsis"/>
@@ -675,7 +838,7 @@
                                                                 </TextBlock>
                                                             </StackPanel>
                                                         </Grid>
-                                                        <Grid Grid.Row="1">
+                                                        <Grid Grid.Row="1" Margin="0,0,0,2">
                                                             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                                                             <StackPanel Grid.Column="0" Orientation="Horizontal">
                                                                 <TextBlock Text="IP: " FontSize="8" Foreground="{DynamicResource SecondaryTextBrush}"/>
@@ -684,6 +847,32 @@
                                                             <StackPanel Grid.Column="1" Orientation="Horizontal">
                                                                 <TextBlock Text="MAC: " FontSize="8" Foreground="{DynamicResource SecondaryTextBrush}"/>
                                                                 <TextBlock Text="{Binding MacAddress, Mode=OneWay}" FontSize="8" Foreground="{DynamicResource PrimaryTextBrush}"/>
+                                                            </StackPanel>
+                                                        </Grid>
+                                                        <Grid Grid.Row="2">
+                                                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                                            <StackPanel Grid.Column="0" Orientation="Horizontal">
+                                                                <TextBlock Text="驱动: " FontSize="8" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                                                                <TextBlock Text="{Binding DriverVersion, Mode=OneWay}" FontSize="8" Foreground="{DynamicResource PrimaryTextBrush}"/>
+                                                            </StackPanel>
+                                                            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                                                <TextBlock Text="连接: " FontSize="8" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                                                                <TextBlock Text="{Binding LinkSpeedText, Mode=OneWay}" FontSize="8" Foreground="{DynamicResource PrimaryTextBrush}"/>
+                                                            </StackPanel>
+                                                            <StackPanel Grid.Column="2" Orientation="Horizontal">
+                                                                <TextBlock Text="DHCP: " FontSize="8" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                                                                <TextBlock FontSize="8" Foreground="{DynamicResource PrimaryTextBrush}">
+                                                                    <TextBlock.Style>
+                                                                        <Style TargetType="TextBlock">
+                                                                            <Setter Property="Text" Value="关闭"/>
+                                                                            <Style.Triggers>
+                                                                                <DataTrigger Binding="{Binding DhcpEnabled}" Value="True">
+                                                                                    <Setter Property="Text" Value="开启"/>
+                                                                                </DataTrigger>
+                                                                            </Style.Triggers>
+                                                                        </Style>
+                                                                    </TextBlock.Style>
+                                                                </TextBlock>
                                                             </StackPanel>
                                                         </Grid>
                                                     </Grid>
@@ -745,7 +934,24 @@
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>
                                                     <Border Background="{DynamicResource HoverBackgroundBrush}" CornerRadius="3" Padding="6,3" Margin="0,0,0,2">
-                                                        <TextBlock Text="{Binding Name}" FontSize="9" Foreground="{DynamicResource PrimaryTextBrush}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}"/>
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                                            <TextBlock Grid.Column="0" Text="{Binding Name}" FontSize="9" Foreground="{DynamicResource PrimaryTextBrush}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}"/>
+                                                            <TextBlock Grid.Column="1" Text="{Binding CurrentResolution}" FontSize="8" Foreground="{DynamicResource SecondaryTextBrush}" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                                                            <TextBlock Grid.Column="2" FontSize="8" Foreground="{DynamicResource SecondaryTextBrush}" Margin="6,0,0,0" VerticalAlignment="Center">
+                                                                <TextBlock.Style>
+                                                                    <Style TargetType="TextBlock">
+                                                                        <Setter Property="Text" Value=""/>
+                                                                        <Style.Triggers>
+                                                                            <DataTrigger Binding="{Binding RefreshRate}" Value="0">
+                                                                                <Setter Property="Text" Value=""/>
+                                                                            </DataTrigger>
+                                                                        </Style.Triggers>
+                                                                    </Style>
+                                                                </TextBlock.Style>
+                                                                <TextBlock.Text><MultiBinding StringFormat="{}{0}Hz"><Binding Path="RefreshRate" Mode="OneWay"/></MultiBinding></TextBlock.Text>
+                                                            </TextBlock>
+                                                        </Grid>
                                                     </Border>
                                                 </DataTemplate>
                                             </ItemsControl.ItemTemplate>
@@ -757,6 +963,194 @@
                                     </StackPanel>
                                 </Border>
                             </Grid>
+                        </StackPanel>
+
+                        <!-- Section 6: 系统 -->
+                        <StackPanel Visibility="{Binding SelectedSection, Converter={StaticResource IndexToVis}, ConverterParameter=6}">
+                            <Border Style="{StaticResource CardStyle}" Padding="16" Margin="0,0,0,8">
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                        <Border Background="{DynamicResource IconBackgroundBlueBrush}" CornerRadius="6" Width="26" Height="26" Margin="0,0,8,0">
+                                            <Path Data="{StaticResource SystemInfoIcon}" Fill="{DynamicResource AccentBrush}" Width="14" Height="14" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <TextBlock Text="操作系统" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource PrimaryTextBrush}" VerticalAlignment="Center"/>
+                                    </StackPanel>
+
+                                    <TextBlock Text="{Binding OsName, Mode=OneWay}" FontSize="14" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource PrimaryTextBrush}" TextWrapping="Wrap" Margin="0,0,0,10"/>
+
+                                    <Grid Margin="0,0,0,8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0" Margin="0,0,8,0">
+                                            <TextBlock Text="版本" FontSize="9" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                                            <TextBlock Text="{Binding OsVersion, Mode=OneWay}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextBrush}" Margin="0,1,0,0"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" Margin="0,0,8,0">
+                                            <TextBlock Text="架构" FontSize="9" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                                            <TextBlock Text="{Binding OsArchitecture, Mode=OneWay}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextBrush}" Margin="0,1,0,0"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="安装日期" FontSize="9" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                                            <TextBlock Text="{Binding OsInstallDate, Mode=OneWay}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextBrush}" Margin="0,1,0,0"/>
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <Grid Margin="0,0,0,8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0" Margin="0,0,8,0">
+                                            <TextBlock Text="运行时间" FontSize="9" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                                            <TextBlock Text="{Binding SystemUptime, Mode=OneWay}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextBrush}" Margin="0,1,0,0"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" Margin="0,0,8,0">
+                                            <TextBlock Text="计算机名" FontSize="9" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                                            <TextBlock Text="{Binding MachineName, Mode=OneWay}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextBrush}" Margin="0,1,0,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding MachineName, Mode=OneWay}"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text=".NET 版本" FontSize="9" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                                            <TextBlock Text="{Binding DotNetVersion, Mode=OneWay}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextBrush}" Margin="0,1,0,0"/>
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0" Margin="0,0,8,0">
+                                            <TextBlock Text="安全启动" FontSize="9" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                                            <TextBlock Text="{Binding SecureBootStatus, Mode=OneWay}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextBrush}" Margin="0,1,0,0"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" Margin="0,0,8,0">
+                                            <TextBlock Text="BIOS 模式" FontSize="9" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                                            <TextBlock Text="{Binding BiosMode, Mode=OneWay}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextBrush}" Margin="0,1,0,0"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="电源计划" FontSize="9" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                                            <TextBlock Text="{Binding PowerPlan, Mode=OneWay}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextBrush}" Margin="0,1,0,0"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource CardStyle}" Padding="16" Margin="0,0,0,8">
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                        <Border Background="{DynamicResource IconBackgroundGreenBrush}" CornerRadius="6" Width="26" Height="26" Margin="0,0,8,0">
+                                            <Path Data="{StaticResource CheckIcon}" Fill="{DynamicResource SuccessBrush}" Width="14" Height="14" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <TextBlock Text="激活状态" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource PrimaryTextBrush}" VerticalAlignment="Center"/>
+                                    </StackPanel>
+
+                                    <Grid Margin="0,0,0,6">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Border Grid.Column="0" Background="{DynamicResource HoverBackgroundBrush}" CornerRadius="6" Padding="12" Margin="0,0,6,0">
+                                            <StackPanel>
+                                                <TextBlock Text="Windows" FontSize="10" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,0,0,4"/>
+                                                <StackPanel Orientation="Horizontal">
+                                                    <Border CornerRadius="3" Padding="5,2" Margin="0,0,6,0">
+                                                        <Border.Style>
+                                                            <Style TargetType="Border">
+                                                                <Setter Property="Background" Value="{DynamicResource SuccessBrush}"/>
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding WindowsActivated}" Value="False">
+                                                                        <Setter Property="Background" Value="{DynamicResource WarningBrush}"/>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Border.Style>
+                                                        <TextBlock FontSize="9" Foreground="{DynamicResource StatusLabelTextBrush}" FontWeight="Medium">
+                                                            <TextBlock.Style>
+                                                                <Style TargetType="TextBlock">
+                                                                    <Setter Property="Text" Value="{Binding WindowsActivationText, Mode=OneWay}"/>
+                                                                </Style>
+                                                            </TextBlock.Style>
+                                                        </TextBlock>
+                                                    </Border>
+                                                    <TextBlock Text="{Binding OsName, Mode=OneWay}" FontSize="10" Foreground="{DynamicResource PrimaryTextBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="260" ToolTip="{Binding OsName, Mode=OneWay}"/>
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Grid.Column="1" Background="{DynamicResource HoverBackgroundBrush}" CornerRadius="6" Padding="12">
+                                            <StackPanel>
+                                                <TextBlock Text="Office" FontSize="10" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,0,0,4"/>
+                                                <StackPanel Orientation="Horizontal">
+                                                    <Border CornerRadius="3" Padding="5,2" Margin="0,0,6,0">
+                                                        <Border.Style>
+                                                            <Style TargetType="Border">
+                                                                <Setter Property="Background" Value="{DynamicResource SuccessBrush}"/>
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding OfficeActivated}" Value="False">
+                                                                        <Setter Property="Background" Value="{DynamicResource WarningBrush}"/>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Border.Style>
+                                                        <TextBlock Text="{Binding OfficeActivationText, Mode=OneWay}" FontSize="9" Foreground="{DynamicResource StatusLabelTextBrush}" FontWeight="Medium" VerticalAlignment="Center"/>
+                                                    </Border>
+                                                    <TextBlock FontSize="10" Foreground="{DynamicResource PrimaryTextBrush}" VerticalAlignment="Center">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock">
+                                                                <Setter Property="Text" Value="已安装"/>
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding OfficeInstalled}" Value="False">
+                                                                        <Setter Property="Text" Value="未安装"/>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </Border>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource CardStyle}" Padding="16">
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                        <Border Background="{DynamicResource IconBackgroundPurpleBrush}" CornerRadius="6" Width="26" Height="26" Margin="0,0,8,0">
+                                            <Path Data="{StaticResource ComputerIcon}" Fill="{DynamicResource PurpleAccentBrush}" Width="14" Height="14" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <TextBlock Text="设备信息" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource PrimaryTextBrush}" VerticalAlignment="Center"/>
+                                    </StackPanel>
+
+                                    <Grid Margin="0,0,0,6">
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="电脑型号" FontSize="10" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,0,14,0" VerticalAlignment="Center"/>
+                                        <TextBlock Grid.Column="1" Text="{Binding ComputerModelText, Mode=OneWay}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextBrush}" TextWrapping="Wrap"/>
+                                    </Grid>
+                                    <Grid Margin="0,0,0,6">
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="制造商" FontSize="10" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,0,14,0" VerticalAlignment="Center"/>
+                                        <TextBlock Grid.Column="1" Text="{Binding ComputerManufacturer, Mode=OneWay}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextBrush}" TextWrapping="Wrap"/>
+                                    </Grid>
+                                    <Grid Margin="0,0,0,6">
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="当前用户" FontSize="10" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,0,14,0" VerticalAlignment="Center"/>
+                                        <TextBlock Grid.Column="1" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextBrush}">
+                                            <Run Text="{Binding MachineName, Mode=OneWay}"/><Run Text=" \ "/><Run Text="{Binding UserName, Mode=OneWay}"/>
+                                        </TextBlock>
+                                    </Grid>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="处理器" FontSize="10" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,0,14,0" VerticalAlignment="Center"/>
+                                        <TextBlock Grid.Column="1" Text="{Binding CpuName, Mode=OneWay}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextBrush}" TextWrapping="Wrap"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
                         </StackPanel>
                     </Grid>
                 </ScrollViewer>

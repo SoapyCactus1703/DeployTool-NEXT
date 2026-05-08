@@ -73,6 +73,7 @@ namespace SmartDeployTool.Constants
             public const string Description = "用户自定义选择的软件部署";
             public const string Category = "自定义";
             public const string MigratePrompt = "迁移用户文件夹至D盘";
+            public const int DriverOrder = 50;
         }
 
         public static class Defaults
@@ -102,6 +103,7 @@ namespace SmartDeployTool.Constants
             public const string HighPerformance = "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c";
             public const string PowerSaver = "a1841308-3541-4fab-bc81-f71556f20b4a";
             public const string Balanced = "381b4222-f694-41f0-9685-ff5bb260df2e";
+            public const string UltimatePerformance = "e9a42b02-d5df-448d-aa00-03f14749eb61";
         }
 
         public static class Timing

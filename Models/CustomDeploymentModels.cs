@@ -162,5 +162,8 @@ namespace SmartDeployTool.Models
         /// <summary>是否需要激活</summary>
         [JsonPropertyName("requiresActivation")]
         public bool RequiresActivation { get; set; }
+
+        [JsonPropertyName("order")]
+        public int Order { get; set; } = 100;
     }
 }

@@ -20,6 +20,7 @@ namespace SmartDeployTool.Services
         {
             var temperatures = new List<float>();
             var clocks = new List<float>();
+            var coreLoads = new List<float>();
             int cpuLoadPriority = 0;
             int cpuTempPriority = 0;
 
@@ -32,13 +33,22 @@ namespace SmartDeployTool.Services
                     case SensorType.Load:
                         {
                             int priority = 0;
-                            if (sensor.Name == "CPU Total") priority = 3;
-                            else if (sensor.Name == "Total") priority = 2;
+                            var name = sensor.Name;
+                            var nameLower = name.ToLower();
+
+                            if (name == "CPU Total") priority = 5;
+                            else if (name == "Total") priority = 4;
+                            else if (nameLower.Contains("total") && !nameLower.Contains("core")) priority = 3;
 
                             if (priority > cpuLoadPriority)
                             {
                                 Interlocked.Exchange(ref _cpuLoad, sensor.Value.Value);
                                 cpuLoadPriority = priority;
+                            }
+
+                            if (nameLower.Contains("core #") || nameLower.Contains("cpu core"))
+                            {
+                                coreLoads.Add(sensor.Value.Value);
                             }
                         }
                         break;
@@ -82,8 +92,15 @@ namespace SmartDeployTool.Services
 
             if (cpuLoadPriority == 0)
             {
-                var fallback = GetFirstSensorValue(hardware, SensorType.Load);
-                if (fallback > 0) Interlocked.Exchange(ref _cpuLoad, fallback);
+                if (coreLoads.Count > 0)
+                {
+                    Interlocked.Exchange(ref _cpuLoad, coreLoads.Average());
+                }
+                else
+                {
+                    var fallback = GetFirstSensorValue(hardware, SensorType.Load);
+                    if (fallback > 0) Interlocked.Exchange(ref _cpuLoad, fallback);
+                }
             }
 
             if (cpuTempPriority == 0 && temperatures.Count > 0)
@@ -103,6 +120,7 @@ namespace SmartDeployTool.Services
             int gpuLoadPriority = 0;
             int gpuTempPriority = 0;
             float load = 0, temp = 0;
+            float coreClock = 0, memoryClock = 0, power = 0, hotspotTemp = 0;
 
             foreach (var sensor in hardware.Sensors)
             {
@@ -136,12 +154,16 @@ namespace SmartDeployTool.Services
                             if (sensor.Name == "GPU Core") priority = 4;
                             else if (name.Contains("core") && !name.Contains("hotspot") && !name.Contains("memory")) priority = 3;
                             else if (name.Contains("gpu") && !name.Contains("hotspot") && !name.Contains("memory")) priority = 2;
-                            else if (name.Contains("hotspot")) priority = 1;
 
                             if (priority > gpuTempPriority)
                             {
                                 temp = sensor.Value.Value;
                                 gpuTempPriority = priority;
+                            }
+
+                            if (name.Contains("hotspot"))
+                            {
+                                hotspotTemp = sensor.Value.Value;
                             }
                         }
                         break;
@@ -160,6 +182,24 @@ namespace SmartDeployTool.Services
                             sensor.Name.Contains("Dedicated"))
                         {
                             memUsed = sensor.Value.Value;
+                        }
+                        break;
+
+                    case SensorType.Clock:
+                        {
+                            var name = sensor.Name.ToLower();
+                            if (name.Contains("core") && !name.Contains("memory") && !name.Contains("shader"))
+                                coreClock = sensor.Value.Value;
+                            else if (name.Contains("memory") || name.Contains("vram"))
+                                memoryClock = sensor.Value.Value;
+                        }
+                        break;
+
+                    case SensorType.Power:
+                        {
+                            var name = sensor.Name.ToLower();
+                            if (name.Contains("package") || name.Contains("total") || name.Contains("gpu"))
+                                power = sensor.Value.Value;
                         }
                         break;
 
@@ -190,6 +230,10 @@ namespace SmartDeployTool.Services
                 gpuInfo.Load = load;
                 gpuInfo.Temperature = temp;
                 gpuInfo.MemoryUsed = memUsed;
+                gpuInfo.CoreClock = coreClock;
+                gpuInfo.MemoryClock = memoryClock;
+                gpuInfo.PowerConsumption = power;
+                gpuInfo.HotspotTemperature = hotspotTemp;
             }
         }
 
@@ -244,6 +288,90 @@ namespace SmartDeployTool.Services
 
         private void UpdateMotherboardSensors(IHardware hardware)
         {
+        }
+
+        private void UpdateStorageSensors(IHardware hardware)
+        {
+            try
+            {
+                var diskName = hardware.Name;
+                DiskInfo? matchedDisk = null;
+
+                lock (_sensorLock)
+                {
+                    foreach (var disk in _disks)
+                    {
+                        if (diskName.IndexOf(disk.Model, StringComparison.OrdinalIgnoreCase) >= 0 ||
+                            disk.Model.IndexOf(diskName, StringComparison.OrdinalIgnoreCase) >= 0)
+                        {
+                            matchedDisk = disk;
+                            break;
+                        }
+                    }
+
+                    if (matchedDisk == null)
+                    {
+                        var modelParts = diskName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                        if (modelParts.Length > 0)
+                        {
+                            foreach (var disk in _disks)
+                            {
+                                foreach (var part in modelParts)
+                                {
+                                    if (part.Length >= 3 && disk.Model.IndexOf(part, StringComparison.OrdinalIgnoreCase) >= 0)
+                                    {
+                                        matchedDisk = disk;
+                                        break;
+                                    }
+                                }
+                                if (matchedDisk != null) break;
+                            }
+                        }
+                    }
+                }
+
+                if (matchedDisk == null) return;
+
+                foreach (var sensor in hardware.Sensors)
+                {
+                    if (!sensor.Value.HasValue) continue;
+
+                    switch (sensor.SensorType)
+                    {
+                        case SensorType.Temperature:
+                            matchedDisk.Temperature = sensor.Value.Value;
+                            break;
+
+                        case SensorType.Throughput:
+                            {
+                                var name = sensor.Name.ToLower();
+                                if (name.Contains("read"))
+                                    matchedDisk.ReadSpeed = sensor.Value.Value;
+                                else if (name.Contains("write"))
+                                    matchedDisk.WriteSpeed = sensor.Value.Value;
+                            }
+                            break;
+
+                        case SensorType.Data:
+                            {
+                                var name = sensor.Name.ToLower();
+                                if (name.Contains("write") && name.Contains("total"))
+                                {
+                                    var gb = sensor.Value.Value;
+                                    matchedDisk.TotalWritesGb = (long)gb;
+                                }
+                            }
+                            break;
+
+                        case SensorType.Load:
+                            break;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                LogDebug($"[Storage] 更新存储传感器失败: {ex.Message}");
+            }
         }
 
         private void UpdateSuperIOSensors(IHardware hardware)

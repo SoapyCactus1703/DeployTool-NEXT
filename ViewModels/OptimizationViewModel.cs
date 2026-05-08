@@ -4,6 +4,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using System.Windows.Threading;
+using SmartDeployTool.Constants;
 using SmartDeployTool.Services;
 
 namespace SmartDeployTool.ViewModels
@@ -241,9 +242,10 @@ namespace SmartDeployTool.ViewModels
             var currentPlan = await _optimizationService.GetCurrentPowerPlanAsync();
             SetProperty(ref _selectedPowerPlanIndex, currentPlan switch
             {
-                "High Performance" => 0,
-                "Power Saver" => 2,
-                _ => 1
+                "Ultimate Performance" => 0,
+                "High Performance" => 1,
+                "Power Saver" => 3,
+                _ => 2
             }, nameof(SelectedPowerPlanIndex));
 
             SetProperty(ref _selectedAutoUpdateIndex, await _optimizationService.IsAutoUpdateEnabledAsync() ? 1 : 0, nameof(SelectedAutoUpdateIndex));
@@ -261,9 +263,10 @@ namespace SmartDeployTool.ViewModels
             var currentPlan = await _optimizationService.GetCurrentPowerPlanAsync();
             var newPowerIndex = currentPlan switch
             {
-                "High Performance" => 0,
-                "Power Saver" => 2,
-                _ => 1
+                "Ultimate Performance" => 0,
+                "High Performance" => 1,
+                "Power Saver" => 3,
+                _ => 2
             };
 
             if (_selectedPowerPlanIndex != newPowerIndex)
@@ -368,23 +371,44 @@ namespace SmartDeployTool.ViewModels
         {
             var planName = index switch
             {
-                0 => "高性能",
-                1 => "平衡",
-                2 => "节能",
+                0 => "卓越性能",
+                1 => "高性能",
+                2 => "平衡",
+                3 => "节能",
                 _ => "平衡"
             };
 
-            if (!_dialogService.ShowConfirm($"确定要将电源计划切换为【{planName}】吗？", "切换电源计划"))
+            var isWin11 = IsWindows11();
+
+            if (isWin11)
             {
-                await RefreshSystemStatusAsync();
-                return;
+                var win11Message = $"确定要将电源计划切换为【{planName}】吗？\n\n" +
+                                   "⚠️ 检测到当前系统为 Windows 11\n\n" +
+                                   "Windows 11 的电源管理已优先使用「设置 > 系统 > 电源和电池 > 电源模式」，" +
+                                   "通过控制面板修改电源计划可能会覆盖设置中的电源模式，导致其失效。\n\n" +
+                                   "建议优先在「Windows 设置 > 系统 > 电源和电池」中调整电源模式。\n\n" +
+                                   "是否仍要继续？";
+                if (!_dialogService.ShowConfirm(win11Message, "切换电源计划"))
+                {
+                    await RefreshSystemStatusAsync();
+                    return;
+                }
+            }
+            else
+            {
+                if (!_dialogService.ShowConfirm($"确定要将电源计划切换为【{planName}】吗？", "切换电源计划"))
+                {
+                    await RefreshSystemStatusAsync();
+                    return;
+                }
             }
 
             var actualPlanName = index switch
             {
-                0 => "High Performance",
-                1 => "Balanced",
-                2 => "Power Saver",
+                0 => "Ultimate Performance",
+                1 => "High Performance",
+                2 => "Balanced",
+                3 => "Power Saver",
                 _ => "Balanced"
             };
 
@@ -409,6 +433,22 @@ namespace SmartDeployTool.ViewModels
                 _operationCts = null;
                 await RefreshSystemStatusAsync();
             }
+        }
+
+        private static bool IsWindows11()
+        {
+            try
+            {
+                var build = Microsoft.Win32.Registry.GetValue(
+                    AppConstants.Registry.WindowsNtCurrentVersion,
+                    "CurrentBuild", null)?.ToString();
+                if (!string.IsNullOrEmpty(build) && int.TryParse(build, out var buildNumber) && buildNumber >= 22000)
+                {
+                    return true;
+                }
+            }
+            catch { }
+            return false;
         }
     }
 }

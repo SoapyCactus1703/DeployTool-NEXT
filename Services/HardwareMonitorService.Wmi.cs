@@ -4,19 +4,27 @@ using System.IO;
 using System.Linq;
 using System.Management;
 using System.Net.NetworkInformation;
+using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using Microsoft.Win32;
 using SmartDeployTool.Helpers;
 
 namespace SmartDeployTool.Services
 {
+    internal static class NativeMethods
+    {
+        [DllImport("kernel32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool GetFirmwareType(ref uint firmwareType);
+    }
+
     [SupportedOSPlatform("windows")]
     public partial class HardwareMonitorService
     {
         private void GetCpuNameFromWmi()
         {
             var result = ExecuteWmiQueryRef(
-                "SELECT Name, MaxClockSpeed, NumberOfCores, NumberOfLogicalProcessors FROM Win32_Processor",
+                "SELECT Name, MaxClockSpeed, NumberOfCores, NumberOfLogicalProcessors, L2CacheSize, L3CacheSize, Manufacturer FROM Win32_Processor",
                 obj =>
                 {
                     var name = obj["Name"]?.ToString()?.Trim();
@@ -25,6 +33,10 @@ namespace SmartDeployTool.Services
                     if (maxClock > 0) Interlocked.Exchange(ref _cpuFrequency, maxClock);
                     if (obj["NumberOfCores"] != null) Volatile.Write(ref _cpuCoreCount, Convert.ToInt32(obj["NumberOfCores"]));
                     if (obj["NumberOfLogicalProcessors"] != null) Volatile.Write(ref _cpuThreadCount, Convert.ToInt32(obj["NumberOfLogicalProcessors"]));
+                    if (obj["L2CacheSize"] != null) Volatile.Write(ref _cpuL2CacheSize, Convert.ToInt32(obj["L2CacheSize"]));
+                    if (obj["L3CacheSize"] != null) Volatile.Write(ref _cpuL3CacheSize, Convert.ToInt32(obj["L3CacheSize"]));
+                    var manufacturer = obj["Manufacturer"]?.ToString()?.Trim() ?? "";
+                    if (!string.IsNullOrEmpty(manufacturer)) _cpuManufacturer = manufacturer;
                     return name!;
                 });
             if (result != null) _cpuName = result;
@@ -34,7 +46,7 @@ namespace SmartDeployTool.Services
         {
             try
             {
-                using var searcher = new ManagementObjectSearcher("SELECT Name, AdapterRAM, DriverVersion FROM Win32_VideoController");
+                using var searcher = new ManagementObjectSearcher("SELECT Name, AdapterRAM, DriverVersion, DriverDate, CurrentHorizontalResolution, CurrentVerticalResolution, CurrentRefreshRate FROM Win32_VideoController");
                 var gpuList = new List<GpuInfo>();
                 var index = 0;
 
@@ -56,13 +68,48 @@ namespace SmartDeployTool.Services
                                 : driver;
                         }
 
+                        var driverDate = "";
+                        try
+                        {
+                            var dateObj = obj["DriverDate"];
+                            if (dateObj != null)
+                            {
+                                var dt = ManagementDateTimeConverter.ToDateTime(dateObj.ToString()!);
+                                driverDate = dt.ToString("yyyy-MM-dd");
+                            }
+                        }
+                        catch { }
+
+                        var currentResolution = "";
+                        try
+                        {
+                            var hRes = obj["CurrentHorizontalResolution"];
+                            var vRes = obj["CurrentVerticalResolution"];
+                            if (hRes != null && vRes != null)
+                            {
+                                currentResolution = $"{hRes}×{vRes}";
+                            }
+                        }
+                        catch { }
+
+                        var refreshRate = 0;
+                        try
+                        {
+                            var rr = obj["CurrentRefreshRate"];
+                            if (rr != null) refreshRate = Convert.ToInt32(rr);
+                        }
+                        catch { }
+
                         gpuList.Add(new GpuInfo
                         {
                             Name = name,
                             MemoryTotal = ram / 1024f / 1024f / 1024f,
                             DriverVersion = driverVersion,
                             IsDiscrete = isDiscrete,
-                            Index = index++
+                            Index = index++,
+                            DriverDate = driverDate,
+                            CurrentResolution = currentResolution,
+                            CurrentRefreshRate = refreshRate
                         });
 
                         LogDebug($"[WMI] GPU{index}: {name}, 显存: {ram / 1024f / 1024f / 1024f:F1} GB, 独立显卡: {isDiscrete}");
@@ -159,7 +206,7 @@ namespace SmartDeployTool.Services
         {
             try
             {
-                using var searcher = new ManagementObjectSearcher("SELECT Caption, Version, InstallDate, OSArchitecture FROM Win32_OperatingSystem");
+                using var searcher = new ManagementObjectSearcher("SELECT Caption, Version, InstallDate, OSArchitecture, TotalVirtualMemorySize FROM Win32_OperatingSystem");
                 foreach (ManagementObject os in searcher.Get())
                 {
                     var caption = os["Caption"]?.ToString() ?? "";
@@ -175,6 +222,18 @@ namespace SmartDeployTool.Services
                         var versionInfo = !string.IsNullOrEmpty(displayVersion) ? displayVersion : version;
                         _osName = $"{caption} ({versionInfo})";
                     }
+
+                    try
+                    {
+                        var totalVirtual = os["TotalVirtualMemorySize"];
+                        if (totalVirtual != null)
+                        {
+                            var kb = Convert.ToUInt64(totalVirtual);
+                            var gb = kb / 1024.0 / 1024.0;
+                            _virtualMemoryTotal = gb >= 1024 ? $"{gb / 1024:F1} TB" : $"{gb:F0} GB";
+                        }
+                    }
+                    catch { }
 
                     ParseInstallDate(os["InstallDate"]);
                     break;
@@ -422,6 +481,157 @@ namespace SmartDeployTool.Services
         {
             try
             {
+                var diskDict = new Dictionary<string, DiskInfo>();
+                var diskIndexMap = new Dictionary<int, DiskInfo>();
+
+                using (var diskSearcher = new ManagementObjectSearcher(
+                    "SELECT Model, SerialNumber, InterfaceType, MediaType, FirmwareRevision, Size, Partitions, DeviceID, Index, PNPDeviceID FROM Win32_DiskDrive"))
+                {
+                    foreach (ManagementObject obj in diskSearcher.Get())
+                    {
+                        var model = obj["Model"]?.ToString()?.Trim() ?? "未知磁盘";
+                        var serialNumber = obj["SerialNumber"]?.ToString()?.Trim() ?? "";
+                        var interfaceType = obj["InterfaceType"]?.ToString()?.Trim() ?? "";
+                        var mediaType = obj["MediaType"]?.ToString()?.Trim() ?? "";
+                        var firmwareRevision = obj["FirmwareRevision"]?.ToString()?.Trim() ?? "";
+                        var size = obj["Size"] != null ? Convert.ToInt64(obj["Size"]) : 0L;
+                        var partitions = obj["Partitions"] != null ? Convert.ToInt32(obj["Partitions"]) : 0;
+                        var deviceId = obj["DeviceID"]?.ToString()?.Trim() ?? "";
+                        var index = obj["Index"] != null ? Convert.ToInt32(obj["Index"]) : -1;
+                        var pnpDeviceId = obj["PNPDeviceID"]?.ToString()?.Trim() ?? "";
+
+                        var disk = new DiskInfo
+                        {
+                            Name = model,
+                            Model = model,
+                            SerialNumber = serialNumber,
+                            InterfaceType = interfaceType,
+                            MediaType = mediaType,
+                            FirmwareRevision = firmwareRevision,
+                            TotalSize = size,
+                            UsedSize = 0,
+                            PartitionCount = partitions,
+                            DeviceId = deviceId,
+                            PnpDeviceId = pnpDeviceId,
+                            SmartStatus = ""
+                        };
+
+                        diskDict[deviceId] = disk;
+                        if (index >= 0) diskIndexMap[index] = disk;
+                    }
+                }
+
+                GetSmartStatus(diskDict);
+
+                var partitionList = new List<(int DiskIndex, PartitionInfo Partition)>();
+
+                using (var partSearcher = new ManagementObjectSearcher(
+                    "SELECT DiskIndex, DeviceID FROM Win32_DiskPartition"))
+                {
+                    foreach (ManagementObject obj in partSearcher.Get())
+                    {
+                        var diskIndex = obj["DiskIndex"] != null ? Convert.ToInt32(obj["DiskIndex"]) : -1;
+                        var partDeviceId = obj["DeviceID"]?.ToString()?.Trim() ?? "";
+
+                        if (diskIndex >= 0 && !string.IsNullOrEmpty(partDeviceId))
+                        {
+                            try
+                            {
+                                using var ldSearcher = new ManagementObjectSearcher(
+                                    $"ASSOCIATORS OF {{Win32_DiskPartition.DeviceID=\"{partDeviceId}\"}} WHERE ResultClass=Win32_LogicalDisk");
+                                foreach (ManagementObject ld in ldSearcher.Get())
+                                {
+                                    var driveLetter = ld["DeviceID"]?.ToString()?.Trim() ?? "";
+                                    if (string.IsNullOrEmpty(driveLetter)) continue;
+
+                                    var volumeLabel = ld["VolumeName"]?.ToString()?.Trim() ?? "";
+                                    var ldSize = ld["Size"] != null ? Convert.ToInt64(ld["Size"]) : 0L;
+                                    var freeSpace = ld["FreeSpace"] != null ? Convert.ToInt64(ld["FreeSpace"]) : 0L;
+                                    var usedSize = ldSize - freeSpace;
+                                    var usedPercent = ldSize > 0 ? (float)((double)usedSize / ldSize * 100) : 0;
+
+                                    partitionList.Add((diskIndex, new PartitionInfo
+                                    {
+                                        DriveLetter = driveLetter + "\\",
+                                        Label = string.IsNullOrEmpty(volumeLabel) ? "本地磁盘" : volumeLabel,
+                                        TotalSize = ldSize,
+                                        UsedSize = usedSize,
+                                        FreeSize = freeSpace,
+                                        UsedPercent = usedPercent
+                                    }));
+                                }
+                            }
+                            catch { }
+                        }
+                    }
+                }
+
+                foreach (var (diskIndex, partition) in partitionList)
+                {
+                    if (diskIndexMap.TryGetValue(diskIndex, out var disk))
+                    {
+                        var parts = disk.Partitions.ToList();
+                        parts.Add(partition);
+                        disk.Partitions = parts.ToArray();
+                        disk.UsedSize += partition.UsedSize;
+                    }
+                }
+
+                foreach (var disk in diskDict.Values)
+                {
+                    if (disk.Partitions.Length == 0 && disk.TotalSize > 0)
+                    {
+                        var drives = DriveInfo.GetDrives()
+                            .Where(d => d.IsReady && d.DriveType == DriveType.Fixed)
+                            .ToList();
+
+                        var unassigned = new List<PartitionInfo>();
+                        foreach (var drive in drives)
+                        {
+                            var alreadyAssigned = diskDict.Values
+                                .Any(d => d.Partitions.Any(p => p.DriveLetter == drive.Name));
+                            if (!alreadyAssigned)
+                            {
+                                var usedPercent = (double)(drive.TotalSize - drive.AvailableFreeSpace) / drive.TotalSize * 100;
+                                unassigned.Add(new PartitionInfo
+                                {
+                                    DriveLetter = drive.Name,
+                                    Label = string.IsNullOrEmpty(drive.VolumeLabel) ? "本地磁盘" : drive.VolumeLabel,
+                                    TotalSize = drive.TotalSize,
+                                    UsedSize = drive.TotalSize - drive.AvailableFreeSpace,
+                                    FreeSize = drive.AvailableFreeSpace,
+                                    UsedPercent = (float)usedPercent
+                                });
+                                disk.UsedSize += drive.TotalSize - drive.AvailableFreeSpace;
+                            }
+                        }
+                        if (unassigned.Count > 0)
+                        {
+                            disk.Partitions = unassigned.ToArray();
+                        }
+                    }
+                }
+
+                var result = diskDict.Values.Where(d => d.TotalSize > 0).OrderBy(d => d.DeviceId).ToArray();
+
+                if (result.Length == 0)
+                {
+                    result = BuildFallbackDiskInfo();
+                }
+
+                lock (_sensorLock) { _disks = result; }
+            }
+            catch (Exception ex)
+            {
+                LogDebug($"[WMI] 磁盘信息获取失败: {ex.Message}");
+                lock (_sensorLock) { _disks = BuildFallbackDiskInfo(); }
+            }
+        }
+
+        private DiskInfo[] BuildFallbackDiskInfo()
+        {
+            try
+            {
                 var partitions = new List<PartitionInfo>();
                 var drives = DriveInfo.GetDrives()
                     .Where(d => d.IsReady && d.DriveType == DriveType.Fixed)
@@ -430,7 +640,6 @@ namespace SmartDeployTool.Services
                 foreach (var drive in drives)
                 {
                     var usedPercent = (double)(drive.TotalSize - drive.AvailableFreeSpace) / drive.TotalSize * 100;
-
                     partitions.Add(new PartitionInfo
                     {
                         DriveLetter = drive.Name,
@@ -442,7 +651,7 @@ namespace SmartDeployTool.Services
                     });
                 }
 
-                _disks = new[]
+                return new[]
                 {
                     new DiskInfo
                     {
@@ -454,10 +663,46 @@ namespace SmartDeployTool.Services
                     }
                 };
             }
+            catch
+            {
+                return Array.Empty<DiskInfo>();
+            }
+        }
+
+        private void GetSmartStatus(Dictionary<string, DiskInfo> diskDict)
+        {
+            try
+            {
+                using var diskSearcher = new ManagementObjectSearcher("SELECT DeviceID, PNPDeviceID FROM Win32_DiskDrive");
+                var diskList = diskSearcher.Get().Cast<ManagementObject>().ToList();
+
+                using var smartSearcher = new ManagementObjectSearcher("root\\WMI", "SELECT InstanceName, PredictFailure FROM MSStorageDriver_FailurePredictStatus");
+                foreach (ManagementObject smartObj in smartSearcher.Get())
+                {
+                    var instanceName = smartObj["InstanceName"]?.ToString()?.Trim() ?? "";
+                    var predictFailure = smartObj["PredictFailure"] != null && Convert.ToBoolean(smartObj["PredictFailure"]);
+
+                    if (string.IsNullOrEmpty(instanceName)) continue;
+
+                    foreach (var diskObj in diskList)
+                    {
+                        var pnpDeviceId = diskObj["PNPDeviceID"]?.ToString()?.Trim() ?? "";
+                        var deviceId = diskObj["DeviceID"]?.ToString()?.Trim() ?? "";
+
+                        if (string.IsNullOrEmpty(pnpDeviceId) || !instanceName.StartsWith(pnpDeviceId, StringComparison.OrdinalIgnoreCase))
+                            continue;
+
+                        if (diskDict.TryGetValue(deviceId, out var disk))
+                        {
+                            disk.SmartStatus = predictFailure ? "Bad" : "OK";
+                        }
+                        break;
+                    }
+                }
+            }
             catch (Exception ex)
             {
-                LogDebug($"[WMI] 磁盘信息获取失败: {ex.Message}");
-                lock (_sensorLock) { _disks = Array.Empty<DiskInfo>(); }
+                LogDebug($"[WMI] SMART状态获取失败: {ex.Message}");
             }
         }
 
@@ -471,6 +716,44 @@ namespace SmartDeployTool.Services
                                  ni.NetworkInterfaceType != NetworkInterfaceType.Loopback &&
                                  ni.NetworkInterfaceType != NetworkInterfaceType.Tunnel)
                     .ToList();
+
+                var wmiNetDict = new Dictionary<string, (string DriverVersion, long Speed, bool DhcpEnabled, string DnsServers)>();
+                try
+                {
+                    using var netSearcher = new ManagementObjectSearcher(
+                        "SELECT Name, DriverVersion, Speed, NetConnectionID FROM Win32_NetworkAdapter WHERE NetConnectionStatus = 2");
+                    foreach (ManagementObject obj in netSearcher.Get())
+                    {
+                        var name = obj["Name"]?.ToString()?.Trim() ?? "";
+                        var driverVer = obj["DriverVersion"]?.ToString()?.Trim() ?? "";
+                        var speed = obj["Speed"] != null ? Convert.ToInt64(obj["Speed"]) : 0L;
+                        wmiNetDict[name] = (driverVer, speed, false, "");
+                    }
+                }
+                catch { }
+
+                var wmiIpDict = new Dictionary<string, (bool DhcpEnabled, string DnsServers)>();
+                try
+                {
+                    using var ipSearcher = new ManagementObjectSearcher(
+                        "SELECT SettingID, DHCPEnabled, DNSServerSearchOrder FROM Win32_NetworkAdapterConfiguration WHERE IPEnabled = True");
+                    foreach (ManagementObject obj in ipSearcher.Get())
+                    {
+                        var settingId = obj["SettingID"]?.ToString()?.Trim() ?? "";
+                        var dhcp = obj["DHCPEnabled"] != null && Convert.ToBoolean(obj["DHCPEnabled"]);
+                        var dns = "";
+                        try
+                        {
+                            var dnsArr = obj["DNSServerSearchOrder"] as string[];
+                            if (dnsArr != null && dnsArr.Length > 0)
+                                dns = string.Join(", ", dnsArr);
+                        }
+                        catch { }
+                        if (!string.IsNullOrEmpty(settingId))
+                            wmiIpDict[settingId] = (dhcp, dns);
+                    }
+                }
+                catch { }
 
                 foreach (var ni in allInterfaces)
                 {
@@ -494,6 +777,23 @@ namespace SmartDeployTool.Services
                             .FirstOrDefault(g => g.Address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork)?
                             .Address.ToString() ?? "";
 
+                        var driverVersion = "";
+                        var linkSpeed = 0L;
+                        var dhcpEnabled = false;
+                        var dnsServers = "";
+
+                        if (wmiNetDict.TryGetValue(ni.Description ?? "", out var wmiNet))
+                        {
+                            driverVersion = wmiNet.DriverVersion;
+                            linkSpeed = wmiNet.Speed;
+                        }
+
+                        if (wmiIpDict.TryGetValue(ni.Id ?? "", out var wmiIp))
+                        {
+                            dhcpEnabled = wmiIp.DhcpEnabled;
+                            dnsServers = wmiIp.DnsServers;
+                        }
+
                         networks.Add(new NetworkInfo
                         {
                             Name = ni.Name,
@@ -503,11 +803,15 @@ namespace SmartDeployTool.Services
                             SubnetMask = subnetMask,
                             Gateway = gateway,
                             DownloadSpeed = 0,
-                            UploadSpeed = 0
+                            UploadSpeed = 0,
+                            DriverVersion = FormatDriverVersion(driverVersion),
+                            LinkSpeed = linkSpeed,
+                            DhcpEnabled = dhcpEnabled,
+                            DnsServers = dnsServers
                         });
 
                         var stats = ni.GetIPv4Statistics();
-                        _networkStats[ni.Id] = new NetworkStats
+                        _networkStats[ni.Id ?? ""] = new NetworkStats
                         {
                             LastBytesReceived = stats.BytesReceived,
                             LastBytesSent = stats.BytesSent,
@@ -524,6 +828,15 @@ namespace SmartDeployTool.Services
                 LogDebug($"[WMI] 网络信息获取失败: {ex.Message}");
                 lock (_networkLock) { _networks = Array.Empty<NetworkInfo>(); }
             }
+        }
+
+        private static string FormatDriverVersion(string version)
+        {
+            if (string.IsNullOrEmpty(version)) return "";
+            var parts = version.Split('.');
+            if (parts.Length >= 4)
+                return string.Join(".", parts[^4..]);
+            return version;
         }
 
         private void UpdateNetworkSpeed()
@@ -635,15 +948,30 @@ namespace SmartDeployTool.Services
 
             try
             {
-                using var biosSearcher = new ManagementObjectSearcher("SELECT SMBIOSBIOSVersion, ReleaseDate FROM Win32_BIOS");
+                using var biosSearcher = new ManagementObjectSearcher("SELECT SMBIOSBIOSVersion, ReleaseDate, Manufacturer, SMBIOSMajorVersion, SMBIOSMinorVersion FROM Win32_BIOS");
                 foreach (ManagementObject obj in biosSearcher.Get())
                 {
                     var version = obj["SMBIOSBIOSVersion"]?.ToString()?.Trim();
                     if (!string.IsNullOrEmpty(version))
                     {
                         _biosVersion = version;
-                        break;
                     }
+
+                    var biosManufacturer = obj["Manufacturer"]?.ToString()?.Trim() ?? "";
+                    if (!string.IsNullOrEmpty(biosManufacturer)) _biosManufacturer = biosManufacturer;
+
+                    try
+                    {
+                        var releaseDate = obj["ReleaseDate"];
+                        if (releaseDate != null)
+                        {
+                            var dt = ManagementDateTimeConverter.ToDateTime(releaseDate.ToString()!);
+                            _biosDate = dt.ToString("yyyy-MM-dd");
+                        }
+                    }
+                    catch { }
+
+                    break;
                 }
             }
             catch (Exception ex)
@@ -675,7 +1003,7 @@ namespace SmartDeployTool.Services
             try
             {
                 var sticks = new List<RamStickInfo>();
-                using var searcher = new ManagementObjectSearcher("SELECT Capacity, MemoryType, Speed, Manufacturer, DeviceLocator, PartNumber FROM Win32_PhysicalMemory");
+                using var searcher = new ManagementObjectSearcher("SELECT Capacity, MemoryType, Speed, Manufacturer, DeviceLocator, PartNumber, ConfiguredVoltage, FormFactor, SerialNumber, TotalWidth FROM Win32_PhysicalMemory");
                 foreach (ManagementObject obj in searcher.Get())
                 {
                     var capacity = obj["Capacity"] != null ? Convert.ToInt64(obj["Capacity"]) : 0;
@@ -684,6 +1012,48 @@ namespace SmartDeployTool.Services
                     var manufacturer = obj["Manufacturer"]?.ToString()?.Trim() ?? "";
                     var slot = obj["DeviceLocator"]?.ToString()?.Trim() ?? "";
                     var partNumber = obj["PartNumber"]?.ToString()?.Trim() ?? "";
+                    var serialNumber = obj["SerialNumber"]?.ToString()?.Trim() ?? "";
+
+                    var voltage = "";
+                    try
+                    {
+                        var v = obj["ConfiguredVoltage"];
+                        if (v != null)
+                        {
+                            var mv = Convert.ToUInt32(v);
+                            voltage = mv > 0 ? $"{mv / 1000.0:F2} V" : "";
+                        }
+                    }
+                    catch { }
+
+                    var formFactor = "";
+                    try
+                    {
+                        var ff = obj["FormFactor"];
+                        if (ff != null)
+                        {
+                            var ffVal = Convert.ToUInt16(ff);
+                            formFactor = ffVal switch
+                            {
+                                8 => "DIMM",
+                                12 => "SO-DIMM",
+                                _ => ffVal > 0 ? $"Type {ffVal}" : ""
+                            };
+                        }
+                    }
+                    catch { }
+
+                    var busWidth = "";
+                    try
+                    {
+                        var tw = obj["TotalWidth"];
+                        if (tw != null)
+                        {
+                            var w = Convert.ToUInt16(tw);
+                            busWidth = w > 0 ? $"{w}-bit" : "";
+                        }
+                    }
+                    catch { }
 
                     var capacityGB = capacity / 1024.0 / 1024.0 / 1024.0;
                     string typeStr = FormatHelper.GetMemoryTypeName(memType);
@@ -695,7 +1065,11 @@ namespace SmartDeployTool.Services
                         Speed = speed > 0 ? $"{speed} MHz" : "",
                         Manufacturer = manufacturer,
                         Slot = slot,
-                        PartNumber = partNumber
+                        PartNumber = partNumber,
+                        Voltage = voltage,
+                        FormFactor = formFactor,
+                        SerialNumber = serialNumber,
+                        BusWidth = busWidth
                     });
                 }
 
@@ -743,32 +1117,58 @@ namespace SmartDeployTool.Services
             try
             {
                 var monitors = new List<MonitorInfo>();
-                using var searcher = new ManagementObjectSearcher("SELECT Name, MonitorType FROM Win32_DesktopMonitor");
-                foreach (ManagementObject obj in searcher.Get())
-                {
-                    var name = obj["Name"]?.ToString()?.Trim() ?? "";
-                    if (!string.IsNullOrEmpty(name))
-                    {
-                        monitors.Add(new MonitorInfo
-                        {
-                            Name = name,
-                            Manufacturer = "",
-                            Resolution = ""
-                        });
-                    }
-                }
 
-                if (monitors.Count == 0)
+                try
                 {
-                    using var searcher2 = new ManagementObjectSearcher("SELECT Caption FROM Win32_VideoController");
-                    foreach (ManagementObject obj in searcher2.Get())
+                    using var vcSearcher = new ManagementObjectSearcher(
+                        "SELECT Caption, CurrentHorizontalResolution, CurrentVerticalResolution, CurrentRefreshRate FROM Win32_VideoController");
+                    foreach (ManagementObject obj in vcSearcher.Get())
                     {
                         var caption = obj["Caption"]?.ToString()?.Trim() ?? "";
                         if (!string.IsNullOrEmpty(caption) && !caption.Contains("Microsoft Basic Display"))
                         {
+                            var resolution = "";
+                            try
+                            {
+                                var hRes = obj["CurrentHorizontalResolution"];
+                                var vRes = obj["CurrentVerticalResolution"];
+                                if (hRes != null && vRes != null)
+                                    resolution = $"{hRes}×{vRes}";
+                            }
+                            catch { }
+
+                            var refreshRate = 0;
+                            try
+                            {
+                                var rr = obj["CurrentRefreshRate"];
+                                if (rr != null) refreshRate = Convert.ToInt32(rr);
+                            }
+                            catch { }
+
                             monitors.Add(new MonitorInfo
                             {
                                 Name = caption,
+                                Manufacturer = "",
+                                Resolution = resolution,
+                                CurrentResolution = resolution,
+                                RefreshRate = refreshRate
+                            });
+                        }
+                    }
+                }
+                catch { }
+
+                if (monitors.Count == 0)
+                {
+                    using var searcher = new ManagementObjectSearcher("SELECT Name, MonitorType FROM Win32_DesktopMonitor");
+                    foreach (ManagementObject obj in searcher.Get())
+                    {
+                        var name = obj["Name"]?.ToString()?.Trim() ?? "";
+                        if (!string.IsNullOrEmpty(name))
+                        {
+                            monitors.Add(new MonitorInfo
+                            {
+                                Name = name,
                                 Manufacturer = "",
                                 Resolution = ""
                             });
@@ -781,6 +1181,176 @@ namespace SmartDeployTool.Services
             catch (Exception ex)
             {
                 LogDebug($"[WMI] 显示器信息获取失败: {ex.Message}");
+            }
+        }
+
+        private void GetSystemExtraInfo()
+        {
+            GetDotNetVersion();
+            GetSecureBootStatus();
+            GetBiosMode();
+            GetPowerPlan();
+        }
+
+        private void GetDotNetVersion()
+        {
+            try
+            {
+                var versions = new List<string>();
+
+                try
+                {
+                    using var ndpKey = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full");
+                    if (ndpKey != null)
+                    {
+                        var release = ndpKey.GetValue("Release");
+                        if (release != null)
+                        {
+                            var rel = Convert.ToInt32(release);
+                            var ver = rel switch
+                            {
+                                >= 533320 => "4.8.1",
+                                >= 528040 => "4.8",
+                                >= 461808 => "4.7.2",
+                                >= 461308 => "4.7.1",
+                                >= 460798 => "4.7",
+                                >= 394802 => "4.6.2",
+                                >= 394254 => "4.6.1",
+                                >= 393295 => "4.6",
+                                >= 379893 => "4.5.2",
+                                >= 378675 => "4.5.1",
+                                >= 378389 => "4.5",
+                                _ => $"4.{rel}"
+                            };
+                            versions.Add($".NET Framework {ver}");
+                        }
+                    }
+                }
+                catch { }
+
+                try
+                {
+                    var dotnetKey = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\dotnet\Setup\InstalledVersions\x64\sharedfx\Microsoft.WindowsDesktop.App");
+                    if (dotnetKey != null)
+                    {
+                        foreach (var verName in dotnetKey.GetSubKeyNames())
+                        {
+                            if (Version.TryParse(verName, out var v) && v.Major >= 5)
+                                versions.Add($".NET {v.Major}.{v.Minor}");
+                        }
+                    }
+                }
+                catch { }
+
+                _dotNetVersion = versions.Count > 0 ? string.Join(" | ", versions) : "未知";
+            }
+            catch (Exception ex)
+            {
+                LogDebug($"[Registry] 获取.NET版本失败: {ex.Message}");
+                _dotNetVersion = "";
+            }
+        }
+
+        private void GetSecureBootStatus()
+        {
+            try
+            {
+                var secureBootKey = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\SecureBoot\State");
+                if (secureBootKey != null)
+                {
+                    var value = secureBootKey.GetValue("UEFISecureBootEnabled");
+                    if (value != null)
+                    {
+                        _secureBootStatus = Convert.ToInt32(value) == 1 ? "已启用" : "已禁用";
+                    }
+                    else
+                    {
+                        _secureBootStatus = "不支持";
+                    }
+                }
+                else
+                {
+                    _secureBootStatus = "不支持";
+                }
+            }
+            catch
+            {
+                _secureBootStatus = "";
+            }
+        }
+
+        private void GetBiosMode()
+        {
+            try
+            {
+                var firmwareType = 0u;
+                if (NativeMethods.GetFirmwareType(ref firmwareType))
+                {
+                    _biosMode = firmwareType == 2 ? "UEFI" : "Legacy BIOS";
+                    return;
+                }
+            }
+            catch { }
+
+            try
+            {
+                var bootDir = Environment.GetFolderPath(Environment.SpecialFolder.System);
+                var efiPath = System.IO.Path.Combine(System.IO.Path.GetPathRoot(bootDir) ?? "C:\\", "EFI");
+                if (System.IO.Directory.Exists(efiPath))
+                {
+                    _biosMode = "UEFI";
+                    return;
+                }
+            }
+            catch { }
+
+            _biosMode = "Legacy BIOS";
+        }
+
+        private void GetPowerPlan()
+        {
+            try
+            {
+                using var searcher = new ManagementObjectSearcher(
+                    "root\\CIMV2\\power",
+                    "SELECT ElementName FROM Win32_PowerPlan WHERE IsActive = True");
+                foreach (ManagementObject obj in searcher.Get())
+                {
+                    var name = obj["ElementName"]?.ToString()?.Trim() ?? "";
+                    if (!string.IsNullOrEmpty(name))
+                    {
+                        _powerPlan = name;
+                        break;
+                    }
+                }
+            }
+            catch
+            {
+                try
+                {
+                    using var process = new System.Diagnostics.Process();
+                    process.StartInfo = new System.Diagnostics.ProcessStartInfo
+                    {
+                        FileName = "powercfg",
+                        Arguments = "/getactivescheme",
+                        UseShellExecute = false,
+                        RedirectStandardOutput = true,
+                        CreateNoWindow = true
+                    };
+                    process.Start();
+                    var output = process.StandardOutput.ReadToEnd();
+                    process.WaitForExit(3000);
+
+                    if (output.Contains("e9a42b02-d5df-448d-aa00-03f14749eb61", StringComparison.OrdinalIgnoreCase))
+                        _powerPlan = "卓越性能";
+                    else if (output.Contains("8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c", StringComparison.OrdinalIgnoreCase))
+                        _powerPlan = "高性能";
+                    else if (output.Contains("a1841308-3541-4fab-bc81-f71556f20b4a", StringComparison.OrdinalIgnoreCase))
+                        _powerPlan = "节能";
+                    else
+                        _powerPlan = "平衡";
+                }
+                catch { _powerPlan = ""; }
             }
         }
 
