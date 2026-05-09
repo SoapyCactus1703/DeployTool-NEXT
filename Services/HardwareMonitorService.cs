@@ -54,6 +54,30 @@ namespace SmartDeployTool.Services
         private volatile string _cpuManufacturer = "";
         public string CpuManufacturer => _cpuManufacturer;
 
+        private volatile string _cpuSocket = "";
+        public string CpuSocket => _cpuSocket;
+
+        private float _cpuVoltage;
+        public float CpuVoltage => Interlocked.CompareExchange(ref _cpuVoltage, 0, 0);
+
+        private float _cpuPower;
+        public float CpuPower => Interlocked.CompareExchange(ref _cpuPower, 0, 0);
+
+        private volatile string _cpuStepping = "";
+        public string CpuStepping => _cpuStepping;
+
+        private volatile string _cpuRevision = "";
+        public string CpuRevision => _cpuRevision;
+
+        private volatile string _cpuProcess = "";
+        public string CpuProcess => _cpuProcess;
+
+        private volatile string _cpuTdp = "";
+        public string CpuTdp => _cpuTdp;
+
+        private CpuCoreInfo[] _cpuCores = Array.Empty<CpuCoreInfo>();
+        public CpuCoreInfo[] CpuCores { get { lock (_sensorLock) return _cpuCores; } }
+
         private GpuInfo[] _gpus = Array.Empty<GpuInfo>();
         public GpuInfo[] Gpus { get { lock (_sensorLock) return _gpus; } }
         public int GpuCount { get { lock (_sensorLock) return _gpus.Length; } }
@@ -198,6 +222,7 @@ namespace SmartDeployTool.Services
             _monitorDebugInfo = "初始化中...";
 
             GetCpuNameFromWmi();
+            GetCpuDetailsFromWmi();
             GetGpuNameFromWmi();
             GetMemoryInfo();
             UpdateUptime();

@@ -6,6 +6,7 @@ using System.Management;
 using System.Net.NetworkInformation;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
+using System.Text.RegularExpressions;
 using Microsoft.Win32;
 using SmartDeployTool.Helpers;
 
@@ -40,6 +41,294 @@ namespace SmartDeployTool.Services
                     return name!;
                 });
             if (result != null) _cpuName = result;
+        }
+
+        private void GetCpuDetailsFromWmi()
+        {
+            try
+            {
+                using var searcher = new ManagementObjectSearcher(
+                    "SELECT SocketDesignation, CurrentVoltage, Stepping, Revision, ProcessorId FROM Win32_Processor");
+                foreach (ManagementObject obj in searcher.Get())
+                {
+                    var socket = obj["SocketDesignation"]?.ToString()?.Trim();
+                    if (!string.IsNullOrEmpty(socket)) _cpuSocket = socket;
+
+                    try
+                    {
+                        var voltageObj = obj["CurrentVoltage"];
+                        if (voltageObj != null)
+                        {
+                            var rawVoltage = Convert.ToUInt16(voltageObj);
+                            if (rawVoltage > 0)
+                            {
+                                float v;
+                                if ((rawVoltage & 0x80) != 0)
+                                    v = (rawVoltage & 0x7F) * 0.1f;
+                                else
+                                    v = rawVoltage * 0.1f;
+                                if (v > 0 && v < 3) Interlocked.Exchange(ref _cpuVoltage, v);
+                            }
+                        }
+                    }
+                    catch { }
+
+                    var stepping = obj["Stepping"]?.ToString()?.Trim();
+                    if (!string.IsNullOrEmpty(stepping)) _cpuStepping = stepping;
+
+                    try
+                    {
+                        var revisionObj = obj["Revision"];
+                        if (revisionObj != null)
+                        {
+                            var revision = Convert.ToUInt16(revisionObj);
+                            if (revision > 0) _cpuRevision = revision.ToString();
+                        }
+                    }
+                    catch { }
+
+                    break;
+                }
+            }
+            catch (Exception ex)
+            {
+                LogDebug($"[WMI] CPU详细信息获取失败: {ex.Message}");
+            }
+
+            if (string.IsNullOrEmpty(_cpuStepping) || string.IsNullOrEmpty(_cpuRevision))
+            {
+                TryGetCpuSteppingFromRegistry();
+            }
+
+            _cpuProcess = DetectCpuProcess(_cpuName);
+            TryGetCpuTdp();
+        }
+
+        private void TryGetCpuSteppingFromRegistry()
+        {
+            try
+            {
+                var identifier = Registry.GetValue(
+                    @"HKEY_LOCAL_MACHINE\HARDWARE\DESCRIPTION\System\CentralProcessor\0",
+                    "Identifier", null)?.ToString();
+                if (string.IsNullOrEmpty(identifier)) return;
+
+                if (string.IsNullOrEmpty(_cpuStepping))
+                {
+                    var match = System.Text.RegularExpressions.Regex.Match(identifier, @"Stepping\s+(\d+)", RegexOptions.IgnoreCase);
+                    if (match.Success) _cpuStepping = match.Groups[1].Value;
+                }
+
+                if (string.IsNullOrEmpty(_cpuRevision))
+                {
+                    var famMatch = System.Text.RegularExpressions.Regex.Match(identifier, @"Family\s+(\d+)\s+Model\s+(\d+)\s+Stepping\s+(\d+)", RegexOptions.IgnoreCase);
+                    if (famMatch.Success)
+                    {
+                        var model = int.Parse(famMatch.Groups[2].Value);
+                        var stepping = int.Parse(famMatch.Groups[3].Value);
+                        _cpuRevision = ((model << 4) | stepping).ToString();
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                LogDebug($"[Registry] CPU Stepping/Revision获取失败: {ex.Message}");
+            }
+        }
+
+        private static string DetectCpuProcess(string cpuName)
+        {
+            if (string.IsNullOrEmpty(cpuName)) return "";
+
+            var name = cpuName.ToLower();
+
+            if (name.Contains("intel"))
+            {
+                var match = System.Text.RegularExpressions.Regex.Match(cpuName, @"i[3579]-(\d)");
+                if (match.Success && int.TryParse(match.Groups[1].Value, out int gen))
+                {
+                    return gen switch
+                    {
+                        <= 4 => "22 nm",
+                        <= 9 => "14 nm",
+                        10 or 11 => "14 nm",
+                        12 or 13 => "Intel 7",
+                        14 => "Intel 7",
+                        _ => ""
+                    };
+                }
+
+                if (name.Contains("core ultra"))
+                {
+                    if (name.Contains("arrow lake")) return "Intel 20A";
+                    if (name.Contains("lunar lake")) return "Intel 18A";
+                    return "Intel 4";
+                }
+
+                if (name.Contains("xeon") && name.Contains("w-") || name.Contains("xeon") && name.Contains("w_"))
+                {
+                    var xMatch = System.Text.RegularExpressions.Regex.Match(cpuName, @"[Ww][-_](\d)");
+                    if (xMatch.Success && int.TryParse(xMatch.Groups[1].Value, out int xGen))
+                    {
+                        return xGen switch
+                        {
+                            <= 2 => "14 nm",
+                            3 => "Intel 7",
+                            _ => ""
+                        };
+                    }
+                }
+            }
+
+            if (name.Contains("amd") || name.Contains("ryzen") || name.Contains("epyc") || name.Contains("threadripper"))
+            {
+                var ryzenMatch = System.Text.RegularExpressions.Regex.Match(cpuName, @"(\d{4})");
+                if (ryzenMatch.Success && int.TryParse(ryzenMatch.Groups[1].Value, out int modelNum))
+                {
+                    var gen = modelNum / 1000;
+                    return gen switch
+                    {
+                        1 => "14 nm",
+                        2 => "12 nm",
+                        3 => "7 nm",
+                        4 => "7 nm",
+                        5 => "7 nm",
+                        6 => "6 nm",
+                        7 => "5 nm",
+                        8 => "4 nm",
+                        9 => "4 nm",
+                        _ => ""
+                    };
+                }
+
+                if (name.Contains("epyc"))
+                {
+                    var epycMatch = System.Text.RegularExpressions.Regex.Match(cpuName, @"(\d{4})");
+                    if (epycMatch.Success && int.TryParse(epycMatch.Groups[1].Value, out int epycModel))
+                    {
+                        var series = epycModel / 100;
+                        return series switch
+                        {
+                            7 => "7 nm",
+                            9 => "5 nm",
+                            _ => ""
+                        };
+                    }
+                }
+            }
+
+            return "";
+        }
+
+        private void TryGetCpuTdp()
+        {
+            try
+            {
+                using var searcher = new ManagementObjectSearcher(
+                    "root\\WMI", "SELECT TDP FROM MS_SystemInfo");
+                foreach (ManagementObject obj in searcher.Get())
+                {
+                    var tdp = obj["TDP"];
+                    if (tdp != null)
+                    {
+                        var tdpValue = Convert.ToUInt32(tdp);
+                        if (tdpValue > 0)
+                        {
+                            _cpuTdp = $"{tdpValue} W";
+                            return;
+                        }
+                    }
+                    break;
+                }
+            }
+            catch { }
+
+            try
+            {
+                using var searcher = new ManagementObjectSearcher(
+                    "SELECT Name, MaxClockSpeed FROM Win32_Processor");
+                foreach (ManagementObject obj in searcher.Get())
+                {
+                    var cpuNameStr = obj["Name"]?.ToString()?.Trim() ?? "";
+                    var estimated = EstimateTdpFromCpuName(cpuNameStr);
+                    if (!string.IsNullOrEmpty(estimated))
+                    {
+                        _cpuTdp = estimated;
+                    }
+                    break;
+                }
+            }
+            catch { }
+        }
+
+        private static string EstimateTdpFromCpuName(string cpuName)
+        {
+            if (string.IsNullOrEmpty(cpuName)) return "";
+
+            var name = cpuName.ToLower();
+
+            if (name.Contains("intel"))
+            {
+                if (name.Contains("core ultra 9")) return "125 W";
+                if (name.Contains("core ultra 7")) return "65 W";
+                if (name.Contains("core ultra 5")) return "65 W";
+
+                if (name.Contains("i9-14")) return "125 W";
+                if (name.Contains("i7-14")) return "125 W";
+                if (name.Contains("i5-14")) return "65 W";
+                if (name.Contains("i3-14")) return "58 W";
+
+                if (name.Contains("i9-13")) return "125 W";
+                if (name.Contains("i7-13")) return "125 W";
+                if (name.Contains("i5-13")) return "65 W";
+
+                if (name.Contains("i9-12")) return "125 W";
+                if (name.Contains("i7-12")) return "65 W";
+                if (name.Contains("i5-12")) return "65 W";
+
+                if (name.Contains("i9-11")) return "125 W";
+                if (name.Contains("i7-11")) return "65 W";
+                if (name.Contains("i5-11")) return "65 W";
+
+                if (name.Contains("i9-10")) return "125 W";
+                if (name.Contains("i7-10")) return "65 W";
+                if (name.Contains("i5-10")) return "65 W";
+
+                if (name.Contains("i9") || name.Contains("i7")) return "65 W";
+                if (name.Contains("i5")) return "65 W";
+                if (name.Contains("i3")) return "58 W";
+
+                if (name.Contains("xeon"))
+                {
+                    if (name.Contains("w-3") || name.Contains("w-2")) return "125 W";
+                    return "80 W";
+                }
+            }
+
+            if (name.Contains("amd"))
+            {
+                if (name.Contains("ryzen 9 9")) return "120 W";
+                if (name.Contains("ryzen 7 9")) return "65 W";
+                if (name.Contains("ryzen 5 9")) return "65 W";
+
+                if (name.Contains("ryzen 9 7")) return "120 W";
+                if (name.Contains("ryzen 7 7")) return "65 W";
+                if (name.Contains("ryzen 5 7")) return "65 W";
+
+                if (name.Contains("ryzen 9 5")) return "105 W";
+                if (name.Contains("ryzen 7 5")) return "65 W";
+                if (name.Contains("ryzen 5 5")) return "65 W";
+
+                if (name.Contains("ryzen 9")) return "105 W";
+                if (name.Contains("ryzen 7")) return "65 W";
+                if (name.Contains("ryzen 5")) return "65 W";
+                if (name.Contains("ryzen 3")) return "65 W";
+
+                if (name.Contains("threadripper")) return "180 W";
+                if (name.Contains("epyc")) return "155 W";
+            }
+
+            return "";
         }
 
         private void GetGpuNameFromWmi()

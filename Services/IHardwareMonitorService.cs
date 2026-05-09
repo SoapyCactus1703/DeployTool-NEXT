@@ -18,6 +18,14 @@ namespace SmartDeployTool.Services
         int CpuL2CacheSize { get; }
         int CpuL3CacheSize { get; }
         string CpuManufacturer { get; }
+        string CpuSocket { get; }
+        float CpuVoltage { get; }
+        float CpuPower { get; }
+        string CpuStepping { get; }
+        string CpuRevision { get; }
+        string CpuProcess { get; }
+        string CpuTdp { get; }
+        CpuCoreInfo[] CpuCores { get; }
 
         string GpuName { get; }
         float GpuLoad { get; }
@@ -578,5 +586,84 @@ namespace SmartDeployTool.Services
         public string Manufacturer { get; set; } = "";
         public string CurrentResolution { get; set; } = "";
         public int RefreshRate { get; set; }
+    }
+
+    public class CpuCoreInfo : INotifyPropertyChanged
+    {
+        private int _coreIndex;
+        private float _temperature;
+        private float _load;
+        private float _minTemperature = float.NaN;
+        private float _maxTemperature = float.NaN;
+        private float _avgTemperature;
+
+        private float _internalMinTemp = float.MaxValue;
+        private float _internalMaxTemp = float.MinValue;
+        private double _tempSum;
+        private int _tempCount;
+
+        public event PropertyChangedEventHandler? PropertyChanged;
+
+        public int CoreIndex
+        {
+            get => _coreIndex;
+            set { _coreIndex = value; OnPropertyChanged(); OnPropertyChanged(nameof(CoreIndexText)); }
+        }
+
+        public float Temperature
+        {
+            get => _temperature;
+            set { _temperature = value; OnPropertyChanged(); OnPropertyChanged(nameof(TemperatureText)); }
+        }
+
+        public float Load
+        {
+            get => _load;
+            set { _load = value; OnPropertyChanged(); OnPropertyChanged(nameof(LoadText)); }
+        }
+
+        public float MinTemperature
+        {
+            get => _minTemperature;
+            set { _minTemperature = value; OnPropertyChanged(); OnPropertyChanged(nameof(MinTemperatureText)); }
+        }
+
+        public float MaxTemperature
+        {
+            get => _maxTemperature;
+            set { _maxTemperature = value; OnPropertyChanged(); OnPropertyChanged(nameof(MaxTemperatureText)); }
+        }
+
+        public float AvgTemperature
+        {
+            get => _avgTemperature;
+            set { _avgTemperature = value; OnPropertyChanged(); OnPropertyChanged(nameof(AvgTemperatureText)); }
+        }
+
+        public string CoreIndexText => $"#{_coreIndex}";
+        public string TemperatureText => FormatHelper.FormatTemperature(_temperature);
+        public string LoadText => FormatHelper.FormatPercent(_load);
+        public string MinTemperatureText => !float.IsNaN(_minTemperature) && _minTemperature >= 0 ? $"{(int)_minTemperature}°C" : "--°C";
+        public string MaxTemperatureText => !float.IsNaN(_maxTemperature) && _maxTemperature >= 0 ? $"{(int)_maxTemperature}°C" : "--°C";
+        public string AvgTemperatureText => !float.IsNaN(_avgTemperature) && _avgTemperature >= 0 ? $"{(int)_avgTemperature}°C" : "--°C";
+
+        public void RecordTemperature(float temperature)
+        {
+            Temperature = temperature;
+
+            if (temperature < _internalMinTemp) _internalMinTemp = temperature;
+            if (temperature > _internalMaxTemp) _internalMaxTemp = temperature;
+            _tempSum += temperature;
+            _tempCount++;
+
+            MinTemperature = _internalMinTemp;
+            MaxTemperature = _internalMaxTemp;
+            AvgTemperature = (float)(_tempSum / _tempCount);
+        }
+
+        protected void OnPropertyChanged([CallerMemberName] string? propertyName = null)
+        {
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+        }
     }
 }

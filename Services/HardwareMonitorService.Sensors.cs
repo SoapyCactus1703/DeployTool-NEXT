@@ -16,6 +16,14 @@ namespace SmartDeployTool.Services
             return sensor?.Value ?? 0;
         }
 
+        private static int ParseCoreIndex(string sensorName)
+        {
+            var match = System.Text.RegularExpressions.Regex.Match(sensorName, @"#(\d+)");
+            if (match.Success && int.TryParse(match.Groups[1].Value, out int index))
+                return index;
+            return -1;
+        }
+
         private void UpdateCpuSensors(IHardware hardware)
         {
             var temperatures = new List<float>();
@@ -23,6 +31,13 @@ namespace SmartDeployTool.Services
             var coreLoads = new List<float>();
             int cpuLoadPriority = 0;
             int cpuTempPriority = 0;
+
+            var coreTemperatures = new Dictionary<int, float>();
+            var coreLoadsMap = new Dictionary<int, float>();
+            float cpuPower = 0;
+            int cpuPowerPriority = 0;
+            float cpuVoltage = 0;
+            int cpuVoltagePriority = 0;
 
             foreach (var sensor in hardware.Sensors)
             {
@@ -49,6 +64,12 @@ namespace SmartDeployTool.Services
                             if (nameLower.Contains("core #") || nameLower.Contains("cpu core"))
                             {
                                 coreLoads.Add(sensor.Value.Value);
+
+                                var coreIdx = ParseCoreIndex(name);
+                                if (coreIdx >= 0 && !nameLower.Contains("total"))
+                                {
+                                    coreLoadsMap[coreIdx] = sensor.Value.Value;
+                                }
                             }
                         }
                         break;
@@ -71,6 +92,15 @@ namespace SmartDeployTool.Services
                                 Interlocked.Exchange(ref _cpuTemperature, sensor.Value.Value);
                                 cpuTempPriority = priority;
                             }
+
+                            if (isIndividualCore)
+                            {
+                                var coreIdx = ParseCoreIndex(sensor.Name);
+                                if (coreIdx >= 0)
+                                {
+                                    coreTemperatures[coreIdx] = sensor.Value.Value;
+                                }
+                            }
                         }
                         break;
 
@@ -85,6 +115,40 @@ namespace SmartDeployTool.Services
                         if (sensor.Name.Contains("CPU") || sensor.Name.Contains("Fan") || _cpuFanSpeed == 0)
                         {
                             Interlocked.Exchange(ref _cpuFanSpeed, sensor.Value.Value);
+                        }
+                        break;
+
+                    case SensorType.Power:
+                        {
+                            var name = sensor.Name.ToLower();
+                            int priority = 0;
+                            if (name.Contains("package") && name.Contains("cpu")) priority = 4;
+                            else if (name.Contains("package") || name.Contains("total")) priority = 3;
+                            else if (name.Contains("cores") || name.Contains("core")) priority = 2;
+                            else if (name.Contains("cpu") || name.Contains("soc")) priority = 1;
+
+                            if (priority > cpuPowerPriority && sensor.Value.Value > 0)
+                            {
+                                cpuPower = sensor.Value.Value;
+                                cpuPowerPriority = priority;
+                            }
+                        }
+                        break;
+
+                    case SensorType.Voltage:
+                        {
+                            var name = sensor.Name.ToLower();
+                            int priority = 0;
+                            if (name.Contains("vid")) priority = 4;
+                            else if (name == "cpu core" || name == "core (vid)") priority = 3;
+                            else if (name.Contains("core") && !name.Contains("memory") && !name.Contains("soc") && !name.Contains("cache")) priority = 2;
+                            else if (name.Contains("cpu") && !name.Contains("memory") && !name.Contains("soc")) priority = 1;
+
+                            if (priority > cpuVoltagePriority && sensor.Value.Value > 0 && sensor.Value.Value < 3)
+                            {
+                                cpuVoltage = sensor.Value.Value;
+                                cpuVoltagePriority = priority;
+                            }
                         }
                         break;
                 }
@@ -111,6 +175,38 @@ namespace SmartDeployTool.Services
             if (clocks.Count > 0)
             {
                 Interlocked.Exchange(ref _cpuFrequency, clocks.Max());
+            }
+
+            if (cpuPower > 0) Interlocked.Exchange(ref _cpuPower, cpuPower);
+            if (cpuVoltage > 0) Interlocked.Exchange(ref _cpuVoltage, cpuVoltage);
+
+            UpdateCpuCoreData(coreTemperatures, coreLoadsMap);
+        }
+
+        private void UpdateCpuCoreData(Dictionary<int, float> coreTemperatures, Dictionary<int, float> coreLoads)
+        {
+            if (coreTemperatures.Count == 0) return;
+
+            lock (_sensorLock)
+            {
+                if (_cpuCores.Length == 0)
+                {
+                    var indices = coreTemperatures.Keys.OrderBy(k => k).ToList();
+                    _cpuCores = indices.Select(i => new CpuCoreInfo { CoreIndex = i }).ToArray();
+                }
+
+                foreach (var core in _cpuCores)
+                {
+                    if (coreTemperatures.TryGetValue(core.CoreIndex, out var temp))
+                    {
+                        core.RecordTemperature(temp);
+                    }
+
+                    if (coreLoads.TryGetValue(core.CoreIndex, out var load))
+                    {
+                        core.Load = load;
+                    }
+                }
             }
         }
 

@@ -24,11 +24,22 @@ namespace SmartDeployTool.ViewModels
         public int CpuL2CacheSize => _hardwareMonitor.CpuL2CacheSize;
         public int CpuL3CacheSize => _hardwareMonitor.CpuL3CacheSize;
         public string CpuManufacturer => _hardwareMonitor.CpuManufacturer;
+        public string CpuSocket => _hardwareMonitor.CpuSocket;
+        public float CpuVoltage => _hardwareMonitor.CpuVoltage;
+        public float CpuPower => _hardwareMonitor.CpuPower;
+        public string CpuStepping => _hardwareMonitor.CpuStepping;
+        public string CpuRevision => _hardwareMonitor.CpuRevision;
+        public string CpuProcess => _hardwareMonitor.CpuProcess;
+        public string CpuTdp => _hardwareMonitor.CpuTdp;
+        public CpuCoreInfo[] CpuCores => _hardwareMonitor.CpuCores;
         public string CpuL2CacheText => CpuL2CacheSize > 0 ? $"{CpuL2CacheSize} KB" : "--";
         public string CpuL3CacheText => CpuL3CacheSize > 0 ? $"{CpuL3CacheSize / 1024} MB" : "--";
         public string CpuLoadText => FormatHelper.FormatPercent(CpuLoad);
         public string CpuTemperatureText => FormatHelper.FormatTemperature(CpuTemperature);
         public string CpuFrequencyText => FormatHelper.FormatFrequency(CpuFrequency);
+        public string CpuVoltageText => CpuVoltage > 0 ? $"{CpuVoltage:F2} V" : "-- V";
+        public string CpuPowerText => CpuPower > 0 ? $"{CpuPower:F1} W" : "-- W";
+        public bool HasCpuCoreTemperatures => _hardwareMonitor.CpuCores.Length > 0;
 
         public string GpuName => _hardwareMonitor.GpuName;
         public float GpuLoad => _hardwareMonitor.GpuLoad;

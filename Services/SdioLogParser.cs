@@ -187,10 +187,6 @@ namespace SmartDeployTool.Services
                     device.HwidReg = trimmed.Substring(8).Trim();
                 else if (trimmed.StartsWith("Class:"))
                     device.Class = trimmed.Substring(6).Trim();
-                else if (trimmed.StartsWith("ConfigFlags:"))
-#pragma warning disable CS0618
-                    device.ConfigFlags = trimmed.Substring(11).Trim();
-#pragma warning restore CS0618
 
                 i++;
             }
@@ -204,10 +200,7 @@ namespace SmartDeployTool.Services
             {
                 var line = lines[i].Trim();
                 if (line == AppConstants.SdioParsing.DeviceInfoMarker || line.StartsWith("{") || line.StartsWith("}"))
-                {
-                    if (line == AppConstants.SdioParsing.DeviceInfoMarker || line.StartsWith("{") || line.StartsWith("}"))
-                        break;
-                }
+                    break;
                 i++;
             }
 
@@ -239,12 +232,6 @@ namespace SmartDeployTool.Services
                     driver.Hwid = trimmed.Substring(5).Trim();
                 else if (trimmed.StartsWith("inf:"))
                     driver.Inf = trimmed.Substring(4).Trim();
-                else if (trimmed.StartsWith("Score:"))
-#pragma warning disable CS0618
-                    driver.Score = trimmed.Substring(6).Trim();
-                else if (trimmed.StartsWith("Signat:"))
-                    driver.Signat = trimmed.Substring(7).Trim();
-#pragma warning restore CS0618
 
                 i++;
             }
@@ -261,14 +248,7 @@ namespace SmartDeployTool.Services
             {
                 return new SdioDriverInfo
                 {
-#pragma warning disable CS0618
-                    Score = parts[1].Trim(),
-#pragma warning restore CS0618
                     Date = parts[2].Trim(),
-#pragma warning disable CS0618
-                    DrvSection = parts[6].Trim(),
-                    PackName = parts[7].Trim(),
-#pragma warning restore CS0618
                     Inf = parts[9].Trim(),
                     Provider = parts[10].Trim(),
                     Version = parts[11].Trim(),

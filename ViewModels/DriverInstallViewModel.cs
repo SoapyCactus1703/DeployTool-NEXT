@@ -45,7 +45,10 @@ namespace SmartDeployTool.ViewModels
             set
             {
                 if (SetProperty(ref _showProgress, value))
+                {
                     OnPropertyChanged(nameof(ShowInstallProgress));
+                    OnPropertyChanged(nameof(ShowCancelButton));
+                }
             }
         }
 
@@ -56,24 +59,35 @@ namespace SmartDeployTool.ViewModels
             set
             {
                 if (SetProperty(ref _isScanning, value))
+                {
                     OnPropertyChanged(nameof(ShowInstallProgress));
+                    OnPropertyChanged(nameof(ShowCancelButton));
+                }
             }
         }
 
         public bool ShowInstallProgress => ShowProgress && !IsScanning;
+        public bool ShowCancelButton => ShowProgress;
 
-        private double _scanProgress;
-        public double ScanProgress
+        private bool _isDeterministicProgress;
+        public bool IsDeterministicProgress
         {
-            get => _scanProgress;
-            set => SetProperty(ref _scanProgress, value);
+            get => _isDeterministicProgress;
+            set => SetProperty(ref _isDeterministicProgress, value);
         }
 
-        private string _scanProgressText = "";
-        public string ScanProgressText
+        private double _installProgress;
+        public double InstallProgress
         {
-            get => _scanProgressText;
-            set => SetProperty(ref _scanProgressText, value);
+            get => _installProgress;
+            set => SetProperty(ref _installProgress, value);
+        }
+
+        private string _installProgressText = "";
+        public string InstallProgressText
+        {
+            get => _installProgressText;
+            set => SetProperty(ref _installProgressText, value);
         }
 
         private bool _hasScanned;
@@ -138,10 +152,19 @@ namespace SmartDeployTool.ViewModels
             set => SetProperty(ref _hasInstallableDrivers, value);
         }
 
+        private bool _hasSelectedInstallableDrivers;
+        public bool HasSelectedInstallableDrivers
+        {
+            get => _hasSelectedInstallableDrivers;
+            set => SetProperty(ref _hasSelectedInstallableDrivers, value);
+        }
+
         public ObservableCollection<SdioDeviceInfo> Devices { get; }
 
         public ICommand ScanCommand { get; }
         public ICommand InstallAllCommand { get; }
+        public ICommand InstallSelectedCommand { get; }
+        public ICommand InstallSingleCommand { get; }
         public ICommand CancelCommand { get; }
         public ICommand RefreshConnectionCommand { get; }
         public ICommand Launch360DriverCommand { get; }
@@ -165,6 +188,8 @@ namespace SmartDeployTool.ViewModels
 
             ScanCommand = new AsyncRelayCommand(ScanAsync, () => !ShowProgress && _sdioService.IsSdioAvailable);
             InstallAllCommand = new AsyncRelayCommand(InstallAllAsync, () => HasInstallableDrivers && !ShowProgress);
+            InstallSelectedCommand = new AsyncRelayCommand(InstallSelectedAsync, () => HasSelectedInstallableDrivers && !ShowProgress);
+            InstallSingleCommand = new AsyncRelayCommand<SdioDeviceInfo>(InstallSingleAsync, d => d != null && d.CanInstall && !ShowProgress);
             CancelCommand = new RelayCommand(_ => Cancel(), _ => ShowProgress);
             RefreshConnectionCommand = new AsyncRelayCommand(RefreshConnectionStatusAsync);
             Launch360DriverCommand = new RelayCommand(_ => Launch360Driver(), _ => Is360DriverAvailable);
@@ -230,9 +255,8 @@ namespace SmartDeployTool.ViewModels
         {
             ShowProgress = true;
             IsScanning = true;
+            IsDeterministicProgress = false;
             StatusText = "正在扫描设备...";
-            ScanProgress = 0;
-            ScanProgressText = "0%";
             _cts?.Dispose();
             _cts = new CancellationTokenSource();
 
@@ -257,8 +281,6 @@ namespace SmartDeployTool.ViewModels
                     HasScanned = true;
                     HasInstallableDrivers = result.HasInstallableDrivers;
                     StatusText = $"扫描完成，发现 {result.TotalDevices} 个设备";
-                    ScanProgress = 100;
-                    ScanProgressText = "100%";
                     UpdateSelectedCount();
                 });
             }
@@ -326,21 +348,15 @@ namespace SmartDeployTool.ViewModels
 
         private async Task InstallAllAsync()
         {
-            var selectedDevices = Devices.Where(d => d.IsSelected && d.CanInstall).ToList();
-            if (selectedDevices.Count == 0)
-            {
-                selectedDevices = Devices.Where(d => d.CanInstall).ToList();
-            }
-
-            if (selectedDevices.Count == 0) return;
+            if (!HasInstallableDrivers) return;
 
             ShowProgress = true;
-            StatusText = "正在安装驱动...";
-            ScanProgress = 0;
+            IsDeterministicProgress = false;
+            StatusText = "正在安装全部驱动...";
             _cts?.Dispose();
             _cts = new CancellationTokenSource();
 
-            EventHandler<string>? installOutputHandler = OnSdioOutput;
+            EventHandler<string> installOutputHandler = OnSdioOutput;
             _sdioService.OutputReceived += installOutputHandler;
 
             try
@@ -350,14 +366,11 @@ namespace SmartDeployTool.ViewModels
                 if (success)
                 {
                     StatusText = "安装完成，正在重新扫描设备...";
-                    ScanProgress = 100;
-                    ScanProgressText = "100%";
 
                     _sdioService.OutputReceived -= installOutputHandler;
-                    installOutputHandler = null;
+                    installOutputHandler = null!;
 
                     await Task.Delay(2000);
-
                     await ScanAsync();
 
                     _dialogService.ShowInfo("驱动安装完成，设备列表已刷新。", "安装完成");
@@ -365,8 +378,6 @@ namespace SmartDeployTool.ViewModels
                 else
                 {
                     StatusText = "安装过程中出现错误";
-                    ScanProgress = 100;
-                    ScanProgressText = "100%";
 
                     _dialogService.ShowWarning("驱动安装过程中出现错误，部分驱动可能未成功安装。", "安装结果");
                 }
@@ -385,6 +396,100 @@ namespace SmartDeployTool.ViewModels
                 {
                     _sdioService.OutputReceived -= installOutputHandler;
                 }
+                ShowProgress = false;
+                CommandManager.InvalidateRequerySuggested();
+            }
+        }
+
+        private async Task InstallSelectedAsync()
+        {
+            var selectedDevices = Devices.Where(d => d.IsSelected && d.CanInstall).ToList();
+            if (selectedDevices.Count == 0) return;
+
+            await InstallDevicesOneByOneAsync(selectedDevices);
+        }
+
+        private async Task InstallSingleAsync(SdioDeviceInfo? device)
+        {
+            if (device == null || !device.CanInstall) return;
+
+            await InstallDevicesOneByOneAsync(new[] { device });
+        }
+
+        private async Task InstallDevicesOneByOneAsync(System.Collections.Generic.IList<SdioDeviceInfo> devices)
+        {
+            ShowProgress = true;
+            IsDeterministicProgress = true;
+            InstallProgress = 0;
+            InstallProgressText = $"0/{devices.Count}";
+            _cts?.Dispose();
+            _cts = new CancellationTokenSource();
+
+            var total = devices.Count;
+            var completed = 0;
+            var successCount = 0;
+            var failCount = 0;
+
+            try
+            {
+                foreach (var device in devices)
+                {
+                    if (_cts.Token.IsCancellationRequested) break;
+
+                    StatusText = $"正在安装: {device.Name} ({completed + 1}/{total})";
+                    InstallProgress = (double)completed / total * 100;
+                    InstallProgressText = $"{completed}/{total}";
+
+                    if (device.BetterDriver?.Inf != null && !string.IsNullOrEmpty(device.HwidReg))
+                    {
+                        try
+                        {
+                            var success = await _sdioService.InstallDriverAsync(
+                                device.HwidReg, device.BetterDriver.Inf, _cts.Token);
+
+                            if (success) successCount++;
+                            else failCount++;
+                        }
+                        catch (OperationCanceledException)
+                        {
+                            failCount++;
+                            break;
+                        }
+                        catch
+                        {
+                            failCount++;
+                        }
+                    }
+                    else
+                    {
+                        failCount++;
+                    }
+
+                    completed++;
+                }
+
+                InstallProgress = 100;
+                InstallProgressText = $"{completed}/{total}";
+                StatusText = $"安装完成: {successCount} 成功, {failCount} 失败";
+
+                await Task.Delay(1500);
+                await ScanAsync();
+
+                if (failCount == 0)
+                {
+                    _dialogService.ShowInfo($"驱动安装完成，设备列表已刷新。\n成功: {successCount}", "安装完成");
+                }
+                else
+                {
+                    _dialogService.ShowWarning($"驱动安装完成，部分驱动未成功安装。\n成功: {successCount}\n失败: {failCount}", "安装结果");
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                StatusText = "安装已取消";
+            }
+            finally
+            {
                 ShowProgress = false;
                 CommandManager.InvalidateRequerySuggested();
             }
@@ -410,6 +515,7 @@ namespace SmartDeployTool.ViewModels
         private void UpdateSelectedCount()
         {
             SelectedInstallCount = Devices.Count(d => d.IsSelected && d.CanInstall);
+            HasSelectedInstallableDrivers = SelectedInstallCount > 0;
         }
     }
 }
