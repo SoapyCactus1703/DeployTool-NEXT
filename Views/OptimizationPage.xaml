@@ -15,24 +15,24 @@
                 </StackPanel>
 
                 <Button HorizontalAlignment="Right" VerticalAlignment="Center"
-                        Command="{Binding RestartExplorerCommand}" Cursor="Hand"
-                        Background="{DynamicResource WarningBrush}" Foreground="{DynamicResource OnAccentTextBrush}"
-                        Padding="14,6" BorderThickness="0" Margin="0,4,0,0">
+                        Command="{Binding LaunchEasySettingsCommand}" Cursor="Hand"
+                        Background="{DynamicResource AccentBrush}"
+                        Padding="20,10" BorderThickness="0">
                     <Button.Template>
                         <ControlTemplate TargetType="Button">
                             <Border x:Name="btnBorder" Background="{TemplateBinding Background}"
                                     CornerRadius="8" Padding="{TemplateBinding Padding}">
                                 <StackPanel Orientation="Horizontal">
-                                    <Path Data="M12,4A4,4 0 0,1 16,8A4,4 0 0,1 12,12A4,4 0 0,1 8,8A4,4 0 0,1 12,4M12,14C16.42,14 20,15.79 20,18V20H4V18C4,15.79 7.58,14 12,14Z"
-                                          Fill="{DynamicResource OnAccentTextBrush}" Width="14" Height="14" Stretch="Uniform"
-                                          Margin="0,0,6,0" VerticalAlignment="Center"/>
-                                    <TextBlock Text="重启资源管理器" FontSize="12" FontWeight="SemiBold"
+                                    <TextBlock Text="轻松设置" FontSize="14" FontWeight="SemiBold"
                                                Foreground="{DynamicResource OnAccentTextBrush}" VerticalAlignment="Center"/>
+                                    <Path Data="M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z"
+                                          Fill="{DynamicResource OnAccentTextBrush}" Width="16" Height="16"
+                                          Stretch="Uniform" Margin="6,0,0,0" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </Border>
                             <ControlTemplate.Triggers>
                                 <Trigger Property="IsMouseOver" Value="True">
-                                    <Setter TargetName="btnBorder" Property="Background" Value="{DynamicResource WarningHoverBrush}"/>
+                                    <Setter TargetName="btnBorder" Property="Background" Value="{DynamicResource AccentHoverBrush}"/>
                                 </Trigger>
                             </ControlTemplate.Triggers>
                         </ControlTemplate>
@@ -263,83 +263,87 @@
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="14"/>
                     <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="14"/>
+                    <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
 
                 <Border Grid.Column="0" Style="{StaticResource CardStyle}" Padding="14,12">
                     <Grid>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                        </Grid.RowDefinitions>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
 
-                        <Border Grid.Row="0" Background="{DynamicResource IconBackgroundBlueBrush}" CornerRadius="8" Width="36" Height="36" Margin="0,0,0,8"
-                                HorizontalAlignment="Left">
-                            <Path Data="M14,2H6A2,2 0 0,0 4,4V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V8L14,2M18,20H6V4H13V9H18V20M17,12H15V14H13V12H11V10H13V8H15V10H17V12Z"
-                                  Fill="{DynamicResource AccentBrush}" Width="20" Height="20" Stretch="Uniform"
-                                  HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                            <TextBlock Text="重置 HOSTS" FontSize="13" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource PrimaryTextBrush}"/>
+                            <TextBlock Text="恢复默认 HOSTS 文件" FontSize="11"
+                                       Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,2,0,0"/>
+                        </StackPanel>
 
-                        <TextBlock Grid.Row="1" Text="重置 HOSTS" FontSize="13" FontWeight="SemiBold"
-                                   Foreground="{DynamicResource PrimaryTextBrush}" Margin="0,0,0,2"/>
-                        <TextBlock Grid.Row="2" Text="恢复默认 HOSTS 文件" FontSize="11"
-                                   Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,0,0,8"/>
-                        
-                        <Button Grid.Row="2" Content="执行" Style="{StaticResource PrimaryButtonStyle}"
-                                MinWidth="100" Height="40" FontSize="12" Command="{Binding ResetHostsCommand}"
-                                HorizontalAlignment="Right" VerticalAlignment="Bottom"/>
+                        <Button Grid.Column="1" Content="执行" Style="{StaticResource PrimaryButtonStyle}"
+                                MinWidth="80" Height="36" FontSize="12" Command="{Binding ResetHostsCommand}"
+                                VerticalAlignment="Center"/>
                     </Grid>
                 </Border>
 
                 <Border Grid.Column="2" Style="{StaticResource CardStyle}" Padding="14,12">
                     <Grid>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                        </Grid.RowDefinitions>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
 
-                        <Border Grid.Row="0" Background="{DynamicResource IconBackgroundGreenBrush}" CornerRadius="8" Width="36" Height="36" Margin="0,0,0,8"
-                                HorizontalAlignment="Left">
-                            <Path Data="M19,4H5C3.89,4 3,4.9 3,6V18A2,2 0 0,0 5,20H19A2,2 0 0,0 21,18V6C21,4.9 20.1,4 19,4M19,18H5V8H19V18M12,10L8,14H11V17H13V14H16L12,10Z"
-                                  Fill="{DynamicResource SuccessBrush}" Width="20" Height="20" Stretch="Uniform"
-                                  HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                            <TextBlock Text="清理 DNS 缓存" FontSize="13" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource PrimaryTextBrush}"/>
+                            <TextBlock Text="刷新 DNS 解析缓存" FontSize="11"
+                                       Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,2,0,0"/>
+                        </StackPanel>
 
-                        <TextBlock Grid.Row="1" Text="清理 DNS 缓存" FontSize="13" FontWeight="SemiBold"
-                                   Foreground="{DynamicResource PrimaryTextBrush}" Margin="0,0,0,2"/>
-                        <TextBlock Grid.Row="2" Text="刷新 DNS 解析缓存" FontSize="11"
-                                   Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,0,0,8"/>
-
-                        <Button Grid.Row="2" Content="执行" Style="{StaticResource PrimaryButtonStyle}"
-                                MinWidth="100" Height="40" FontSize="12" Command="{Binding FlushDnsCommand}"
-                                HorizontalAlignment="Right" VerticalAlignment="Bottom"/>
+                        <Button Grid.Column="1" Content="执行" Style="{StaticResource PrimaryButtonStyle}"
+                                MinWidth="80" Height="36" FontSize="12" Command="{Binding FlushDnsCommand}"
+                                VerticalAlignment="Center"/>
                     </Grid>
                 </Border>
 
                 <Border Grid.Column="4" Style="{StaticResource CardStyle}" Padding="14,12">
                     <Grid>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                        </Grid.RowDefinitions>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
 
-                        <Border Grid.Row="0" Background="{DynamicResource IconBackgroundOrangeBrush}" CornerRadius="8" Width="36" Height="36" Margin="0,0,0,8"
-                                HorizontalAlignment="Left">
-                            <Path Data="M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4M11,17H13V15H11V17M11,13H13V7H11V13Z"
-                                  Fill="{DynamicResource WarningBrush}" Width="20" Height="20" Stretch="Uniform"
-                                  HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                            <TextBlock Text="LSP 修复" FontSize="13" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource PrimaryTextBrush}"/>
+                            <TextBlock Text="重置网络协议栈" FontSize="11"
+                                       Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,2,0,0"/>
+                        </StackPanel>
 
-                        <TextBlock Grid.Row="1" Text="LSP 修复" FontSize="13" FontWeight="SemiBold"
-                                   Foreground="{DynamicResource PrimaryTextBrush}" Margin="0,0,0,2"/>
-                        <TextBlock Grid.Row="2" Text="重置网络协议栈" FontSize="11"
-                                   Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,0,0,8"/>
+                        <Button Grid.Column="1" Content="执行" Style="{StaticResource PrimaryButtonStyle}"
+                                MinWidth="80" Height="36" FontSize="12" Command="{Binding ResetLspCommand}"
+                                VerticalAlignment="Center"/>
+                    </Grid>
+                </Border>
 
-                        <Button Grid.Row="2" Content="执行" Style="{StaticResource PrimaryButtonStyle}"
-                                MinWidth="100" Height="40" FontSize="12" Command="{Binding ResetLspCommand}"
-                                HorizontalAlignment="Right" VerticalAlignment="Bottom"/>
+                <Border Grid.Column="6" Style="{StaticResource CardStyle}" Padding="14,12">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                            <TextBlock Text="重启资源管理器" FontSize="13" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource PrimaryTextBrush}"/>
+                            <TextBlock Text="刷新系统界面" FontSize="11"
+                                       Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,2,0,0"/>
+                        </StackPanel>
+
+                        <Button Grid.Column="1" Content="执行" Style="{StaticResource PrimaryButtonStyle}"
+                                MinWidth="80" Height="36" FontSize="12" Command="{Binding RestartExplorerCommand}"
+                                VerticalAlignment="Center"/>
                     </Grid>
                 </Border>
             </Grid>

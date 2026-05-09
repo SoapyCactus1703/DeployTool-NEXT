@@ -34,7 +34,7 @@ namespace SmartDeployTool.Services
         private double _targetProgress;
         private PawnIOInstallResult? _driverInstallResult;
 
-        private const int TotalInitSteps = 6;
+        private const int TotalInitSteps = 11;
 
         public bool IsInitializing => _isInitializing;
         public double Progress => _targetProgress;
@@ -74,10 +74,9 @@ namespace SmartDeployTool.Services
 
                 await InitializeConfigAsync(1, _cts.Token);
                 await InitializePawnIOAsync(2, _cts.Token);
-                await InitializeHardwareMonitorAsync(3, _cts.Token);
-                await InitializeSystemOverviewAsync(4, _cts.Token);
-                await InitializePostSetupAsync(5, _cts.Token);
-                await FinalizeInitializationAsync(6, _cts.Token);
+                await InitializeHardwareMonitorAsync(3, 9, _cts.Token);
+                await InitializeSystemOverviewAsync(10, _cts.Token);
+                await FinalizeInitializationAsync(11, _cts.Token);
 
                 await UpdateProgressAsync("初始化完成", 100);
                 _logService.LogInfo("应用程序初始化完成");
@@ -160,16 +159,44 @@ namespace SmartDeployTool.Services
             }
         }
 
-        private async Task InitializeHardwareMonitorAsync(int step, CancellationToken ct)
+        private async Task InitializeHardwareMonitorAsync(int stepStart, int stepEnd, CancellationToken ct)
         {
-            await UpdateProgressAsync("正在初始化硬件监控...", CalcProgress(step));
-            _logService.LogInfo("正在初始化硬件监控...");
-            await _hardwareMonitor.InitializeAsync();
-            _logService.LogInfo("硬件监控初始化完成");
+            var subSteps = new string[]
+            {
+                "正在初始化硬件监控...",
+                "正在检测 CPU...",
+                "正在检测内存...",
+                "正在检测显卡...",
+                "正在检测磁盘...",
+                "正在检测网络...",
+                "正在检测传感器...",
+            };
 
-            await UpdateProgressAsync("正在采集硬件数据...", CalcProgress(step) + 5);
-            _logService.LogInfo("正在采集硬件数据...");
-            await Task.Run(() => _hardwareMonitor.Update());
+            var startProgress = CalcProgress(stepStart);
+            var endProgress = CalcProgress(stepEnd);
+            var progressRange = endProgress - startProgress;
+            var intervalMs = 3000 / subSteps.Length;
+
+            var initTask = Task.Run(() =>
+            {
+                _hardwareMonitor.InitializeAsync().GetAwaiter().GetResult();
+                _hardwareMonitor.Update();
+            });
+
+            for (int i = 0; i < subSteps.Length; i++)
+            {
+                var progress = startProgress + (int)(progressRange * ((double)(i + 1) / subSteps.Length));
+                await UpdateProgressAsync(subSteps[i], progress);
+                _logService.LogInfo(subSteps[i]);
+
+                if (i < subSteps.Length - 1)
+                {
+                    await Task.Delay(intervalMs, ct);
+                }
+            }
+
+            await initTask;
+            _logService.LogInfo("硬件监控初始化完成");
         }
 
         private async Task InitializeSystemOverviewAsync(int step, CancellationToken ct)
@@ -184,7 +211,7 @@ namespace SmartDeployTool.Services
             });
         }
 
-        private async Task InitializePostSetupAsync(int step, CancellationToken ct)
+        private async Task FinalizeInitializationAsync(int step, CancellationToken ct)
         {
             await UpdateProgressAsync("正在完成初始化...", CalcProgress(step));
 
@@ -192,10 +219,7 @@ namespace SmartDeployTool.Services
             {
                 _updateService.DeleteOldBackup();
             }
-        }
 
-        private async Task FinalizeInitializationAsync(int step, CancellationToken ct)
-        {
             _logService.LogInfo("数据更新定时器已启动");
         }
 

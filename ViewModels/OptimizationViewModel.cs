@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Input;
@@ -116,6 +118,7 @@ namespace SmartDeployTool.ViewModels
         public ICommand RestartExplorerCommand { get; }
         public ICommand CleanUpdateResidueCommand { get; }
         public ICommand ResetLspCommand { get; }
+        public ICommand LaunchEasySettingsCommand { get; }
 
         public OptimizationViewModel(ISystemOptimizationService optimizationService, IDialogService dialogService)
         {
@@ -188,6 +191,7 @@ namespace SmartDeployTool.ViewModels
             RestartExplorerCommand = new AsyncRelayCommand(() => ExecuteOptimizationAsync(_optimizationActions[5]));
             CleanUpdateResidueCommand = new AsyncRelayCommand(() => ExecuteOptimizationAsync(_optimizationActions[6]));
             ResetLspCommand = new AsyncRelayCommand(() => ExecuteOptimizationAsync(_optimizationActions[7]));
+            LaunchEasySettingsCommand = new RelayCommand(LaunchEasySettings);
 
             _refreshTimer = new DispatcherTimer
             {
@@ -210,6 +214,33 @@ namespace SmartDeployTool.ViewModels
                 _refreshTimer.Tick -= RefreshTimer_Tick;
             }
             base.Dispose();
+        }
+
+        private void LaunchEasySettings()
+        {
+            try
+            {
+                var exePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory,
+                    AppConstants.Paths.DataDir, AppConstants.Paths.FilesDir,
+                    "Windows11轻松设置", "Windows11轻松设置.exe");
+
+                if (!File.Exists(exePath))
+                {
+                    _dialogService.ShowError($"未找到轻松设置程序:\n{exePath}", "轻松设置");
+                    return;
+                }
+
+                Process.Start(new ProcessStartInfo
+                {
+                    FileName = exePath,
+                    UseShellExecute = true,
+                    WorkingDirectory = Path.GetDirectoryName(exePath)
+                });
+            }
+            catch (Exception ex)
+            {
+                _dialogService.ShowError($"启动轻松设置失败:\n{ex.Message}", "轻松设置");
+            }
         }
 
         public override void OnActivated()

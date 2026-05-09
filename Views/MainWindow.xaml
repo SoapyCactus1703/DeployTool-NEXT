@@ -175,12 +175,7 @@
                         <Button Style="{StaticResource BaseButtonStyle}"
                                 Command="{Binding ToggleThemeCommand}"
                                 HorizontalContentAlignment="Left" Padding="12,10">
-                            <StackPanel Orientation="Horizontal">
-                                <Path Data="{StaticResource MoonIcon}" Width="16" Height="16"
-                                      Stretch="Uniform" Fill="{DynamicResource PrimaryTextBrush}"
-                                      VerticalAlignment="Center" Margin="0,0,10,0"/>
-                                <TextBlock Text="切换主题" VerticalAlignment="Center"/>
-                            </StackPanel>
+                            <TextBlock Text="切换主题" VerticalAlignment="Center"/>
                         </Button>
                         <Button Content="关于软件" Style="{StaticResource BaseButtonStyle}"
                                 Command="{Binding OpenUpdateCommand}"
