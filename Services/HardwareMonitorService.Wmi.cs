@@ -766,6 +766,66 @@ namespace SmartDeployTool.Services
             return false;
         }
 
+        private static string DetermineRealInterfaceType(string wmiInterfaceType, string pnpDeviceId)
+        {
+            if (string.IsNullOrEmpty(pnpDeviceId)) return wmiInterfaceType;
+
+            var pnpUpper = pnpDeviceId.ToUpperInvariant();
+
+            if (pnpUpper.Contains("NVME")) return "NVMe";
+            if (pnpUpper.StartsWith("USBSTOR")) return "USB";
+
+            try
+            {
+                using var key = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Enum\" + pnpDeviceId);
+                if (key != null)
+                {
+                    var service = key.GetValue("Service")?.ToString()?.ToUpperInvariant() ?? "";
+                    if (service.Contains("NVME") || service.Contains("STORNVME")) return "NVMe";
+                    if (service.Contains("AHCI") || service.Contains("STORAHCI") || service.Contains("MSAHCI")) return "SATA";
+                    if (service.Contains("USB") || service.Contains("USBSTOR")) return "USB";
+                    if (service.Contains("SAS")) return "SAS";
+                    if (service.Contains("RAID")) return "RAID";
+                }
+
+                var parts = pnpDeviceId.Split('\\');
+                if (parts.Length >= 2)
+                {
+                    var parentDeviceId = string.Join("\\", parts[..^1]);
+                    using var parentKey = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Enum\" + parentDeviceId);
+                    if (parentKey != null)
+                    {
+                        var parentService = parentKey.GetValue("Service")?.ToString()?.ToUpperInvariant() ?? "";
+                        if (parentService.Contains("NVME") || parentService.Contains("STORNVME")) return "NVMe";
+                        if (parentService.Contains("AHCI") || parentService.Contains("STORAHCI") || parentService.Contains("MSAHCI")) return "SATA";
+                        if (parentService.Contains("USB") || parentService.Contains("USBSTOR")) return "USB";
+                        if (parentService.Contains("SAS")) return "SAS";
+                        if (parentService.Contains("RAID")) return "RAID";
+
+                        var classGuid = parentKey.GetValue("ClassGUID")?.ToString() ?? "";
+                        var compatibleIds = parentKey.GetValue("CompatibleIDs") as string[];
+                        if (compatibleIds != null)
+                        {
+                            foreach (var cid in compatibleIds)
+                            {
+                                if (cid.IndexOf("NVMe", StringComparison.OrdinalIgnoreCase) >= 0) return "NVMe";
+                            }
+                        }
+                    }
+                }
+            }
+            catch { }
+
+            if (wmiInterfaceType.Equals("IDE", StringComparison.OrdinalIgnoreCase)) return "SATA";
+            if (wmiInterfaceType.Equals("SCSI", StringComparison.OrdinalIgnoreCase))
+            {
+                if (!pnpUpper.Contains("SAS") && !pnpUpper.Contains("RAID"))
+                    return "SATA";
+            }
+
+            return wmiInterfaceType;
+        }
+
         private void GetDiskInfo()
         {
             try
@@ -794,7 +854,7 @@ namespace SmartDeployTool.Services
                             Name = model,
                             Model = model,
                             SerialNumber = serialNumber,
-                            InterfaceType = interfaceType,
+                            InterfaceType = DetermineRealInterfaceType(interfaceType, pnpDeviceId),
                             MediaType = mediaType,
                             FirmwareRevision = firmwareRevision,
                             TotalSize = size,
@@ -962,8 +1022,27 @@ namespace SmartDeployTool.Services
         {
             try
             {
-                using var diskSearcher = new ManagementObjectSearcher("SELECT DeviceID, PNPDeviceID FROM Win32_DiskDrive");
+                using var diskSearcher = new ManagementObjectSearcher("SELECT DeviceID, PNPDeviceID, Status FROM Win32_DiskDrive");
                 var diskList = diskSearcher.Get().Cast<ManagementObject>().ToList();
+
+                foreach (var diskObj in diskList)
+                {
+                    var deviceId = diskObj["DeviceID"]?.ToString()?.Trim() ?? "";
+                    var status = diskObj["Status"]?.ToString()?.Trim() ?? "";
+
+                    if (!string.IsNullOrEmpty(status) && diskDict.TryGetValue(deviceId, out var disk))
+                    {
+                        if (status.Equals("OK", StringComparison.OrdinalIgnoreCase))
+                        {
+                            if (string.IsNullOrEmpty(disk.SmartStatus)) disk.SmartStatus = "OK";
+                        }
+                        else if (status.Equals("Degraded", StringComparison.OrdinalIgnoreCase) ||
+                                 status.Equals("Error", StringComparison.OrdinalIgnoreCase))
+                        {
+                            disk.SmartStatus = "Bad";
+                        }
+                    }
+                }
 
                 using var smartSearcher = new ManagementObjectSearcher("root\\WMI", "SELECT InstanceName, PredictFailure FROM MSStorageDriver_FailurePredictStatus");
                 foreach (ManagementObject smartObj in smartSearcher.Get())

@@ -5,8 +5,6 @@
         xmlns:controls="clr-namespace:SmartDeployTool.Controls"
         xmlns:views="clr-namespace:SmartDeployTool.Views"
         Title="{Binding AppTitle}"
-        Width="1100" Height="650"
-        MinWidth="900" MinHeight="550"
         Background="Transparent"
         WindowStartupLocation="CenterScreen"
         Stylus.IsPressAndHoldEnabled="False"

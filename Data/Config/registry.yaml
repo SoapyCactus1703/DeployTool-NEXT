@@ -199,8 +199,8 @@ software:
   migrate_users:
     name: 迁移用户文件夹至D盘
     category: Scripts
-    file: MigrateUsersToD.bat
-    installer_type: batch
+    file: MigrateUsersToD
+    installer_type: migrate_users
     timeout_seconds: 300
   context_menu:
     name: 右键菜单优化
@@ -282,6 +282,7 @@ software:
 single_items:
   - ref: heu_kms
     id: system_activation
+    name: 系统激活
     description: 激活 Windows 系统
     icon: 激
   - id: wps_activation
@@ -292,17 +293,21 @@ single_items:
     installer_type: wps_activation
   - ref: context_menu
     id: context_menu_optimize
+    name: 右键菜单优化
     description: 优化右键菜单，提升操作效率
     icon: 右
   - ref: startup_optimize
     id: startup_optimize
+    name: 启动项优化
     description: 优化开机启动项，提升开机速度
     icon: 启
   - ref: time_sync
     id: time_sync
+    name: 时间校准
     description: 校准系统时间，同步 NTP 服务器 (ntp.aliyun.com)
     icon: 时
   - ref: dotnet_sdk
     id: dotnet_install
+    name: .NET 运行时安装
     description: 安装 .NET SDK 10.0 运行时
     icon: .

@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Media.Animation;
 using SmartDeployTool.Services;
 using SmartDeployTool.ViewModels;
@@ -20,8 +21,6 @@ namespace SmartDeployTool.Views
             AllowsTransparency = true;
             WindowStyle = WindowStyle.None;
             ResizeMode = ResizeMode.CanResize;
-            MinWidth = 900;
-            MinHeight = 550;
 
             _touchInteractionService = touchInteractionService;
             _settingsService = settingsService;
@@ -32,6 +31,7 @@ namespace SmartDeployTool.Views
 
             viewModel.PropertyChanged += ViewModel_PropertyChanged;
 
+            ApplyAdaptiveWindowSize();
             RestoreWindowSettings();
         }
 
@@ -51,6 +51,66 @@ namespace SmartDeployTool.Views
         {
             _touchInteractionService.Initialize(PageContainer);
             _touchInteractionService.SwipeDetected += OnSwipeDetected;
+
+            EnsureWindowFitsScreen();
+        }
+
+        private void ApplyAdaptiveWindowSize()
+        {
+            var screen = SystemParameters.PrimaryScreenWidth;
+            var screenHeight = SystemParameters.PrimaryScreenHeight;
+
+            var dpi = VisualTreeHelper.GetDpi(this);
+            var physicalWidth = screen * dpi.DpiScaleX;
+            var physicalHeight = screenHeight * dpi.DpiScaleY;
+
+            double targetWidth, targetHeight, targetMinWidth, targetMinHeight;
+
+            if (physicalWidth <= 1366)
+            {
+                targetWidth = 960;
+                targetHeight = 560;
+                targetMinWidth = 800;
+                targetMinHeight = 480;
+            }
+            else if (physicalWidth <= 1920)
+            {
+                targetWidth = 1100;
+                targetHeight = 650;
+                targetMinWidth = 900;
+                targetMinHeight = 550;
+            }
+            else
+            {
+                targetWidth = 1300;
+                targetHeight = 750;
+                targetMinWidth = 1000;
+                targetMinHeight = 600;
+            }
+
+            Width = targetWidth;
+            Height = targetHeight;
+            MinWidth = targetMinWidth;
+            MinHeight = targetMinHeight;
+
+            WindowStartupLocation = WindowStartupLocation.CenterScreen;
+        }
+
+        private void EnsureWindowFitsScreen()
+        {
+            var workArea = SystemParameters.WorkArea;
+
+            if (Width > workArea.Width * 0.9)
+            {
+                Width = workArea.Width * 0.9;
+            }
+            if (Height > workArea.Height * 0.9)
+            {
+                Height = workArea.Height * 0.9;
+            }
+
+            MinWidth = Math.Min(MinWidth, workArea.Width * 0.7);
+            MinHeight = Math.Min(MinHeight, workArea.Height * 0.7);
         }
 
         private void OnSwipeDetected(object? sender, SwipeEventArgs e)

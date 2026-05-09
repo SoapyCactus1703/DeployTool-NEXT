@@ -372,6 +372,14 @@ namespace SmartDeployTool.Services
                             item.InstallerType = def.InstallerTypeOverride ?? string.Empty;
                         }
 
+                        if (item.Optional?.Options != null)
+                        {
+                            foreach (var opt in item.Optional.Options)
+                            {
+                                ResolveOptionalOptionRef(opt);
+                            }
+                        }
+
                         var validationResult = _validationService.ValidateSingleItem(item);
                         if (validationResult.HasErrors)
                         {

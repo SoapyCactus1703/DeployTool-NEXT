@@ -428,6 +428,9 @@ namespace SmartDeployTool.Services
 
                 if (matchedDisk == null) return;
 
+                float bestTemp = 0;
+                int tempPriority = 0;
+
                 foreach (var sensor in hardware.Sensors)
                 {
                     if (!sensor.Value.HasValue) continue;
@@ -435,7 +438,27 @@ namespace SmartDeployTool.Services
                     switch (sensor.SensorType)
                     {
                         case SensorType.Temperature:
-                            matchedDisk.Temperature = sensor.Value.Value;
+                            {
+                                var name = sensor.Name.ToLower();
+                                int priority = 0;
+
+                                if (name.Contains("composite") || name.Contains("temperature") || name == "temperature")
+                                    priority = 5;
+                                else if (name.Contains("drive") || name.Contains("gpu"))
+                                    priority = 4;
+                                else if (name == "temperature 1" || name.Contains("core"))
+                                    priority = 3;
+                                else if (name.Contains("temperature 2") || name.Contains("sensor 1"))
+                                    priority = 2;
+                                else
+                                    priority = 1;
+
+                                if (priority > tempPriority)
+                                {
+                                    bestTemp = sensor.Value.Value;
+                                    tempPriority = priority;
+                                }
+                            }
                             break;
 
                         case SensorType.Throughput:
@@ -451,17 +474,50 @@ namespace SmartDeployTool.Services
                         case SensorType.Data:
                             {
                                 var name = sensor.Name.ToLower();
-                                if (name.Contains("write") && name.Contains("total"))
+                                if (name.Contains("write") && (name.Contains("total") || name.Contains("host")))
                                 {
-                                    var gb = sensor.Value.Value;
-                                    matchedDisk.TotalWritesGb = (long)gb;
+                                    matchedDisk.TotalWritesGb = (long)sensor.Value.Value;
                                 }
                             }
                             break;
 
-                        case SensorType.Load:
+                        case SensorType.Level:
+                            {
+                                var name = sensor.Name.ToLower();
+                                if (name.Contains("remaining") && name.Contains("life"))
+                                {
+                                    matchedDisk.RemainingLife = sensor.Value.Value;
+                                }
+                                else if (name.Contains("life") && !name.Contains("power"))
+                                {
+                                    matchedDisk.RemainingLife = sensor.Value.Value;
+                                }
+                            }
+                            break;
+
+                        case SensorType.Factor:
+                            break;
+
+                        case SensorType.TimeSpan:
+                            {
+                                var name = sensor.Name.ToLower();
+                                if (name.Contains("power") && name.Contains("hour"))
+                                {
+                                    matchedDisk.PowerOnHours = (long)sensor.Value.Value;
+                                }
+                            }
                             break;
                     }
+                }
+
+                if (tempPriority > 0)
+                {
+                    matchedDisk.Temperature = bestTemp;
+                }
+
+                if (string.IsNullOrEmpty(matchedDisk.SmartStatus))
+                {
+                    matchedDisk.SmartStatus = "OK";
                 }
             }
             catch (Exception ex)

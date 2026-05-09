@@ -122,9 +122,7 @@ namespace SmartDeployTool.ViewModels
 
             if (driverSupport.CanInstall)
             {
-                UserSelections["driver"] = driverSupport.RecommendedDriver == "6-12"
-                    ? "Intel显卡驱动 (6-12代)"
-                    : "Intel显卡驱动 (3-5代)";
+                UserSelections["driver"] = "不安装驱动";
             }
             else
             {
@@ -218,7 +216,7 @@ namespace SmartDeployTool.ViewModels
             var driverSupport = GetDriverSupport();
 
             var driverOptions = driverSupport.CanInstall
-                ? new List<string> { "安装驱动", "不安装驱动" }
+                ? new List<string> { "不安装驱动", "安装驱动" }
                 : new List<string> { "不支持" };
 
             var group = new OptionGroupViewModel

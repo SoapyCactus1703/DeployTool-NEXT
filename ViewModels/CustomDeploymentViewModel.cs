@@ -153,8 +153,8 @@ namespace SmartDeployTool.ViewModels
 
             if (_driverSupport.CanInstall)
             {
-                DriverOptions.Add("安装驱动");
                 DriverOptions.Add("不安装驱动");
+                DriverOptions.Add("安装驱动");
                 DriverSelectedIndex = 0;
             }
             else
@@ -188,7 +188,7 @@ namespace SmartDeployTool.ViewModels
             for (var i = 0; i < _comboBoxOptions.Length; i++)
                 comboBoxSelections[comboBoxKeys[i]] = _comboBoxOptions[i].GetIndex();
 
-            var installDriver = DriverSelectedIndex == 0;
+            var installDriver = DriverSelectedIndex == 1;
             var migrateUsers = MigrateUsers;
 
             var plan = _planBuilder.BuildFromCustomDeployment(

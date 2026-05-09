@@ -15,7 +15,8 @@ ms_apps:
   - { ref: hevc, order: 2 }
   - { ref: vp9, order: 3 }
   - { ref: photos, order: 4 }
-  - { ref: music, order: 5 }
+  - { ref: camera, order: 5 }
+  - { ref: music, order: 6 }
 
 scripts:
   - { ref: context_menu, order: 100 }

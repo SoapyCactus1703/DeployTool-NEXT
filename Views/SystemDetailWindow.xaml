@@ -619,10 +619,11 @@
                                         <TextBlock Text="内存" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource PrimaryTextBrush}" VerticalAlignment="Center"/>
                                     </StackPanel>
 
-                                    <TextBlock Text="{Binding MemoryInfo, Mode=OneWay}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextBrush}" Margin="0,0,0,8"/>
+                                    <TextBlock Text="{Binding MemoryInfo, Mode=OneWay}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextBrush}" Margin="0,0,0,10"/>
 
                                     <Grid Margin="0,0,0,8">
                                         <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
                                             <ColumnDefinition Width="*"/>
                                             <ColumnDefinition Width="*"/>
                                             <ColumnDefinition Width="*"/>
@@ -630,19 +631,25 @@
                                         <Border Grid.Column="0" Background="{DynamicResource HoverBackgroundBrush}" CornerRadius="6" Padding="10" Margin="0,0,6,0">
                                             <StackPanel>
                                                 <TextBlock Text="总容量" FontSize="9" Foreground="{DynamicResource SecondaryTextBrush}"/>
-                                                <TextBlock Text="{Binding MemoryTotalText, Mode=OneWay}" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource PrimaryTextBrush}" Margin="0,2,0,0"/>
+                                                <TextBlock Text="{Binding MemoryTotalText, Mode=OneWay}" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource PrimaryTextBrush}" Margin="0,2,0,0"/>
                                             </StackPanel>
                                         </Border>
                                         <Border Grid.Column="1" Background="{DynamicResource HoverBackgroundBrush}" CornerRadius="6" Padding="10" Margin="0,0,6,0">
                                             <StackPanel>
                                                 <TextBlock Text="已使用" FontSize="9" Foreground="{DynamicResource SecondaryTextBrush}"/>
-                                                <TextBlock Text="{Binding MemoryUsedText, Mode=OneWay}" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" Margin="0,2,0,0"/>
+                                                <TextBlock Text="{Binding MemoryUsedText, Mode=OneWay}" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" Margin="0,2,0,0"/>
                                             </StackPanel>
                                         </Border>
-                                        <Border Grid.Column="2" Background="{DynamicResource HoverBackgroundBrush}" CornerRadius="6" Padding="10">
+                                        <Border Grid.Column="2" Background="{DynamicResource HoverBackgroundBrush}" CornerRadius="6" Padding="10" Margin="0,0,6,0">
                                             <StackPanel>
                                                 <TextBlock Text="可用" FontSize="9" Foreground="{DynamicResource SecondaryTextBrush}"/>
-                                                <TextBlock Text="{Binding MemoryAvailableText, Mode=OneWay}" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource PrimaryTextBrush}" Margin="0,2,0,0"/>
+                                                <TextBlock Text="{Binding MemoryAvailableText, Mode=OneWay}" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource PrimaryTextBrush}" Margin="0,2,0,0"/>
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Grid.Column="3" Background="{DynamicResource HoverBackgroundBrush}" CornerRadius="6" Padding="10">
+                                            <StackPanel>
+                                                <TextBlock Text="虚拟内存" FontSize="9" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                                                <TextBlock Text="{Binding VirtualMemoryTotal, Mode=OneWay}" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource PrimaryTextBrush}" Margin="0,2,0,0"/>
                                             </StackPanel>
                                         </Border>
                                     </Grid>
@@ -671,33 +678,65 @@
                                         <ItemsControl.ItemsPanel><ItemsPanelTemplate><VirtualizingStackPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
-                                                    <Border Background="{DynamicResource HoverBackgroundBrush}" CornerRadius="4" Padding="10" Margin="0,0,0,4">
-                                                    <Grid>
-                                                        <Grid.ColumnDefinitions>
-                                                            <ColumnDefinition Width="Auto"/>
-                                                            <ColumnDefinition Width="*"/>
-                                                            <ColumnDefinition Width="Auto"/>
-                                                            <ColumnDefinition Width="Auto"/>
-                                                            <ColumnDefinition Width="Auto"/>
-                                                            <ColumnDefinition Width="Auto"/>
-                                                            <ColumnDefinition Width="Auto"/>
-                                                            <ColumnDefinition Width="Auto"/>
-                                                        </Grid.ColumnDefinitions>
-                                                        <TextBlock Grid.Column="0" Text="{Binding Capacity}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextBrush}" Margin="0,0,10,0" VerticalAlignment="Center"/>
-                                                        <TextBlock Grid.Column="1" Text="{Binding Manufacturer}" FontSize="10" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,0,10,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                                                        <Border Grid.Column="2" Background="{DynamicResource IconBackgroundBlueBrush}" CornerRadius="3" Padding="5,1" Margin="0,0,4,0">
-                                                            <TextBlock Text="{Binding Type}" FontSize="8" Foreground="{DynamicResource AccentBrush}" FontWeight="Medium"/>
-                                                        </Border>
-                                                        <Border Grid.Column="3" Background="{DynamicResource HoverBackgroundBrush}" CornerRadius="3" Padding="5,1" Margin="0,0,4,0" BorderThickness="1" BorderBrush="{DynamicResource DividerBrush}">
-                                                            <TextBlock Text="{Binding Speed}" FontSize="8" Foreground="{DynamicResource SecondaryTextBrush}"/>
-                                                        </Border>
-                                                        <Border Grid.Column="4" Background="{DynamicResource HoverBackgroundBrush}" CornerRadius="3" Padding="5,1" Margin="0,0,4,0" BorderThickness="1" BorderBrush="{DynamicResource DividerBrush}">
-                                                            <TextBlock Text="{Binding FormFactor}" FontSize="8" Foreground="{DynamicResource SecondaryTextBrush}"/>
-                                                        </Border>
-                                                        <TextBlock Grid.Column="5" Text="{Binding Voltage}" FontSize="8" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,0,6,0" VerticalAlignment="Center"/>
-                                                        <TextBlock Grid.Column="6" Text="{Binding Slot}" FontSize="9" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,0,6,0" VerticalAlignment="Center"/>
-                                                        <TextBlock Grid.Column="7" Text="{Binding PartNumber}" FontSize="8" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="100" ToolTip="{Binding PartNumber}"/>
-                                                    </Grid>
+                                                <Border Background="{DynamicResource HoverBackgroundBrush}" CornerRadius="6" Padding="12" Margin="0,0,0,6">
+                                                    <StackPanel>
+                                                        <Grid Margin="0,0,0,6">
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="*"/>
+                                                                <ColumnDefinition Width="Auto"/>
+                                                            </Grid.ColumnDefinitions>
+                                                            <StackPanel Grid.Column="0" Orientation="Horizontal">
+                                                                <TextBlock Text="{Binding Capacity}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextBrush}" VerticalAlignment="Center"/>
+                                                                <TextBlock Text="{Binding Manufacturer}" FontSize="11" Foreground="{DynamicResource SecondaryTextBrush}" Margin="8,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="200"/>
+                                                            </StackPanel>
+                                                            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                                                <Border Background="{DynamicResource IconBackgroundBlueBrush}" CornerRadius="3" Padding="5,1" Margin="0,0,4,0">
+                                                                    <TextBlock Text="{Binding Type}" FontSize="9" Foreground="{DynamicResource AccentBrush}" FontWeight="Medium"/>
+                                                                </Border>
+                                                                <Border Background="{DynamicResource HoverBackgroundBrush}" CornerRadius="3" Padding="5,1" BorderThickness="1" BorderBrush="{DynamicResource DividerBrush}">
+                                                                    <TextBlock Text="{Binding Speed}" FontSize="9" Foreground="{DynamicResource PrimaryTextBrush}" FontWeight="Medium"/>
+                                                                </Border>
+                                                            </StackPanel>
+                                                        </Grid>
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="*"/>
+                                                                <ColumnDefinition Width="*"/>
+                                                                <ColumnDefinition Width="*"/>
+                                                                <ColumnDefinition Width="*"/>
+                                                            </Grid.ColumnDefinitions>
+                                                            <StackPanel Grid.Column="0" Margin="0,0,4,0">
+                                                                <TextBlock Text="插槽" FontSize="8" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                                                                <TextBlock Text="{Binding Slot}" FontSize="10" Foreground="{DynamicResource PrimaryTextBrush}" Margin="0,1,0,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding Slot}"/>
+                                                            </StackPanel>
+                                                            <StackPanel Grid.Column="1" Margin="0,0,4,0">
+                                                                <TextBlock Text="规格" FontSize="8" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                                                                <TextBlock Text="{Binding FormFactor}" FontSize="10" Foreground="{DynamicResource PrimaryTextBrush}" Margin="0,1,0,0"/>
+                                                            </StackPanel>
+                                                            <StackPanel Grid.Column="2" Margin="0,0,4,0">
+                                                                <TextBlock Text="电压" FontSize="8" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                                                                <TextBlock Text="{Binding Voltage}" FontSize="10" Foreground="{DynamicResource PrimaryTextBrush}" Margin="0,1,0,0"/>
+                                                            </StackPanel>
+                                                            <StackPanel Grid.Column="3">
+                                                                <TextBlock Text="位宽" FontSize="8" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                                                                <TextBlock Text="{Binding BusWidth}" FontSize="10" Foreground="{DynamicResource PrimaryTextBrush}" Margin="0,1,0,0"/>
+                                                            </StackPanel>
+                                                        </Grid>
+                                                        <Grid Margin="0,4,0,0">
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="*"/>
+                                                                <ColumnDefinition Width="*"/>
+                                                            </Grid.ColumnDefinitions>
+                                                            <StackPanel Grid.Column="0" Margin="0,0,4,0">
+                                                                <TextBlock Text="部件号" FontSize="8" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                                                                <TextBlock Text="{Binding PartNumber}" FontSize="9" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,1,0,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding PartNumber}"/>
+                                                            </StackPanel>
+                                                            <StackPanel Grid.Column="1">
+                                                                <TextBlock Text="序列号" FontSize="8" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                                                                <TextBlock Text="{Binding SerialNumber}" FontSize="9" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,1,0,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding SerialNumber}"/>
+                                                            </StackPanel>
+                                                        </Grid>
+                                                    </StackPanel>
                                                 </Border>
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>

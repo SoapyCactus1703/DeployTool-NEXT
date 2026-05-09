@@ -148,6 +148,7 @@ namespace SmartDeployTool.Constants
         {
             public const string InstallerTypeAppx = "appx";
             public const string InstallerTypeBatch = "batch";
+            public const string InstallerTypeMigrateUsers = "migrate_users";
             public const string InstallerTypeOpenTxt = "open_txt";
             public const string InstallerTypeInfDriver = "inf_driver";
             public const string InstallerTypeDefault = "nsis";

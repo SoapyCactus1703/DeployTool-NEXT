@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Runtime.Versioning;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using SmartDeployTool.Constants;
@@ -138,6 +139,7 @@ namespace SmartDeployTool.Services
                         {
                             "appx" => await InstallWithRetryAsync(item, InstallMsAppAsync, _cts.Token).ConfigureAwait(false),
                             "batch" => await ExecuteBatchScriptAsync(item, _cts.Token).ConfigureAwait(false),
+                            "migrate_users" => await MigrateUsersAsync(item, _cts.Token).ConfigureAwait(false),
                             "open_txt" => await OpenTextFileAsync(item, _cts.Token).ConfigureAwait(false),
                             "inf_driver" => await InstallInfDriverAsync(item, _cts.Token).ConfigureAwait(false),
                             _ => await InstallWithRetryAsync(item, InstallSoftwareAsync, _cts.Token).ConfigureAwait(false)
@@ -182,6 +184,7 @@ namespace SmartDeployTool.Services
             {
                 "appx" => $"正在安装Microsoft应用: {item.Name}",
                 "batch" => $"正在执行: {item.Name}",
+                "migrate_users" => $"正在迁移用户文件夹: {item.Name}",
                 "inf_driver" => $"正在安装驱动: {item.Name}",
                 _ => item.IsArchive ? $"检测到压缩包: {item.Name}" : $"正在安装: {item.Name}"
             };
@@ -197,10 +200,10 @@ namespace SmartDeployTool.Services
             {
                 list.Add(CreateSoftwareInfo(
                     AppConstants.Paths.ScriptsDir,
-                    "MigrateUsersToD.bat",
+                    "MigrateUsersToD",
                     "迁移用户文件夹至D盘",
                     plan.MigrateUsers.Order,
-                    AppConstants.Install.InstallerTypeBatch));
+                    AppConstants.Install.InstallerTypeMigrateUsers));
             }
 
             if (plan.MsApps?.Enabled == true && plan.MsApps.Apps != null)
@@ -355,7 +358,28 @@ namespace SmartDeployTool.Services
             try
             {
                 using var process = new Process { StartInfo = startInfo };
+                var outputBuilder = new StringBuilder();
+                var errorBuilder = new StringBuilder();
+
+                if (startInfo.RedirectStandardOutput)
+                {
+                    process.OutputDataReceived += (_, e) =>
+                    {
+                        if (e.Data != null) outputBuilder.AppendLine(e.Data);
+                    };
+                }
+                if (startInfo.RedirectStandardError)
+                {
+                    process.ErrorDataReceived += (_, e) =>
+                    {
+                        if (e.Data != null) errorBuilder.AppendLine(e.Data);
+                    };
+                }
+
                 process.Start();
+
+                if (startInfo.RedirectStandardOutput) process.BeginOutputReadLine();
+                if (startInfo.RedirectStandardError) process.BeginErrorReadLine();
 
                 ct.Register(() =>
                 {
@@ -364,6 +388,8 @@ namespace SmartDeployTool.Services
 
                 var timeout = TimeSpan.FromSeconds(item.TimeoutSeconds);
                 var completed = await Task.Run(() => process.WaitForExit((int)timeout.TotalMilliseconds), ct).ConfigureAwait(false);
+
+                if (startInfo.RedirectStandardOutput) process.WaitForExit();
 
                 if (!completed)
                 {
@@ -384,6 +410,16 @@ namespace SmartDeployTool.Services
                             ? $"{successMessage}，需要重启"
                             : $"{failPrefix}失败，退出码: {process.ExitCode}";
                 }
+
+                if (result.Status == InstallStatus.Failed)
+                {
+                    var errorOutput = errorBuilder.ToString().Trim();
+                    var stdOutput = outputBuilder.ToString().Trim();
+                    if (!string.IsNullOrEmpty(errorOutput))
+                        result.Message += $" | {errorOutput}";
+                    else if (!string.IsNullOrEmpty(stdOutput))
+                        result.Message += $" | {stdOutput}";
+                }
             }
             catch (OperationCanceledException)
             {
@@ -402,6 +438,29 @@ namespace SmartDeployTool.Services
             return result;
         }
 
+        private async Task<InstallResult> MigrateUsersAsync(SoftwareInfo item, CancellationToken ct)
+        {
+            var migrator = new FolderMigrator(_logService);
+            string dstBase = Path.Combine("D:\\Users", Environment.UserName);
+
+            var migrationResult = await migrator.MigrateAsync(dstBase, ct).ConfigureAwait(false);
+
+            var result = new InstallResult
+            {
+                SoftwareName = item.Name,
+                FileName = item.File,
+                StartTime = DateTime.Now,
+                EndTime = DateTime.Now,
+                ExitCode = migrationResult.Success ? 0 : 1,
+                Status = migrationResult.Success ? InstallStatus.Success : InstallStatus.Failed,
+                Message = migrationResult.Success
+                    ? $"迁移完成（{migrationResult.Folders.Count(f => f.SymlinkCreated)} 个符号链接）"
+                    : migrationResult.ErrorMessage
+            };
+
+            return result;
+        }
+
         private async Task<InstallResult> InstallMsAppAsync(SoftwareInfo app, CancellationToken ct)
         {
             var scriptPath = Path.Combine(DataPath, AppConstants.Paths.FilesDir, AppConstants.Paths.MsAppsDir, "Install-MsApps.ps1");
@@ -417,24 +476,21 @@ namespace SmartDeployTool.Services
                 return CreateFailedResult(app, $"应用目录不存在: {app.File}");
             }
 
+            var filesPath = Path.Combine(DataPath, AppConstants.Paths.FilesDir);
+            var scriptCommand = $"& \"{scriptPath}\" -Apps {app.File} -DataPath \"{filesPath}\" -JsonOutput";
+            var encodedCommand = Convert.ToBase64String(Encoding.Unicode.GetBytes(scriptCommand));
+
             var startInfo = new ProcessStartInfo
             {
                 FileName = "powershell.exe",
-                Arguments = $"-NoProfile -ExecutionPolicy Bypass -File \"{scriptPath}\" -Apps {app.File} -DataPath \"{DataPath}\" -JsonOutput",
+                Arguments = $"-NoProfile -ExecutionPolicy Bypass -EncodedCommand {encodedCommand}",
                 UseShellExecute = false,
                 CreateNoWindow = true,
                 RedirectStandardOutput = true,
                 RedirectStandardError = true
             };
 
-            var result = await ExecuteProcessAsync(app, startInfo, "安装成功", "安装", ct).ConfigureAwait(false);
-
-            if (result.Status == InstallStatus.Failed && result.ExitCode != -1)
-            {
-                result.Message = $"安装失败";
-            }
-
-            return result;
+            return await ExecuteProcessAsync(app, startInfo, "安装成功", "安装", ct).ConfigureAwait(false);
         }
 
         private async Task<InstallResult> OpenTextFileAsync(SoftwareInfo item, CancellationToken ct)
@@ -493,10 +549,11 @@ namespace SmartDeployTool.Services
             var startInfo = new ProcessStartInfo
             {
                 FileName = "cmd.exe",
-                Arguments = $"/c \"{scriptPath}\"",
-                UseShellExecute = true,
+                Arguments = $"/c \"\"{scriptPath}\"\"",
+                UseShellExecute = false,
                 CreateNoWindow = true,
-                Verb = "runas"
+                RedirectStandardOutput = true,
+                RedirectStandardError = true
             };
 
             return await ExecuteProcessAsync(script, startInfo, "执行成功", "执行", ct).ConfigureAwait(false);
