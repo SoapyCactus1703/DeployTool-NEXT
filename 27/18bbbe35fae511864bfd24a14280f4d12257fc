@@ -1,0 +1,66 @@
+Services/HmacSignService.cs
+  h_62d17eb767db57 31,33
+Services/HardwareMonitorService.Wmi.Storage.cs
+  h_62d17eb767db57 9
+Helpers/DriverUninstallHelper.cs
+  h_62d17eb767db57 2,13,28-33,43,45,47,51-57,59-65,67-72
+Services/HardwareMonitorService.Wmi.CpuGpu.cs
+  h_62d17eb767db57 9
+Services/SystemOptimizationService.System.cs
+  h_62d17eb767db57 64,106
+Models/DeploymentPlanModels.cs
+  h_62d17eb767db57 2,7-18,29-31,34
+Models/HardwareModels.cs
+  h_62d17eb767db57 1-568
+Services/InstallExecutor.Process.cs
+  h_62d17eb767db57 6,108,118
+Services/HardwareMonitorService.cs
+  h_62d17eb767db57 10,14-28,353-357
+Models/NetworkModels.cs
+  h_62d17eb767db57 3,56,59,62,65,68,71,77,80,83
+Services/DeploymentConfigService.Resolution.cs
+  h_62d17eb767db57 11-19,26,28-30,38,40-43,70,74,76,78-82,89,91-94,100,126,128-132,141,143-147
+待改进技术债清单.md
+  h_62d17eb767db57 1-149
+Services/HardwareMonitorService.Wmi.OsSystem.cs
+  h_62d17eb767db57 9
+App.xaml.cs
+  h_62d17eb767db57 20-21,24,117
+Services/HardwareMonitorService.Sensors.cs
+  h_62d17eb767db57 7
+Views/SettingsWindow.xaml.cs
+  h_62d17eb767db57 47-66
+ViewModels/HardwareViewModelBase.cs
+  h_62d17eb767db57 7
+Models/CustomDeploymentModels.cs
+  h_62d17eb767db57 6,14-15
+Services/FolderMigrator.cs
+  h_62d17eb767db57 34-35,85,87,105,143,145,260,262
+Services/HardwareUpdateService.cs
+  h_62d17eb767db57 62-63
+Constants/AppConstants.cs
+  h_62d17eb767db57 172-173
+ViewModels/SystemDetailViewModel.cs
+  h_62d17eb767db57 5
+Services/DialogService.cs
+  h_62d17eb767db57 115
+ViewModels/DeploymentViewModel.cs
+  h_62d17eb767db57 16,43,99-100,128,130,132-134,136,139-141,143-146,165
+Services/DeploymentConfigService.cs
+  h_62d17eb767db57 293
+死代码与技术债分析.md
+  h_62d17eb767db57 6-7,15-20,24-27,31-34,38-40,48,53,57,59-60,62-66,70,72,75,79,81,83-85,89,91-94,96,104,106,108-111,113,117,119,121,125,127,129,133-134,138-140,144,146,148,152,156,158,160-163,171-179,183-186,190-194,198-201,241,245,247,249-283,291-305
+Services/IHardwareMonitorService.cs
+  h_62d17eb767db57 7-25
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.5",
+  "base_commit_sha": "2718bbbe35fae511864bfd24a14280f4d12257fc",
+  "prompts": {},
+  "humans": {
+    "h_62d17eb767db57": {
+      "author": "西林民高电教处 <deploytool@xlmg.edu.cn>"
+    }
+  }
+}
