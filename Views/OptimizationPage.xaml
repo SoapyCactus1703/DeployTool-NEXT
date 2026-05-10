@@ -58,85 +58,33 @@
                                    Foreground="{DynamicResource PrimaryTextBrush}" VerticalAlignment="Center"/>
                     </StackPanel>
 
-                    <Border Style="{StaticResource CardStyle}" Margin="0,0,0,8" Padding="14,12">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
+                    <controls:ActionCard Title="清理临时文件" Description="清理用户和系统临时文件夹">
+                        <controls:ActionCard.ActionContent>
+                            <Button Content="执行" Style="{StaticResource PrimaryButtonStyle}"
+                                    MinWidth="100" Height="40" FontSize="12" Command="{Binding CleanTempCommand}"/>
+                        </controls:ActionCard.ActionContent>
+                    </controls:ActionCard>
 
-                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                <TextBlock Text="清理临时文件" FontSize="13" FontWeight="SemiBold"
-                                           Foreground="{DynamicResource PrimaryTextBrush}"/>
-                                <TextBlock Text="清理用户和系统临时文件夹" FontSize="11"
-                                           Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,2,0,0"/>
-                            </StackPanel>
+                    <controls:ActionCard Title="清理系统缓存" Description="清理 Windows Update 缓存">
+                        <controls:ActionCard.ActionContent>
+                            <Button Content="执行" Style="{StaticResource PrimaryButtonStyle}"
+                                    MinWidth="100" Height="40" FontSize="12" Command="{Binding CleanWindowsUpdateCacheCommand}"/>
+                        </controls:ActionCard.ActionContent>
+                    </controls:ActionCard>
 
-                            <Button Grid.Column="2" Content="执行" Style="{StaticResource PrimaryButtonStyle}"
-                                    MinWidth="100" Height="40" FontSize="12" Command="{Binding CleanTempCommand}"
-                                    VerticalAlignment="Center"/>
-                        </Grid>
-                    </Border>
+                    <controls:ActionCard Title="清理更新残留" Description="清理旧版本备份和更新残留文件">
+                        <controls:ActionCard.ActionContent>
+                            <Button Content="执行" Style="{StaticResource PrimaryButtonStyle}"
+                                    MinWidth="100" Height="40" FontSize="12" Command="{Binding CleanUpdateResidueCommand}"/>
+                        </controls:ActionCard.ActionContent>
+                    </controls:ActionCard>
 
-                    <Border Style="{StaticResource CardStyle}" Margin="0,0,0,8" Padding="14,12">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-
-                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                <TextBlock Text="清理系统缓存" FontSize="13" FontWeight="SemiBold"
-                                           Foreground="{DynamicResource PrimaryTextBrush}"/>
-                                <TextBlock Text="清理 Windows Update 缓存" FontSize="11"
-                                           Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,2,0,0"/>
-                            </StackPanel>
-
-                            <Button Grid.Column="2" Content="执行" Style="{StaticResource PrimaryButtonStyle}"
-                                    MinWidth="100" Height="40" FontSize="12" Command="{Binding CleanWindowsUpdateCacheCommand}"
-                                    VerticalAlignment="Center"/>
-                        </Grid>
-                    </Border>
-
-                    <Border Style="{StaticResource CardStyle}" Margin="0,0,0,8" Padding="14,12">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-
-                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                <TextBlock Text="清理更新残留" FontSize="13" FontWeight="SemiBold"
-                                           Foreground="{DynamicResource PrimaryTextBrush}"/>
-                                <TextBlock Text="清理旧版本备份和更新残留文件" FontSize="11"
-                                           Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,2,0,0"/>
-                            </StackPanel>
-
-                            <Button Grid.Column="2" Content="执行" Style="{StaticResource PrimaryButtonStyle}"
-                                    MinWidth="100" Height="40" FontSize="12" Command="{Binding CleanUpdateResidueCommand}"
-                                    VerticalAlignment="Center"/>
-                        </Grid>
-                    </Border>
-
-                    <Border Style="{StaticResource CardStyle}" Margin="0,0,0,8" Padding="14,12">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-
-                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                <TextBlock Text="清理缩略图缓存" FontSize="13" FontWeight="SemiBold"
-                                           Foreground="{DynamicResource PrimaryTextBrush}"/>
-                                <TextBlock Text="清理图片预览缓存文件" FontSize="11"
-                                           Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,2,0,0"/>
-                            </StackPanel>
-
-                            <Button Grid.Column="2" Content="执行" Style="{StaticResource PrimaryButtonStyle}"
-                                    MinWidth="100" Height="40" FontSize="12" Command="{Binding CleanThumbnailCacheCommand}"
-                                    VerticalAlignment="Center"/>
-                        </Grid>
-                    </Border>
+                    <controls:ActionCard Title="清理缩略图缓存" Description="清理图片预览缓存文件">
+                        <controls:ActionCard.ActionContent>
+                            <Button Content="执行" Style="{StaticResource PrimaryButtonStyle}"
+                                    MinWidth="100" Height="40" FontSize="12" Command="{Binding CleanThumbnailCacheCommand}"/>
+                        </controls:ActionCard.ActionContent>
+                    </controls:ActionCard>
                 </StackPanel>
 
                 <StackPanel Grid.Column="2">
@@ -150,99 +98,51 @@
                                    Foreground="{DynamicResource PrimaryTextBrush}" VerticalAlignment="Center"/>
                     </StackPanel>
 
-                    <Border Style="{StaticResource CardStyle}" Margin="0,0,0,8" Padding="14,12">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-
-                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                <TextBlock Text="电源计划" FontSize="13" FontWeight="SemiBold"
-                                           Foreground="{DynamicResource PrimaryTextBrush}"/>
-                                <TextBlock Text="切换系统电源模式" FontSize="11"
-                                           Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,2,0,0"/>
-                            </StackPanel>
-
-                            <ComboBox Grid.Column="2" Width="100" FontSize="12"
+                    <controls:ActionCard Title="电源计划" Description="切换系统电源模式">
+                        <controls:ActionCard.ActionContent>
+                            <ComboBox Width="100" FontSize="12"
                                       Style="{StaticResource ModernComboBoxStyle}"
-                                      SelectedIndex="{Binding SelectedPowerPlanIndex}" VerticalAlignment="Center">
+                                      SelectedIndex="{Binding SelectedPowerPlanIndex}">
                                 <ComboBoxItem Content="卓越性能"/>
                                 <ComboBoxItem Content="高性能"/>
                                 <ComboBoxItem Content="平衡"/>
                                 <ComboBoxItem Content="节能"/>
                             </ComboBox>
-                        </Grid>
-                    </Border>
+                        </controls:ActionCard.ActionContent>
+                    </controls:ActionCard>
 
-                    <Border Style="{StaticResource CardStyle}" Margin="0,0,0,8" Padding="14,12">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-
-                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                <TextBlock Text="系统休眠" FontSize="13" FontWeight="SemiBold"
-                                           Foreground="{DynamicResource PrimaryTextBrush}"/>
-                                <TextBlock Text="开启或关闭休眠功能" FontSize="11"
-                                           Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,2,0,0"/>
-                            </StackPanel>
-
-                            <ComboBox Grid.Column="2" Width="90" FontSize="12"
+                    <controls:ActionCard Title="系统休眠" Description="开启或关闭休眠功能">
+                        <controls:ActionCard.ActionContent>
+                            <ComboBox Width="90" FontSize="12"
                                       Style="{StaticResource ModernComboBoxStyle}"
-                                      SelectedIndex="{Binding SelectedHibernateIndex}" VerticalAlignment="Center">
+                                      SelectedIndex="{Binding SelectedHibernateIndex}">
                                 <ComboBoxItem Content="关闭"/>
                                 <ComboBoxItem Content="开启"/>
                             </ComboBox>
-                        </Grid>
-                    </Border>
+                        </controls:ActionCard.ActionContent>
+                    </controls:ActionCard>
 
-                    <Border Style="{StaticResource CardStyle}" Margin="0,0,0,8" Padding="14,12">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-
-                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                <TextBlock Text="Windows 更新" FontSize="13" FontWeight="SemiBold"
-                                           Foreground="{DynamicResource PrimaryTextBrush}"/>
-                                <TextBlock Text="开启或关闭自动更新" FontSize="11"
-                                           Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,2,0,0"/>
-                            </StackPanel>
-
-                            <ComboBox Grid.Column="2" Width="90" FontSize="12"
+                    <controls:ActionCard Title="Windows 更新" Description="开启或关闭自动更新">
+                        <controls:ActionCard.ActionContent>
+                            <ComboBox Width="90" FontSize="12"
                                       Style="{StaticResource ModernComboBoxStyle}"
-                                      SelectedIndex="{Binding SelectedAutoUpdateIndex}" VerticalAlignment="Center">
+                                      SelectedIndex="{Binding SelectedAutoUpdateIndex}">
                                 <ComboBoxItem Content="关闭"/>
                                 <ComboBoxItem Content="开启"/>
                             </ComboBox>
-                        </Grid>
-                    </Border>
+                        </controls:ActionCard.ActionContent>
+                    </controls:ActionCard>
 
-                    <Border Style="{StaticResource CardStyle}" Margin="0,0,0,8" Padding="14,12">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-
-                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                <TextBlock Text="用户账户控制" FontSize="13" FontWeight="SemiBold"
-                                           Foreground="{DynamicResource PrimaryTextBrush}"/>
-                                <TextBlock Text="UAC 安全提示设置" FontSize="11"
-                                           Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,2,0,0"/>
-                            </StackPanel>
-
-                            <ComboBox Grid.Column="2" Width="90" FontSize="12"
+                    <controls:ActionCard Title="用户账户控制" Description="UAC 安全提示设置">
+                        <controls:ActionCard.ActionContent>
+                            <ComboBox Width="90" FontSize="12"
                                       Style="{StaticResource ModernComboBoxStyle}"
-                                      SelectedIndex="{Binding SelectedUacIndex}" VerticalAlignment="Center">
+                                      SelectedIndex="{Binding SelectedUacIndex}">
                                 <ComboBoxItem Content="关闭"/>
                                 <ComboBoxItem Content="开启"/>
                             </ComboBox>
-                        </Grid>
-                    </Border>
+                        </controls:ActionCard.ActionContent>
+                    </controls:ActionCard>
                 </StackPanel>
             </Grid>
 
@@ -267,85 +167,33 @@
                     <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
 
-                <Border Grid.Column="0" Style="{StaticResource CardStyle}" Padding="14,12">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
+                <controls:ActionCard Grid.Column="0" Title="重置 HOSTS" Description="恢复默认 HOSTS 文件">
+                    <controls:ActionCard.ActionContent>
+                        <Button Content="执行" Style="{StaticResource PrimaryButtonStyle}"
+                                MinWidth="80" Height="36" FontSize="12" Command="{Binding ResetHostsCommand}"/>
+                    </controls:ActionCard.ActionContent>
+                </controls:ActionCard>
 
-                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                            <TextBlock Text="重置 HOSTS" FontSize="13" FontWeight="SemiBold"
-                                       Foreground="{DynamicResource PrimaryTextBrush}"/>
-                            <TextBlock Text="恢复默认 HOSTS 文件" FontSize="11"
-                                       Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,2,0,0"/>
-                        </StackPanel>
+                <controls:ActionCard Grid.Column="2" Title="清理 DNS 缓存" Description="刷新 DNS 解析缓存">
+                    <controls:ActionCard.ActionContent>
+                        <Button Content="执行" Style="{StaticResource PrimaryButtonStyle}"
+                                MinWidth="80" Height="36" FontSize="12" Command="{Binding FlushDnsCommand}"/>
+                    </controls:ActionCard.ActionContent>
+                </controls:ActionCard>
 
-                        <Button Grid.Column="1" Content="执行" Style="{StaticResource PrimaryButtonStyle}"
-                                MinWidth="80" Height="36" FontSize="12" Command="{Binding ResetHostsCommand}"
-                                VerticalAlignment="Center"/>
-                    </Grid>
-                </Border>
+                <controls:ActionCard Grid.Column="4" Title="LSP 修复" Description="重置网络协议栈">
+                    <controls:ActionCard.ActionContent>
+                        <Button Content="执行" Style="{StaticResource PrimaryButtonStyle}"
+                                MinWidth="80" Height="36" FontSize="12" Command="{Binding ResetLspCommand}"/>
+                    </controls:ActionCard.ActionContent>
+                </controls:ActionCard>
 
-                <Border Grid.Column="2" Style="{StaticResource CardStyle}" Padding="14,12">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-
-                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                            <TextBlock Text="清理 DNS 缓存" FontSize="13" FontWeight="SemiBold"
-                                       Foreground="{DynamicResource PrimaryTextBrush}"/>
-                            <TextBlock Text="刷新 DNS 解析缓存" FontSize="11"
-                                       Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,2,0,0"/>
-                        </StackPanel>
-
-                        <Button Grid.Column="1" Content="执行" Style="{StaticResource PrimaryButtonStyle}"
-                                MinWidth="80" Height="36" FontSize="12" Command="{Binding FlushDnsCommand}"
-                                VerticalAlignment="Center"/>
-                    </Grid>
-                </Border>
-
-                <Border Grid.Column="4" Style="{StaticResource CardStyle}" Padding="14,12">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-
-                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                            <TextBlock Text="LSP 修复" FontSize="13" FontWeight="SemiBold"
-                                       Foreground="{DynamicResource PrimaryTextBrush}"/>
-                            <TextBlock Text="重置网络协议栈" FontSize="11"
-                                       Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,2,0,0"/>
-                        </StackPanel>
-
-                        <Button Grid.Column="1" Content="执行" Style="{StaticResource PrimaryButtonStyle}"
-                                MinWidth="80" Height="36" FontSize="12" Command="{Binding ResetLspCommand}"
-                                VerticalAlignment="Center"/>
-                    </Grid>
-                </Border>
-
-                <Border Grid.Column="6" Style="{StaticResource CardStyle}" Padding="14,12">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-
-                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                            <TextBlock Text="重启资源管理器" FontSize="13" FontWeight="SemiBold"
-                                       Foreground="{DynamicResource PrimaryTextBrush}"/>
-                            <TextBlock Text="刷新系统界面" FontSize="11"
-                                       Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,2,0,0"/>
-                        </StackPanel>
-
-                        <Button Grid.Column="1" Content="执行" Style="{StaticResource PrimaryButtonStyle}"
-                                MinWidth="80" Height="36" FontSize="12" Command="{Binding RestartExplorerCommand}"
-                                VerticalAlignment="Center"/>
-                    </Grid>
-                </Border>
+                <controls:ActionCard Grid.Column="6" Title="重启资源管理器" Description="刷新系统界面">
+                    <controls:ActionCard.ActionContent>
+                        <Button Content="执行" Style="{StaticResource PrimaryButtonStyle}"
+                                MinWidth="80" Height="36" FontSize="12" Command="{Binding RestartExplorerCommand}"/>
+                    </controls:ActionCard.ActionContent>
+                </controls:ActionCard>
             </Grid>
 
         </StackPanel>

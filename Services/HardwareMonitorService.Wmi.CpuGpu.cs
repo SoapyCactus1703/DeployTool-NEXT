@@ -135,76 +135,90 @@ namespace SmartDeployTool.Services
 
             if (name.Contains("intel"))
             {
-                var match = Regex.Match(cpuName, @"i[3579]-(\d)");
-                if (match.Success && int.TryParse(match.Groups[1].Value, out int gen))
-                {
-                    return gen switch
-                    {
-                        <= 4 => "22 nm",
-                        <= 9 => "14 nm",
-                        10 or 11 => "14 nm",
-                        12 or 13 => "Intel 7",
-                        14 => "Intel 7",
-                        _ => ""
-                    };
-                }
-
-                if (name.Contains("core ultra"))
-                {
-                    if (name.Contains("arrow lake")) return "Intel 20A";
-                    if (name.Contains("lunar lake")) return "Intel 18A";
-                    return "Intel 4";
-                }
-
-                if (name.Contains("xeon") && name.Contains("w-") || name.Contains("xeon") && name.Contains("w_"))
-                {
-                    var xMatch = Regex.Match(cpuName, @"[Ww][-_](\d)");
-                    if (xMatch.Success && int.TryParse(xMatch.Groups[1].Value, out int xGen))
-                    {
-                        return xGen switch
-                        {
-                            <= 2 => "14 nm",
-                            3 => "Intel 7",
-                            _ => ""
-                        };
-                    }
-                }
+                return DetectIntelProcess(cpuName, name);
             }
 
             if (name.Contains("amd") || name.Contains("ryzen") || name.Contains("epyc") || name.Contains("threadripper"))
             {
-                var ryzenMatch = Regex.Match(cpuName, @"(\d{4})");
-                if (ryzenMatch.Success && int.TryParse(ryzenMatch.Groups[1].Value, out int modelNum))
+                return DetectAmdProcess(cpuName, name);
+            }
+
+            return "";
+        }
+
+        private static string DetectIntelProcess(string cpuName, string nameLower)
+        {
+            var match = Regex.Match(cpuName, @"i[3579]-(\d)");
+            if (match.Success && int.TryParse(match.Groups[1].Value, out int gen))
+            {
+                return gen switch
                 {
-                    var gen = modelNum / 1000;
-                    return gen switch
+                    <= 4 => "22 nm",
+                    <= 9 => "14 nm",
+                    10 or 11 => "14 nm",
+                    12 or 13 => "Intel 7",
+                    14 => "Intel 7",
+                    _ => ""
+                };
+            }
+
+            if (nameLower.Contains("core ultra"))
+            {
+                if (nameLower.Contains("arrow lake")) return "Intel 20A";
+                if (nameLower.Contains("lunar lake")) return "Intel 18A";
+                return "Intel 4";
+            }
+
+            if (nameLower.Contains("xeon") && nameLower.Contains("w-") || nameLower.Contains("xeon") && nameLower.Contains("w_"))
+            {
+                var xMatch = Regex.Match(cpuName, @"[Ww][-_](\d)");
+                if (xMatch.Success && int.TryParse(xMatch.Groups[1].Value, out int xGen))
+                {
+                    return xGen switch
                     {
-                        1 => "14 nm",
-                        2 => "12 nm",
-                        3 => "7 nm",
-                        4 => "7 nm",
-                        5 => "7 nm",
-                        6 => "6 nm",
-                        7 => "5 nm",
-                        8 => "4 nm",
-                        9 => "4 nm",
+                        <= 2 => "14 nm",
+                        3 => "Intel 7",
                         _ => ""
                     };
                 }
+            }
 
-                if (name.Contains("epyc"))
+            return "";
+        }
+
+        private static string DetectAmdProcess(string cpuName, string nameLower)
+        {
+            var ryzenMatch = Regex.Match(cpuName, @"(\d{4})");
+            if (ryzenMatch.Success && int.TryParse(ryzenMatch.Groups[1].Value, out int modelNum))
+            {
+                var gen = modelNum / 1000;
+                return gen switch
                 {
-                    var epycMatch = Regex.Match(cpuName, @"(\d{4})");
-                    if (epycMatch.Success && int.TryParse(epycMatch.Groups[1].Value, out int epycModel))
+                    1 => "14 nm",
+                    2 => "12 nm",
+                    3 => "7 nm",
+                    4 => "7 nm",
+                    5 => "7 nm",
+                    6 => "6 nm",
+                    7 => "5 nm",
+                    8 => "4 nm",
+                    9 => "4 nm",
+                    _ => ""
+                };
+            }
+
+            if (nameLower.Contains("epyc"))
+            {
+                var epycMatch = Regex.Match(cpuName, @"(\d{4})");
+                if (epycMatch.Success && int.TryParse(epycMatch.Groups[1].Value, out int epycModel))
+                {
+                    var series = epycModel / 100;
+                    return series switch
                     {
-                        var series = epycModel / 100;
-                        return series switch
-                        {
-                            7 => "7 nm",
-                            9 => "5 nm",
-                            _ => ""
-                        };
-                    }
+                        7 => "7 nm",
+                        9 => "5 nm",
+                        _ => ""
+                    };
                 }
             }
 
@@ -334,82 +348,92 @@ namespace SmartDeployTool.Services
                 {
                     var name = obj["Name"]?.ToString()?.Trim();
                     var ram = obj["AdapterRAM"] != null ? Convert.ToInt64(obj["AdapterRAM"]) : 0;
-                    var driver = obj["DriverVersion"]?.ToString()?.Trim() ?? "";
 
                     if (!string.IsNullOrEmpty(name) && !name.Contains("Microsoft Basic Display"))
                     {
-                        var isDiscrete = IsDiscreteGpu(name, ram);
-                        var driverVersion = "";
-                        if (!string.IsNullOrEmpty(driver))
-                        {
-                            var driverParts = driver.Split('.');
-                            driverVersion = driverParts.Length >= 4
-                                ? string.Join(".", driverParts[^4..])
-                                : driver;
-                        }
-
-                        var driverDate = "";
-                        try
-                        {
-                            var dateObj = obj["DriverDate"];
-                            if (dateObj != null)
-                            {
-                                var dt = ManagementDateTimeConverter.ToDateTime(dateObj.ToString()!);
-                                driverDate = dt.ToString("yyyy-MM-dd");
-                            }
-                        }
-                        catch { }
-
-                        var currentResolution = "";
-                        try
-                        {
-                            var hRes = obj["CurrentHorizontalResolution"];
-                            var vRes = obj["CurrentVerticalResolution"];
-                            if (hRes != null && vRes != null)
-                            {
-                                currentResolution = $"{hRes}×{vRes}";
-                            }
-                        }
-                        catch { }
-
-                        var refreshRate = 0;
-                        try
-                        {
-                            var rr = obj["CurrentRefreshRate"];
-                            if (rr != null) refreshRate = Convert.ToInt32(rr);
-                        }
-                        catch { }
-
-                        gpuList.Add(new GpuInfo
-                        {
-                            Name = name,
-                            MemoryTotal = ram / 1024f / 1024f / 1024f,
-                            DriverVersion = driverVersion,
-                            IsDiscrete = isDiscrete,
-                            Index = index++,
-                            DriverDate = driverDate,
-                            CurrentResolution = currentResolution,
-                            CurrentRefreshRate = refreshRate
-                        });
-
-                        LogDebug($"[WMI] GPU{index}: {name}, 显存: {ram / 1024f / 1024f / 1024f:F1} GB, 独立显卡: {isDiscrete}");
+                        var gpu = BuildGpuInfoFromObject(obj, name, ram, ref index);
+                        gpuList.Add(gpu);
+                        LogDebug($"[WMI] GPU{index}: {name}, 显存: {ram / 1024f / 1024f / 1024f:F1} GB, 独立显卡: {gpu.IsDiscrete}");
                     }
                 }
 
-                if (gpuList.Count > 0)
-                {
-                    lock (_sensorLock)
-                    {
-                        _gpus = gpuList.ToArray();
-                        var discreteGpu = gpuList.FirstOrDefault(g => g.IsDiscrete);
-                        Volatile.Write(ref _currentGpuIndex, discreteGpu != null ? discreteGpu.Index : 0);
-                        LogDebug($"[WMI] 共 {gpuList.Count} 个GPU, 默认显示: GPU{Volatile.Read(ref _currentGpuIndex)} ({_gpus[Volatile.Read(ref _currentGpuIndex)].Name})");
-                    }
-                }
+                SetDefaultGpu(gpuList);
             }
             catch (Exception ex)
             {
                 LogDebug($"[WMI] GPU 获取失败: {ex.Message}");
+            }
+        }
+
+        private GpuInfo BuildGpuInfoFromObject(ManagementObject obj, string name, long ram, ref int index)
+        {
+            var isDiscrete = IsDiscreteGpu(name, ram);
+            var driver = obj["DriverVersion"]?.ToString()?.Trim() ?? "";
+            var driverVersion = "";
+            if (!string.IsNullOrEmpty(driver))
+            {
+                var driverParts = driver.Split('.');
+                driverVersion = driverParts.Length >= 4
+                    ? string.Join(".", driverParts[^4..])
+                    : driver;
+            }
+
+            var driverDate = "";
+            try
+            {
+                var dateObj = obj["DriverDate"];
+                if (dateObj != null)
+                {
+                    var dt = ManagementDateTimeConverter.ToDateTime(dateObj.ToString()!);
+                    driverDate = dt.ToString("yyyy-MM-dd");
+                }
+            }
+            catch { }
+
+            var currentResolution = "";
+            try
+            {
+                var hRes = obj["CurrentHorizontalResolution"];
+                var vRes = obj["CurrentVerticalResolution"];
+                if (hRes != null && vRes != null)
+                {
+                    currentResolution = $"{hRes}×{vRes}";
+                }
+            }
+            catch { }
+
+            var refreshRate = 0;
+            try
+            {
+                var rr = obj["CurrentRefreshRate"];
+                if (rr != null) refreshRate = Convert.ToInt32(rr);
+            }
+            catch { }
+
+            return new GpuInfo
+            {
+                Name = name,
+                MemoryTotal = ram / 1024f / 1024f / 1024f,
+                DriverVersion = driverVersion,
+                IsDiscrete = isDiscrete,
+                Index = index++,
+                DriverDate = driverDate,
+                CurrentResolution = currentResolution,
+                CurrentRefreshRate = refreshRate
+            };
+        }
+
+        private void SetDefaultGpu(List<GpuInfo> gpuList)
+        {
+            if (gpuList.Count > 0)
+            {
+                lock (_sensorLock)
+                {
+                    _gpus = gpuList.ToArray();
+                    var discreteGpu = gpuList.FirstOrDefault(g => g.IsDiscrete);
+                    Volatile.Write(ref _currentGpuIndex, discreteGpu != null ? discreteGpu.Index : 0);
+                    LogDebug($"[WMI] 共 {gpuList.Count} 个GPU, 默认显示: GPU{Volatile.Read(ref _currentGpuIndex)} ({_gpus[Volatile.Read(ref _currentGpuIndex)].Name})");
+                }
             }
         }
 

@@ -11,7 +11,7 @@ namespace SmartDeployTool.Services
     {
         public async Task SetPowerPlanAsync(string powerPlan, CancellationToken ct = default)
         {
-            try
+            await _logService.SafeExecuteAsync(async () =>
             {
                 var guid = powerPlan.ToLower() switch
                 {
@@ -22,16 +22,12 @@ namespace SmartDeployTool.Services
                 };
 
                 await RunProcessAsync(AppConstants.Process.PowerCfg, $"/setactive {guid}", ct: ct).ConfigureAwait(false);
-            }
-            catch (Exception ex)
-            {
-                _logService.LogWarning($"设置电源计划失败: {ex.Message}");
-            }
+            }, "设置电源计划", ct).ConfigureAwait(false);
         }
 
         public async Task<string> GetCurrentPowerPlanAsync(CancellationToken ct = default)
         {
-            try
+            return await _logService.SafeExecuteAsync(async () =>
             {
                 var output = await RunProcessWithOutputAsync(AppConstants.Process.PowerCfg, "/getactivescheme", ct).ConfigureAwait(false);
 
@@ -45,53 +41,29 @@ namespace SmartDeployTool.Services
                     return "Power Saver";
 
                 return "Balanced";
-            }
-            catch (Exception ex)
-            {
-                _logService.LogWarning($"获取电源计划失败: {ex.Message}");
-                return "Balanced";
-            }
+            }, "获取电源计划", "Balanced", ct).ConfigureAwait(false) ?? "Balanced";
         }
 
-        public async Task EnableHibernateAsync(CancellationToken ct = default)
+        public async Task SetHibernateAsync(bool enabled, CancellationToken ct = default)
         {
-            try
+            var opName = enabled ? "启用休眠" : "禁用休眠";
+            await _logService.SafeExecuteAsync(async () =>
             {
-                await RunProcessAsync(AppConstants.Process.PowerCfg, "/hibernate on", runAs: true, ct: ct).ConfigureAwait(false);
-            }
-            catch (Exception ex)
-            {
-                _logService.LogWarning($"启用休眠失败: {ex.Message}");
-            }
-        }
-
-        public async Task DisableHibernateAsync(CancellationToken ct = default)
-        {
-            try
-            {
-                await RunProcessAsync(AppConstants.Process.PowerCfg, "/hibernate off", runAs: true, ct: ct).ConfigureAwait(false);
-            }
-            catch (Exception ex)
-            {
-                _logService.LogWarning($"禁用休眠失败: {ex.Message}");
-            }
+                var arg = enabled ? "/hibernate on" : "/hibernate off";
+                await RunProcessAsync(AppConstants.Process.PowerCfg, arg, runAs: true, ct: ct).ConfigureAwait(false);
+            }, opName, ct).ConfigureAwait(false);
         }
 
         public async Task<bool> IsHibernateEnabledAsync(CancellationToken ct = default)
         {
-            try
+            return await _logService.SafeExecuteAsync(async () =>
             {
                 var output = await RunProcessWithOutputAsync(AppConstants.Process.PowerCfg, "/a", ct).ConfigureAwait(false);
 
                 return output.Contains("休眠已启用", StringComparison.OrdinalIgnoreCase) ||
                        (!output.Contains("Hibernation has not been enabled", StringComparison.OrdinalIgnoreCase) &&
                         output.Contains("The hiberfile size", StringComparison.OrdinalIgnoreCase));
-            }
-            catch (Exception ex)
-            {
-                _logService.LogInfo($"查询休眠状态失败: {ex.Message}");
-                return false;
-            }
+            }, "查询休眠状态", false, ct).ConfigureAwait(false) || false;
         }
     }
 }

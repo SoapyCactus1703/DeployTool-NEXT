@@ -74,6 +74,16 @@ namespace SmartDeployTool.Services
                 }
             }
 
+            ApplyCpuSensorResults(hardware, cpuLoadPriority, cpuTempPriority, temperatures, clocks, coreLoads, coreTemperatures, coreLoadsMap, cpuPower, cpuVoltage);
+        }
+
+        private void ApplyCpuSensorResults(
+            IHardware hardware,
+            int cpuLoadPriority, int cpuTempPriority,
+            List<float> temperatures, List<float> clocks, List<float> coreLoads,
+            Dictionary<int, float> coreTemperatures, Dictionary<int, float> coreLoadsMap,
+            float cpuPower, float cpuVoltage)
+        {
             if (cpuLoadPriority == 0)
             {
                 if (coreLoads.Count > 0)

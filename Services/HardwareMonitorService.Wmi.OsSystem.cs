@@ -301,6 +301,14 @@ namespace SmartDeployTool.Services
 
         private void GetMotherboardInfo()
         {
+            QueryComputerSystemInfo();
+            QueryBaseBoardInfo();
+            QueryBiosInfo();
+            QueryCpuIdInfo();
+        }
+
+        private void QueryComputerSystemInfo()
+        {
             try
             {
                 using var csSearcher = new ManagementObjectSearcher("SELECT Model, Manufacturer FROM Win32_ComputerSystem");
@@ -317,7 +325,10 @@ namespace SmartDeployTool.Services
             {
                 LogDebug($"[WMI] 电脑型号获取失败: {ex.Message}");
             }
+        }
 
+        private void QueryBaseBoardInfo()
+        {
             try
             {
                 using var mbSearcher = new ManagementObjectSearcher("SELECT Manufacturer, Product FROM Win32_BaseBoard");
@@ -346,7 +357,10 @@ namespace SmartDeployTool.Services
             {
                 LogDebug($"[WMI] 主板信息获取失败: {ex.Message}");
             }
+        }
 
+        private void QueryBiosInfo()
+        {
             try
             {
                 using var biosSearcher = new ManagementObjectSearcher("SELECT SMBIOSBIOSVersion, ReleaseDate, Manufacturer, SMBIOSMajorVersion, SMBIOSMinorVersion FROM Win32_BIOS");
@@ -379,7 +393,10 @@ namespace SmartDeployTool.Services
             {
                 LogDebug($"[WMI] BIOS信息获取失败: {ex.Message}");
             }
+        }
 
+        private void QueryCpuIdInfo()
+        {
             try
             {
                 using var cpuSearcher = new ManagementObjectSearcher("SELECT ProcessorId FROM Win32_Processor");
@@ -407,71 +424,7 @@ namespace SmartDeployTool.Services
                 using var searcher = new ManagementObjectSearcher("SELECT Capacity, MemoryType, Speed, Manufacturer, DeviceLocator, PartNumber, ConfiguredVoltage, FormFactor, SerialNumber, TotalWidth FROM Win32_PhysicalMemory");
                 foreach (ManagementObject obj in searcher.Get())
                 {
-                    var capacity = obj["Capacity"] != null ? Convert.ToInt64(obj["Capacity"]) : 0;
-                    var memType = obj["MemoryType"] != null ? Convert.ToUInt16(obj["MemoryType"]) : 0;
-                    var speed = obj["Speed"] != null ? Convert.ToUInt32(obj["Speed"]) : 0;
-                    var manufacturer = obj["Manufacturer"]?.ToString()?.Trim() ?? "";
-                    var slot = obj["DeviceLocator"]?.ToString()?.Trim() ?? "";
-                    var partNumber = obj["PartNumber"]?.ToString()?.Trim() ?? "";
-                    var serialNumber = obj["SerialNumber"]?.ToString()?.Trim() ?? "";
-
-                    var voltage = "";
-                    try
-                    {
-                        var v = obj["ConfiguredVoltage"];
-                        if (v != null)
-                        {
-                            var mv = Convert.ToUInt32(v);
-                            voltage = mv > 0 ? $"{mv / 1000.0:F2} V" : "";
-                        }
-                    }
-                    catch { }
-
-                    var formFactor = "";
-                    try
-                    {
-                        var ff = obj["FormFactor"];
-                        if (ff != null)
-                        {
-                            var ffVal = Convert.ToUInt16(ff);
-                            formFactor = ffVal switch
-                            {
-                                8 => "DIMM",
-                                12 => "SO-DIMM",
-                                _ => ffVal > 0 ? $"Type {ffVal}" : ""
-                            };
-                        }
-                    }
-                    catch { }
-
-                    var busWidth = "";
-                    try
-                    {
-                        var tw = obj["TotalWidth"];
-                        if (tw != null)
-                        {
-                            var w = Convert.ToUInt16(tw);
-                            busWidth = w > 0 ? $"{w}-bit" : "";
-                        }
-                    }
-                    catch { }
-
-                    var capacityGB = capacity / 1024.0 / 1024.0 / 1024.0;
-                    string typeStr = FormatHelper.GetMemoryTypeName(memType);
-
-                    sticks.Add(new RamStickInfo
-                    {
-                        Capacity = capacityGB >= 1024 ? $"{capacityGB / 1024:F1} TB" : $"{capacityGB:F0} GB",
-                        Type = typeStr,
-                        Speed = speed > 0 ? $"{speed} MHz" : "",
-                        Manufacturer = manufacturer,
-                        Slot = slot,
-                        PartNumber = partNumber,
-                        Voltage = voltage,
-                        FormFactor = formFactor,
-                        SerialNumber = serialNumber,
-                        BusWidth = busWidth
-                    });
+                    sticks.Add(BuildRamStickFromObject(obj));
                 }
 
                 lock (_sensorLock) { _ramSticks = sticks.ToArray(); }
@@ -480,6 +433,75 @@ namespace SmartDeployTool.Services
             {
                 LogDebug($"[WMI] 内存条信息获取失败: {ex.Message}");
             }
+        }
+
+        private static RamStickInfo BuildRamStickFromObject(ManagementObject obj)
+        {
+            var capacity = obj["Capacity"] != null ? Convert.ToInt64(obj["Capacity"]) : 0;
+            var memType = obj["MemoryType"] != null ? Convert.ToUInt16(obj["MemoryType"]) : 0;
+            var speed = obj["Speed"] != null ? Convert.ToUInt32(obj["Speed"]) : 0;
+            var manufacturer = obj["Manufacturer"]?.ToString()?.Trim() ?? "";
+            var slot = obj["DeviceLocator"]?.ToString()?.Trim() ?? "";
+            var partNumber = obj["PartNumber"]?.ToString()?.Trim() ?? "";
+            var serialNumber = obj["SerialNumber"]?.ToString()?.Trim() ?? "";
+
+            var voltage = "";
+            try
+            {
+                var v = obj["ConfiguredVoltage"];
+                if (v != null)
+                {
+                    var mv = Convert.ToUInt32(v);
+                    voltage = mv > 0 ? $"{mv / 1000.0:F2} V" : "";
+                }
+            }
+            catch { }
+
+            var formFactor = "";
+            try
+            {
+                var ff = obj["FormFactor"];
+                if (ff != null)
+                {
+                    var ffVal = Convert.ToUInt16(ff);
+                    formFactor = ffVal switch
+                    {
+                        8 => "DIMM",
+                        12 => "SO-DIMM",
+                        _ => ffVal > 0 ? $"Type {ffVal}" : ""
+                    };
+                }
+            }
+            catch { }
+
+            var busWidth = "";
+            try
+            {
+                var tw = obj["TotalWidth"];
+                if (tw != null)
+                {
+                    var w = Convert.ToUInt16(tw);
+                    busWidth = w > 0 ? $"{w}-bit" : "";
+                }
+            }
+            catch { }
+
+            var capacityGB = capacity / 1024.0 / 1024.0 / 1024.0;
+            string typeStr = FormatHelper.GetMemoryTypeName(memType);
+
+            return new RamStickInfo
+            {
+                Capacity = capacityGB >= 1024 ? $"{capacityGB / 1024:F1} TB" : $"{capacityGB:F0} GB",
+                Type = typeStr,
+                Speed = speed > 0 ? $"{speed} MHz" : "",
+                Manufacturer = manufacturer,
+                Slot = slot,
+                PartNumber = partNumber,
+                Voltage = voltage,
+                FormFactor = formFactor,
+                SerialNumber = serialNumber,
+                BusWidth = busWidth
+            };
         }
 
         private void GetAudioDeviceInfo()

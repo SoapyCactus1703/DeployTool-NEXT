@@ -345,20 +345,7 @@ namespace SmartDeployTool.Services
             process.BeginOutputReadLine();
             process.BeginErrorReadLine();
 
-            ct.Register(() =>
-            {
-                try
-                {
-                    if (!process.HasExited)
-                    {
-                        process.Kill(entireProcessTree: true);
-                    }
-                }
-                catch (Exception ex)
-                {
-                    _logService.LogInfo($"终止SDIO进程失败: {ex.Message}");
-                }
-            });
+            Helpers.ProcessHelper.RegisterCancellation(process, ct);
 
             try
             {

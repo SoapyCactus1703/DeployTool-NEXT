@@ -15,7 +15,7 @@ namespace SmartDeployTool.Services
     {
         public SwipeDirection Direction { get; init; }
         public double Velocity { get; init; }
-        public FrameworkElement Source { get; init; } = null!; // 在 init 阶段必须赋值
+        public required FrameworkElement Source { get; init; }
     }
 
     public interface ITouchInteractionService

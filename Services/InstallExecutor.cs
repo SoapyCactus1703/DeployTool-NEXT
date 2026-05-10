@@ -177,6 +177,22 @@ namespace SmartDeployTool.Services
         {
             var list = new List<SoftwareInfo>();
 
+            AddMigrateUsersStep(list, plan, userSelections);
+            AddMsAppsSteps(list, plan);
+            AddSoftwareSteps(list, plan);
+
+            AddOptionalSelection(list, plan.Optional?.Browser, userSelections, AppConstants.ComponentKeys.Browser);
+            AddOptionalSelection(list, plan.Optional?.Wps, userSelections, AppConstants.ComponentKeys.Wps);
+            AddOptionalSelection(list, plan.Optional?.InputMethod, userSelections, AppConstants.ComponentKeys.InputMethod);
+            AddOptionalSelection(list, plan.Optional?.Driver, userSelections, AppConstants.ComponentKeys.Driver);
+
+            AddFinalSteps(list, plan, userSelections);
+
+            return list.OrderBy(s => s.Order).ToList();
+        }
+
+        private void AddMigrateUsersStep(List<SoftwareInfo> list, DeploymentPlan plan, Dictionary<string, string> userSelections)
+        {
             if (plan.MigrateUsers?.Enabled == true
                 && userSelections.TryGetValue(AppConstants.Install.InstallerTypeMigrateUsers, out var migrateValue)
                 && migrateValue == "true")
@@ -188,7 +204,10 @@ namespace SmartDeployTool.Services
                     plan.MigrateUsers.Order,
                     AppConstants.Install.InstallerTypeMigrateUsers));
             }
+        }
 
+        private void AddMsAppsSteps(List<SoftwareInfo> list, DeploymentPlan plan)
+        {
             if (plan.MsApps?.Enabled == true && plan.MsApps.Apps != null)
             {
                 foreach (var app in plan.MsApps.Apps.OrderBy(a => a.Order))
@@ -204,17 +223,18 @@ namespace SmartDeployTool.Services
                     });
                 }
             }
+        }
 
+        private void AddSoftwareSteps(List<SoftwareInfo> list, DeploymentPlan plan)
+        {
             foreach (var sw in plan.Software.OrderBy(s => s.Order))
             {
                 list.Add(CreateSoftwareInfo(sw.Category, sw.File, sw.Name, sw.Order));
             }
+        }
 
-            AddOptionalSelection(list, plan.Optional?.Browser, userSelections, AppConstants.ComponentKeys.Browser);
-            AddOptionalSelection(list, plan.Optional?.Wps, userSelections, AppConstants.ComponentKeys.Wps);
-            AddOptionalSelection(list, plan.Optional?.InputMethod, userSelections, AppConstants.ComponentKeys.InputMethod);
-            AddOptionalSelection(list, plan.Optional?.Driver, userSelections, AppConstants.ComponentKeys.Driver);
-
+        private void AddFinalSteps(List<SoftwareInfo> list, DeploymentPlan plan, Dictionary<string, string> userSelections)
+        {
             if (plan.FinalSteps?.Activation != null)
             {
                 list.Add(CreateSoftwareInfo(
@@ -254,8 +274,6 @@ namespace SmartDeployTool.Services
             }
 
             AddStepSelection(list, plan.FinalSteps?.Security, userSelections, AppConstants.ComponentKeys.Security);
-
-            return list.OrderBy(s => s.Order).ToList();
         }
 
         private void AddOptionalSelection(List<SoftwareInfo> list, OptionalItemBase? optionalItem, Dictionary<string, string> userSelections, string selectionKey)

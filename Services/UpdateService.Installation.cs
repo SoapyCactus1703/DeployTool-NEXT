@@ -180,6 +180,13 @@ namespace SmartDeployTool.Services
         private string CreateUpdaterScript(string sourceDir, string targetDir, string exeName)
         {
             var scriptPath = Path.Combine(Path.GetTempPath(), AppConstants.Update.UpdateBatchFile);
+            var script = GenerateUpdaterScriptContent(sourceDir, targetDir, exeName);
+            File.WriteAllText(scriptPath, script);
+            return scriptPath;
+        }
+
+        private string GenerateUpdaterScriptContent(string sourceDir, string targetDir, string exeName)
+        {
             var currentProcessId = Environment.ProcessId;
             var oldBackup = OldVersionBackupName;
 
@@ -187,7 +194,7 @@ namespace SmartDeployTool.Services
             var escapedTargetDir = FormatHelper.EscapeBatchArg(targetDir);
             var escapedExeName = FormatHelper.EscapeBatchArg(exeName);
 
-            var script = $@"@echo off
+            return $@"@echo off
 chcp 65001 >nul
 title {_appConfigProvider.AppName} - 自动更新程序
 echo ========================================
@@ -252,9 +259,6 @@ start """" ""{escapedTargetDir}\{escapedExeName}""
 del ""%~f0""
 exit
 ";
-
-            File.WriteAllText(scriptPath, script);
-            return scriptPath;
         }
     }
 }

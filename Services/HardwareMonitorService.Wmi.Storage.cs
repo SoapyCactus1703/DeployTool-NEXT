@@ -148,6 +148,14 @@ namespace SmartDeployTool.Services
 
         private void BuildPartitionInfoForDisk(Dictionary<string, DiskInfo> diskDict, Dictionary<int, DiskInfo> diskIndexMap)
         {
+            var partitionList = QueryPartitionLogicalDiskInfo();
+
+            AssignPartitionsToDisks(partitionList, diskIndexMap);
+            AssignUnassignedDrives(diskDict);
+        }
+
+        private List<(int DiskIndex, PartitionInfo Partition)> QueryPartitionLogicalDiskInfo()
+        {
             var partitionList = new List<(int DiskIndex, PartitionInfo Partition)>();
 
             using (var partSearcher = new ManagementObjectSearcher(
@@ -191,6 +199,11 @@ namespace SmartDeployTool.Services
                 }
             }
 
+            return partitionList;
+        }
+
+        private static void AssignPartitionsToDisks(List<(int DiskIndex, PartitionInfo Partition)> partitionList, Dictionary<int, DiskInfo> diskIndexMap)
+        {
             foreach (var (diskIndex, partition) in partitionList)
             {
                 if (diskIndexMap.TryGetValue(diskIndex, out var disk))
@@ -201,7 +214,10 @@ namespace SmartDeployTool.Services
                     disk.UsedSize += partition.UsedSize;
                 }
             }
+        }
 
+        private static void AssignUnassignedDrives(Dictionary<string, DiskInfo> diskDict)
+        {
             foreach (var disk in diskDict.Values)
             {
                 if (disk.Partitions.Length == 0 && disk.TotalSize > 0)
@@ -422,51 +438,8 @@ namespace SmartDeployTool.Services
 
                 if (!string.IsNullOrEmpty(ipv4Address))
                 {
-                    var macBytes = ni.GetPhysicalAddress().GetAddressBytes();
-                    var macAddress = macBytes.Length > 0
-                        ? string.Join(":", macBytes.Select(b => b.ToString("X2")))
-                        : "";
-
-                    var subnetMask = ipProps.UnicastAddresses
-                        .FirstOrDefault(ip => ip.Address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork)?
-                        .IPv4Mask?.ToString() ?? "";
-
-                    var gateway = ipProps.GatewayAddresses
-                        .FirstOrDefault(g => g.Address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork)?
-                        .Address.ToString() ?? "";
-
-                    var driverVersion = "";
-                    var linkSpeed = 0L;
-                    var dhcpEnabled = false;
-                    var dnsServers = "";
-
-                    if (wmiNetDict.TryGetValue(ni.Description ?? "", out var wmiNet))
-                    {
-                        driverVersion = wmiNet.DriverVersion;
-                        linkSpeed = wmiNet.Speed;
-                    }
-
-                    if (wmiIpDict.TryGetValue(ni.Id ?? "", out var wmiIp))
-                    {
-                        dhcpEnabled = wmiIp.DhcpEnabled;
-                        dnsServers = wmiIp.DnsServers;
-                    }
-
-                    networks.Add(new NetworkInfo
-                    {
-                        Name = ni.Name,
-                        AdapterName = ni.Description ?? ni.Name,
-                        IpAddress = ipv4Address,
-                        MacAddress = macAddress,
-                        SubnetMask = subnetMask,
-                        Gateway = gateway,
-                        DownloadSpeed = 0,
-                        UploadSpeed = 0,
-                        DriverVersion = FormatDriverVersion(driverVersion),
-                        LinkSpeed = linkSpeed,
-                        DhcpEnabled = dhcpEnabled,
-                        DnsServers = dnsServers
-                    });
+                    var networkInfo = BuildSingleNetworkInfo(ni, ipProps, ipv4Address, wmiNetDict, wmiIpDict);
+                    networks.Add(networkInfo);
 
                     var stats = ni.GetIPv4Statistics();
                     _networkStats[ni.Id ?? ""] = new NetworkStats
@@ -479,6 +452,60 @@ namespace SmartDeployTool.Services
             }
 
             return networks;
+        }
+
+        private static NetworkInfo BuildSingleNetworkInfo(
+            NetworkInterface ni,
+            System.Net.NetworkInformation.IPInterfaceProperties ipProps,
+            string ipv4Address,
+            Dictionary<string, (string DriverVersion, long Speed, bool DhcpEnabled, string DnsServers)> wmiNetDict,
+            Dictionary<string, (bool DhcpEnabled, string DnsServers)> wmiIpDict)
+        {
+            var macBytes = ni.GetPhysicalAddress().GetAddressBytes();
+            var macAddress = macBytes.Length > 0
+                ? string.Join(":", macBytes.Select(b => b.ToString("X2")))
+                : "";
+
+            var subnetMask = ipProps.UnicastAddresses
+                .FirstOrDefault(ip => ip.Address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork)?
+                .IPv4Mask?.ToString() ?? "";
+
+            var gateway = ipProps.GatewayAddresses
+                .FirstOrDefault(g => g.Address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork)?
+                .Address.ToString() ?? "";
+
+            var driverVersion = "";
+            var linkSpeed = 0L;
+            var dhcpEnabled = false;
+            var dnsServers = "";
+
+            if (wmiNetDict.TryGetValue(ni.Description ?? "", out var wmiNet))
+            {
+                driverVersion = wmiNet.DriverVersion;
+                linkSpeed = wmiNet.Speed;
+            }
+
+            if (wmiIpDict.TryGetValue(ni.Id ?? "", out var wmiIp))
+            {
+                dhcpEnabled = wmiIp.DhcpEnabled;
+                dnsServers = wmiIp.DnsServers;
+            }
+
+            return new NetworkInfo
+            {
+                Name = ni.Name,
+                AdapterName = ni.Description ?? ni.Name,
+                IpAddress = ipv4Address,
+                MacAddress = macAddress,
+                SubnetMask = subnetMask,
+                Gateway = gateway,
+                DownloadSpeed = 0,
+                UploadSpeed = 0,
+                DriverVersion = FormatDriverVersion(driverVersion),
+                LinkSpeed = linkSpeed,
+                DhcpEnabled = dhcpEnabled,
+                DnsServers = dnsServers
+            };
         }
 
         private static string FormatDriverVersion(string version)

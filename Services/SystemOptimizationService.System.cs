@@ -16,76 +16,39 @@ namespace SmartDeployTool.Services
     {
         public async Task FlushDnsAsync(CancellationToken ct = default)
         {
-            try
+            await _logService.SafeExecuteAsync(async () =>
             {
                 await RunProcessAsync("ipconfig", "/flushdns", ct: ct).ConfigureAwait(false);
-            }
-            catch (Exception ex)
-            {
-                _logService.LogWarning($"刷新DNS失败: {ex.Message}");
-            }
+            }, "刷新DNS", ct).ConfigureAwait(false);
         }
 
         public async Task RestartExplorerAsync(CancellationToken ct = default)
         {
-            try
+            await _logService.SafeExecuteAsync(async () =>
             {
                 await RunProcessAsync("taskkill", "/f /im explorer.exe", ct: ct).ConfigureAwait(false);
                 await Task.Delay(500, ct).ConfigureAwait(false);
-
-                var process = Process.Start(new ProcessStartInfo
-                {
-                    FileName = "explorer.exe",
-                    UseShellExecute = true
-                });
-                if (process == null)
-                {
-                    _logService.LogWarning("启动资源管理器失败: Process.Start 返回 null");
-                }
-                else
-                {
-                    process.Dispose();
-                }
-            }
-            catch (Exception ex)
-            {
-                _logService.LogWarning($"重启资源管理器失败: {ex.Message}");
-            }
+                ProcessHelper.StartShellProcess("explorer.exe");
+            }, "重启资源管理器", ct).ConfigureAwait(false);
         }
 
-        public async Task DisableAutoUpdateAsync(CancellationToken ct = default)
+        public async Task SetAutoUpdateAsync(bool enabled, CancellationToken ct = default)
         {
-            try
+            var opName = enabled ? "启用自动更新" : "禁用自动更新";
+            await _logService.SafeExecuteAsync(async () =>
             {
+                var value = enabled ? "0" : "1";
                 await RunProcessAsync("reg.exe",
-                    "add \"HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate\\AU\" /v NoAutoUpdate /t REG_DWORD /d 1 /f",
+                    $"add \"HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate\\AU\" /v NoAutoUpdate /t REG_DWORD /d {value} /f",
                     runAs: true, ct: ct).ConfigureAwait(false);
-            }
-            catch (Exception ex)
-            {
-                _logService.LogWarning($"禁用自动更新失败: {ex.Message}");
-            }
-        }
-
-        public async Task EnableAutoUpdateAsync(CancellationToken ct = default)
-        {
-            try
-            {
-                await RunProcessAsync("reg.exe",
-                    "add \"HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate\\AU\" /v NoAutoUpdate /t REG_DWORD /d 0 /f",
-                    runAs: true, ct: ct).ConfigureAwait(false);
-            }
-            catch (Exception ex)
-            {
-                _logService.LogWarning($"启用自动更新失败: {ex.Message}");
-            }
+            }, opName, ct).ConfigureAwait(false);
         }
 
         public async Task<bool> IsAutoUpdateEnabledAsync(CancellationToken ct = default)
         {
-            return await Task.Run(() =>
+            return await _logService.SafeExecuteAsync(async () =>
             {
-                try
+                return await Task.Run(() =>
                 {
                     var value = Registry.GetValue(
                         @"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU",
@@ -97,62 +60,37 @@ namespace SmartDeployTool.Services
                     }
 
                     return true;
-                }
-                catch (Exception ex)
-                {
-                    _logService.LogInfo($"查询自动更新状态失败: {ex.Message}");
-                    return true;
-                }
-            }).ConfigureAwait(false);
+                }).ConfigureAwait(false);
+            }, "查询自动更新状态", true, ct).ConfigureAwait(false) || true;
         }
 
         public async Task ResetLspAsync(CancellationToken ct = default)
         {
-            try
+            await _logService.SafeExecuteAsync(async () =>
             {
                 await RunProcessAsync("netsh", "winsock reset", runAs: true, ct: ct).ConfigureAwait(false);
                 await RunProcessAsync("netsh", "int ip reset", runAs: true, ct: ct).ConfigureAwait(false);
                 await RunProcessAsync("ipconfig", "/flushdns", ct: ct).ConfigureAwait(false);
-            }
-            catch (Exception ex)
-            {
-                _logService.LogWarning($"重置LSP失败: {ex.Message}");
-            }
+            }, "重置LSP", ct).ConfigureAwait(false);
         }
 
-        public async Task EnableUacAsync(CancellationToken ct = default)
+        public async Task SetUacAsync(bool enabled, CancellationToken ct = default)
         {
-            try
+            var opName = enabled ? "启用UAC" : "禁用UAC";
+            await _logService.SafeExecuteAsync(async () =>
             {
+                var value = enabled ? "1" : "0";
                 await RunProcessAsync("reg.exe",
-                    "add \"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System\" /v EnableLUA /t REG_DWORD /d 1 /f",
+                    $"add \"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System\" /v EnableLUA /t REG_DWORD /d {value} /f",
                     runAs: true, ct: ct).ConfigureAwait(false);
-            }
-            catch (Exception ex)
-            {
-                _logService.LogWarning($"启用UAC失败: {ex.Message}");
-            }
-        }
-
-        public async Task DisableUacAsync(CancellationToken ct = default)
-        {
-            try
-            {
-                await RunProcessAsync("reg.exe",
-                    "add \"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System\" /v EnableLUA /t REG_DWORD /d 0 /f",
-                    runAs: true, ct: ct).ConfigureAwait(false);
-            }
-            catch (Exception ex)
-            {
-                _logService.LogWarning($"禁用UAC失败: {ex.Message}");
-            }
+            }, opName, ct).ConfigureAwait(false);
         }
 
         public async Task<bool> IsUacEnabledAsync(CancellationToken ct = default)
         {
-            return await Task.Run(() =>
+            return await _logService.SafeExecuteAsync(async () =>
             {
-                try
+                return await Task.Run(() =>
                 {
                     var value = Registry.GetValue(
                         @"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System",
@@ -164,13 +102,8 @@ namespace SmartDeployTool.Services
                     }
 
                     return true;
-                }
-                catch (Exception ex)
-                {
-                    _logService.LogInfo($"查询UAC状态失败: {ex.Message}");
-                    return true;
-                }
-            }).ConfigureAwait(false);
+                }).ConfigureAwait(false);
+            }, "查询UAC状态", true, ct).ConfigureAwait(false) || true;
         }
 
         public void ExecuteSelfCleanup()

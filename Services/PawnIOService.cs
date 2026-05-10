@@ -91,10 +91,7 @@ namespace SmartDeployTool.Services
                 {
                     if (process != null)
                     {
-                        ct.Register(() =>
-                        {
-                            try { if (!process.HasExited) process.Kill(entireProcessTree: true); } catch { }
-                        });
+                        Helpers.ProcessHelper.RegisterCancellation(process, ct);
                         await process.WaitForExitAsync(ct).ConfigureAwait(false);
                         _logService.LogInfo($"[PawnIO] 安装程序返回码: {process.ExitCode}");
                     }

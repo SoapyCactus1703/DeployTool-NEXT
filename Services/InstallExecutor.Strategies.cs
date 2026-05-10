@@ -5,6 +5,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using SmartDeployTool.Constants;
+using SmartDeployTool.Helpers;
 using SmartDeployTool.Models;
 
 namespace SmartDeployTool.Services
@@ -204,12 +205,7 @@ namespace SmartDeployTool.Services
                     return result;
                 }
 
-                Process.Start(new ProcessStartInfo
-                {
-                    FileName = "notepad.exe",
-                    Arguments = txtPath,
-                    UseShellExecute = true
-                })?.Dispose();
+                ProcessHelper.StartShellProcess("notepad.exe", txtPath);
 
                 result.Status = InstallStatus.Success;
                 result.Message = "已打开文本文件";

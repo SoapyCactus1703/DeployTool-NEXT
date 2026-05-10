@@ -13,9 +13,9 @@ namespace SmartDeployTool.Services
     {
         public async Task CleanTempFilesAsync(CancellationToken ct = default)
         {
-            await Task.Run(() =>
+            await _logService.SafeExecuteAsync(async () =>
             {
-                try
+                await Task.Run(() =>
                 {
                     var tempPath = Path.GetTempPath();
                     if (Directory.Exists(tempPath))
@@ -30,18 +30,13 @@ namespace SmartDeployTool.Services
                     {
                         DeleteDirectoryContents(windowsTemp, ct);
                     }
-                }
-                catch (OperationCanceledException) { throw; }
-                catch (Exception ex)
-                {
-                    _logService.LogWarning($"清理临时文件失败: {ex.Message}");
-                }
-            }, ct).ConfigureAwait(false);
+                }, ct).ConfigureAwait(false);
+            }, "清理临时文件", ct).ConfigureAwait(false);
         }
 
         public async Task ResetHostsFileAsync(CancellationToken ct = default)
         {
-            try
+            await _logService.SafeExecuteAsync(async () =>
             {
                 var hostsPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "System32", "drivers", "etc", "hosts");
                 var defaultHostsContent = @"# Copyright (c) 1993-2009 Microsoft Corp.
@@ -67,16 +62,12 @@ namespace SmartDeployTool.Services
 #	::1             localhost
 ";
                 await Task.Run(() => File.WriteAllText(hostsPath, defaultHostsContent, Encoding.UTF8), ct).ConfigureAwait(false);
-            }
-            catch (Exception ex)
-            {
-                _logService.LogWarning($"重置HOSTS文件失败: {ex.Message}");
-            }
+            }, "重置HOSTS文件", ct).ConfigureAwait(false);
         }
 
         public async Task CleanWindowsUpdateCacheAsync(CancellationToken ct = default)
         {
-            try
+            await _logService.SafeExecuteAsync(async () =>
             {
                 await RunProcessAsync(AppConstants.Process.CmdExe, AppConstants.Process.ArgsStopUpdateServices, runAs: true, ct: ct).ConfigureAwait(false);
                 await Task.Delay(1000, ct).ConfigureAwait(false);
@@ -88,16 +79,12 @@ namespace SmartDeployTool.Services
                 }
 
                 await RunProcessAsync(AppConstants.Process.CmdExe, AppConstants.Process.ArgsStartUpdateServices, runAs: true, ct: ct).ConfigureAwait(false);
-            }
-            catch (Exception ex)
-            {
-                _logService.LogWarning($"清理Windows更新缓存失败: {ex.Message}");
-            }
+            }, "清理Windows更新缓存", ct).ConfigureAwait(false);
         }
 
         public async Task CleanThumbnailCacheAsync(CancellationToken ct = default)
         {
-            try
+            await _logService.SafeExecuteAsync(async () =>
             {
                 var thumbCachePath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Microsoft", "Windows", "Explorer");
                 if (Directory.Exists(thumbCachePath))
@@ -111,16 +98,12 @@ namespace SmartDeployTool.Services
                         }
                     }, ct).ConfigureAwait(false);
                 }
-            }
-            catch (Exception ex)
-            {
-                _logService.LogWarning($"清理缩略图缓存失败: {ex.Message}");
-            }
+            }, "清理缩略图缓存", ct).ConfigureAwait(false);
         }
 
         public async Task CleanMemoryAsync(CancellationToken ct = default)
         {
-            try
+            await _logService.SafeExecuteAsync(async () =>
             {
                 await Task.Run(() =>
                 {
@@ -134,16 +117,12 @@ namespace SmartDeployTool.Services
                         _logService.LogInfo($"清理当前进程内存失败: {ex.Message}");
                     }
                 }).ConfigureAwait(false);
-            }
-            catch (Exception ex)
-            {
-                _logService.LogWarning($"内存清理失败: {ex.Message}");
-            }
+            }, "内存清理", ct).ConfigureAwait(false);
         }
 
         public async Task CleanUpdateResidueAsync(CancellationToken ct = default)
         {
-            try
+            await _logService.SafeExecuteAsync(async () =>
             {
                 var paths = new[]
                 {
@@ -172,11 +151,7 @@ namespace SmartDeployTool.Services
                 }
 
                 await RunProcessAsync(AppConstants.Process.CmdExe, AppConstants.Process.ArgsStartUpdateServices, runAs: true, ct: ct).ConfigureAwait(false);
-            }
-            catch (Exception ex)
-            {
-                _logService.LogWarning($"清理更新残留失败: {ex.Message}");
-            }
+            }, "清理更新残留", ct).ConfigureAwait(false);
         }
     }
 }

@@ -199,8 +199,10 @@ namespace SmartDeployTool.Controls
                 var endPoint = GetPointOnCircle(centerX, centerY, radius, endAngle);
                 var largeArc = angle > 180;
 
-                _pathFigure!.StartPoint = startPoint;
-                _arcSegment!.Point = endPoint;
+                if (_pathFigure == null || _arcSegment == null) return;
+
+                _pathFigure.StartPoint = startPoint;
+                _arcSegment.Point = endPoint;
                 _arcSegment.Size = new Size(radius, radius);
                 _arcSegment.IsLargeArc = largeArc;
 

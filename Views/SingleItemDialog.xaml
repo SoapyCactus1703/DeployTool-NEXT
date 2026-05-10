@@ -1,6 +1,7 @@
 <Window x:Class="SmartDeployTool.Views.SingleItemDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:SmartDeployTool.Controls"
         Title="单项功能"
         Width="480" Height="400"
         ResizeMode="NoResize"
@@ -9,38 +10,11 @@
         WindowStyle="None"
         Background="Transparent">
 
-    <Border Background="{DynamicResource CardBackgroundBrush}"
-            CornerRadius="12"
-            BorderBrush="{DynamicResource DividerBrush}"
-            BorderThickness="1">
-        <Grid>
-            <Grid.RowDefinitions>
-                <RowDefinition Height="56"/>
-                <RowDefinition Height="*"/>
-                <RowDefinition Height="64"/>
-            </Grid.RowDefinitions>
-
-            <Border Grid.Row="0" Background="{DynamicResource CardBackgroundBrush}"
-                    CornerRadius="12,12,0,0"
-                    BorderBrush="{DynamicResource DividerBrush}"
-                    BorderThickness="0,0,0,1">
-                <Grid Margin="20,0">
-                    <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="{Binding DialogTitleText}"
-                                   FontSize="18" FontWeight="Bold"
-                                   Foreground="{DynamicResource PrimaryTextBrush}"/>
-                        <TextBlock Text="确认执行此操作"
-                                   FontSize="12"
-                                   Foreground="{DynamicResource SecondaryTextBrush}"
-                                   Margin="0,2,0,0"/>
-                    </StackPanel>
-                    <Button Style="{StaticResource DialogCloseButtonStyle}"
-                            HorizontalAlignment="Right"
-                            Command="{Binding CancelCommand}"/>
-                </Grid>
-            </Border>
-
-            <Grid Grid.Row="1" Margin="20,16">
+    <controls:DialogFrame Title="{Binding DialogTitleText}"
+                          Subtitle="确认执行此操作"
+                          CloseCommand="{Binding CancelCommand}">
+        <controls:DialogFrame.Content>
+            <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="*"/>
@@ -93,7 +67,7 @@
                                 </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <CheckBox Content="{Binding Name}" 
+                                        <CheckBox Content="{Binding Name}"
                                                   IsChecked="{Binding IsSelected, Mode=TwoWay}"
                                                   Margin="0,4"
                                                   Foreground="{DynamicResource PrimaryTextBrush}"/>
@@ -104,23 +78,18 @@
                     </StackPanel>
                 </Border>
             </Grid>
+        </controls:DialogFrame.Content>
 
-            <Border Grid.Row="2" Background="{DynamicResource CardBackgroundBrush}"
-                    CornerRadius="0,0,12,12"
-                    BorderBrush="{DynamicResource DividerBrush}"
-                    BorderThickness="0,1,0,0">
-                <Grid Margin="20,0">
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                        <Button Content="取消" Style="{StaticResource SecondaryButtonStyle}"
-                                Width="90" Height="36"
-                                Command="{Binding CancelCommand}"
-                                Margin="0,0,12,0"/>
-                        <Button Content="执行" Style="{StaticResource PrimaryButtonStyle}"
-                                Width="90" Height="36"
-                                Command="{Binding ExecuteCommand}"/>
-                    </StackPanel>
-                </Grid>
-            </Border>
-        </Grid>
-    </Border>
+        <controls:DialogFrame.FooterContent>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <Button Content="取消" Style="{StaticResource SecondaryButtonStyle}"
+                        Width="90" Height="36"
+                        Command="{Binding CancelCommand}"
+                        Margin="0,0,12,0"/>
+                <Button Content="执行" Style="{StaticResource PrimaryButtonStyle}"
+                        Width="90" Height="36"
+                        Command="{Binding ExecuteCommand}"/>
+            </StackPanel>
+        </controls:DialogFrame.FooterContent>
+    </controls:DialogFrame>
 </Window>

@@ -223,7 +223,7 @@ namespace SmartDeployTool.ViewModels
             var group = new OptionGroupViewModel
             {
                 Key = AppConstants.ComponentKeys.Driver,
-                Prompt = _plan.Optional!.Driver!.Prompt ?? "显卡驱动",
+                Prompt = _plan.Optional?.Driver?.Prompt ?? "显卡驱动",
                 Type = OptionType.DriverComboBox,
                 DriverStatus = driverSupport.StatusMessage,
                 DriverCanInstall = driverSupport.CanInstall
@@ -323,6 +323,15 @@ namespace SmartDeployTool.ViewModels
         {
             var items = new List<SoftwareDisplayItem>();
 
+            AddRequiredDisplayItems(items);
+            AddOptionalDisplayItems(items);
+            AddFinalStepDisplayItems(items);
+
+            return items.OrderBy(i => i.Order).ToList();
+        }
+
+        private void AddRequiredDisplayItems(List<SoftwareDisplayItem> items)
+        {
             if (_plan.MigrateUsers?.Enabled == true)
             {
                 items.Add(new SoftwareDisplayItem { Order = _plan.MigrateUsers.Order, Name = "迁移用户文件夹至D盘", Category = "系统配置", Status = "可选" });
@@ -343,7 +352,10 @@ namespace SmartDeployTool.ViewModels
                     items.Add(new SoftwareDisplayItem { Order = sw.Order, Name = sw.Name, Category = sw.Category, Status = "必装" });
                 }
             }
+        }
 
+        private void AddOptionalDisplayItems(List<SoftwareDisplayItem> items)
+        {
             var optionalEntries = new (OptionalItemBase? item, string name, string category, string status)[]
             {
                 (_plan.Optional?.Browser, "浏览器", "可选", "用户选择"),
@@ -363,7 +375,10 @@ namespace SmartDeployTool.ViewModels
             {
                 items.Add(new SoftwareDisplayItem { Order = _plan.Optional.Driver.Order, Name = "Intel显卡驱动", Category = "驱动", Status = "自动检测" });
             }
+        }
 
+        private void AddFinalStepDisplayItems(List<SoftwareDisplayItem> items)
+        {
             var finalStepEntries = new (StepItem? item, string category)[]
             {
                 (_plan.FinalSteps?.Activation, "系统激活"),
@@ -392,8 +407,6 @@ namespace SmartDeployTool.ViewModels
             {
                 items.Add(new SoftwareDisplayItem { Order = _plan.FinalSteps.Security.Order, Name = "安全软件", Category = "可选", Status = "用户选择" });
             }
-
-            return items.OrderBy(i => i.Order).ToList();
         }
     }
 }

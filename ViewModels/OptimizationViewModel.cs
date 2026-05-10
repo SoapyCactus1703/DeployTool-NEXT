@@ -1,12 +1,12 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using System.Windows.Threading;
 using SmartDeployTool.Constants;
+using SmartDeployTool.Helpers;
 using SmartDeployTool.Services;
 
 namespace SmartDeployTool.ViewModels
@@ -166,19 +166,19 @@ namespace SmartDeployTool.ViewModels
                 new("Windows自动更新",
                     "确定要{0}Windows自动更新吗？",
                     "Windows自动更新已{0}！",
-                    async (idx, ct) => { if (idx == 0) await _optimizationService.DisableAutoUpdateAsync(ct); else await _optimizationService.EnableAutoUpdateAsync(ct); },
+                    async (idx, ct) => await _optimizationService.SetAutoUpdateAsync(idx == 1, ct),
                     () => _optimizationService.IsAutoUpdateEnabledAsync(),
                     ""),
                 new("系统休眠",
                     "确定要{0}系统休眠吗？\n\n{1}",
                     "系统休眠已{0}！",
-                    async (idx, ct) => { if (idx == 0) await _optimizationService.DisableHibernateAsync(ct); else await _optimizationService.EnableHibernateAsync(ct); },
+                    async (idx, ct) => await _optimizationService.SetHibernateAsync(idx == 1, ct),
                     () => _optimizationService.IsHibernateEnabledAsync(),
                     ""),
                 new("用户账户控制",
                     "确定要{0}用户账户控制(UAC)吗？\n\n{1}",
                     "用户账户控制已{0}！\n\n可能需要重启系统才能生效。",
-                    async (idx, ct) => { if (idx == 0) await _optimizationService.DisableUacAsync(ct); else await _optimizationService.EnableUacAsync(ct); },
+                    async (idx, ct) => await _optimizationService.SetUacAsync(idx == 1, ct),
                     () => _optimizationService.IsUacEnabledAsync(),
                     "⚠️ 关闭UAC会降低系统安全性，可能导致恶意软件更容易运行。")
             };
@@ -230,12 +230,7 @@ namespace SmartDeployTool.ViewModels
                     return;
                 }
 
-                Process.Start(new ProcessStartInfo
-                {
-                    FileName = exePath,
-                    UseShellExecute = true,
-                    WorkingDirectory = Path.GetDirectoryName(exePath)
-                });
+                ProcessHelper.StartShellProcess(exePath, workingDirectory: Path.GetDirectoryName(exePath));
             }
             catch (Exception ex)
             {
@@ -342,16 +337,14 @@ namespace SmartDeployTool.ViewModels
                 _operationCts = new CancellationTokenSource();
                 var ct = _operationCts.Token;
 
-                await action.ExecuteAsync(ct);
-                if (!string.IsNullOrEmpty(action.SuccessMessage))
+                await RunOperationAsync(async () =>
                 {
-                    _dialogService.ShowInfo(action.SuccessMessage, "完成");
-                }
-            }
-            catch (OperationCanceledException) { }
-            catch (Exception ex)
-            {
-                HandleException(ex);
+                    await action.ExecuteAsync(ct);
+                    if (!string.IsNullOrEmpty(action.SuccessMessage))
+                    {
+                        _dialogService.ShowInfo(action.SuccessMessage, "完成");
+                    }
+                });
             }
             finally
             {
@@ -382,13 +375,11 @@ namespace SmartDeployTool.ViewModels
                 _operationCts = new CancellationTokenSource();
                 var ct = _operationCts.Token;
 
-                await action.ExecuteAsync(index, ct);
-                _dialogService.ShowInfo(string.Format(action.SuccessTemplate, status), "完成");
-            }
-            catch (OperationCanceledException) { }
-            catch (Exception ex)
-            {
-                HandleException(ex);
+                await RunOperationAsync(async () =>
+                {
+                    await action.ExecuteAsync(index, ct);
+                    _dialogService.ShowInfo(string.Format(action.SuccessTemplate, status), "完成");
+                });
             }
             finally
             {
@@ -450,13 +441,11 @@ namespace SmartDeployTool.ViewModels
                 _operationCts = new CancellationTokenSource();
                 var ct = _operationCts.Token;
 
-                await _optimizationService.SetPowerPlanAsync(actualPlanName, ct);
-                _dialogService.ShowInfo($"电源计划已切换为【{planName}】！", "完成");
-            }
-            catch (OperationCanceledException) { }
-            catch (Exception ex)
-            {
-                HandleException(ex);
+                await RunOperationAsync(async () =>
+                {
+                    await _optimizationService.SetPowerPlanAsync(actualPlanName, ct);
+                    _dialogService.ShowInfo($"电源计划已切换为【{planName}】！", "完成");
+                });
             }
             finally
             {
@@ -478,7 +467,10 @@ namespace SmartDeployTool.ViewModels
                     return true;
                 }
             }
-            catch { }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[Optimization] Windows版本检测失败: {ex.Message}");
+            }
             return false;
         }
     }

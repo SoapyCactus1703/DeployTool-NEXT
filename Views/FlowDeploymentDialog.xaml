@@ -1,6 +1,7 @@
 <Window x:Class="SmartDeployTool.Views.FlowDeploymentDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:SmartDeployTool.Controls"
         xmlns:models="clr-namespace:SmartDeployTool.Models"
         Title="流程部署"
         Width="720" Height="560"
@@ -65,39 +66,10 @@
                                             DriverComboBoxTemplate="{StaticResource DriverComboBoxOptionTemplate}"/>
     </Window.Resources>
 
-    <Border Background="{DynamicResource CardBackgroundBrush}"
-            CornerRadius="12"
-            BorderBrush="{DynamicResource DividerBrush}"
-            BorderThickness="1">
-        <Grid>
-            <Grid.RowDefinitions>
-                <RowDefinition Height="56"/>
-                <RowDefinition Height="*"/>
-                <RowDefinition Height="64"/>
-            </Grid.RowDefinitions>
-
-            <Border Grid.Row="0" Background="{DynamicResource CardBackgroundBrush}"
-                    CornerRadius="12,12,0,0"
-                    BorderBrush="{DynamicResource DividerBrush}"
-                    BorderThickness="0,0,0,1">
-                <Grid Margin="20,0">
-                    <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="{Binding PlanName}"
-                                   FontSize="18" FontWeight="Bold"
-                                   Foreground="{DynamicResource PrimaryTextBrush}"/>
-                        <TextBlock Text="选择部署选项"
-                                   FontSize="12"
-                                   Foreground="{DynamicResource SecondaryTextBrush}"
-                                   Margin="0,2,0,0"/>
-                    </StackPanel>
-                    <Button x:Name="CloseButton"
-                            Style="{StaticResource DialogCloseButtonStyle}"
-                            HorizontalAlignment="Right"
-                            Click="CloseButton_Click"/>
-                </Grid>
-            </Border>
-
-            <Grid Grid.Row="1" Margin="20,16">
+    <controls:DialogFrame Title="{Binding PlanName}"
+                          Subtitle="选择部署选项">
+        <controls:DialogFrame.Content>
+            <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="16"/>
@@ -190,27 +162,24 @@
                     </ScrollViewer>
                 </Border>
             </Grid>
+        </controls:DialogFrame.Content>
 
-            <Border Grid.Row="2" Background="{DynamicResource CardBackgroundBrush}"
-                    CornerRadius="0,0,12,12"
-                    BorderBrush="{DynamicResource DividerBrush}"
-                    BorderThickness="0,1,0,0">
-                <Grid Margin="20,0">
-                    <Button Content="查看详情" Style="{StaticResource SecondaryButtonStyle}"
+        <controls:DialogFrame.FooterContent>
+            <Grid>
+                <Button Content="查看详情" Style="{StaticResource SecondaryButtonStyle}"
+                        Width="90" Height="36"
+                        HorizontalAlignment="Left" VerticalAlignment="Center"
+                        Click="ViewDetailsButton_Click"/>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <Button Content="取消" Style="{StaticResource SecondaryButtonStyle}"
                             Width="90" Height="36"
-                            HorizontalAlignment="Left" VerticalAlignment="Center"
-                            Click="ViewDetailsButton_Click"/>
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                        <Button Content="取消" Style="{StaticResource SecondaryButtonStyle}"
-                                Width="90" Height="36"
-                                Click="CloseButton_Click"
-                                Margin="0,0,12,0"/>
-                        <Button Content="确定" Style="{StaticResource PrimaryButtonStyle}"
-                                Width="90" Height="36"
-                                Click="ExecuteButton_Click"/>
-                    </StackPanel>
-                </Grid>
-            </Border>
-        </Grid>
-    </Border>
+                            Click="CloseButton_Click"
+                            Margin="0,0,12,0"/>
+                    <Button Content="确定" Style="{StaticResource PrimaryButtonStyle}"
+                            Width="90" Height="36"
+                            Click="ExecuteButton_Click"/>
+                </StackPanel>
+            </Grid>
+        </controls:DialogFrame.FooterContent>
+    </controls:DialogFrame>
 </Window>

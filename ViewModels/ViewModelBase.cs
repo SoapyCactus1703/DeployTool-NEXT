@@ -36,6 +36,22 @@ namespace SmartDeployTool.ViewModels
             _globalExceptionHandler?.Invoke(ex);
         }
 
+        protected static async Task RunOperationAsync(Func<Task> operation, Action<Exception>? onError = null)
+        {
+            try
+            {
+                await operation().ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) { }
+            catch (Exception ex)
+            {
+                if (onError != null)
+                    onError(ex);
+                else
+                    HandleException(ex);
+            }
+        }
+
         public virtual void OnActivated() { }
         public virtual void OnDeactivated() { }
 

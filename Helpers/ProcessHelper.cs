@@ -64,13 +64,44 @@ namespace SmartDeployTool.Helpers
             return (output, error);
         }
 
-        private static void RegisterCancellation(Process process, CancellationToken ct)
+        public static void StartShellProcess(string fileName, string? arguments = null, string? workingDirectory = null)
+        {
+            var startInfo = new ProcessStartInfo
+            {
+                FileName = fileName,
+                UseShellExecute = true,
+                CreateNoWindow = false
+            };
+
+            if (arguments != null)
+                startInfo.Arguments = arguments;
+
+            if (workingDirectory != null)
+                startInfo.WorkingDirectory = workingDirectory;
+
+            Process.Start(startInfo)?.Dispose();
+        }
+
+        public static void StartElevatedProcess(string fileName, string arguments)
+        {
+            var startInfo = new ProcessStartInfo
+            {
+                FileName = fileName,
+                Arguments = arguments,
+                UseShellExecute = true,
+                Verb = "runas"
+            };
+
+            Process.Start(startInfo)?.Dispose();
+        }
+
+        internal static void RegisterCancellation(Process process, CancellationToken ct)
         {
             ct.Register(() =>
             {
                 try { if (!process.HasExited) process.Kill(entireProcessTree: true); }
-                catch (InvalidOperationException) { }
-                catch (System.ComponentModel.Win32Exception) { }
+                catch (InvalidOperationException) { System.Diagnostics.Debug.WriteLine("[ProcessHelper] 进程已退出，Kill 跳过"); }
+                catch (System.ComponentModel.Win32Exception ex) { System.Diagnostics.Debug.WriteLine($"[ProcessHelper] Kill 进程失败: {ex.Message}"); }
             });
         }
     }

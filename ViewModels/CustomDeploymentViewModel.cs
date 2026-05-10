@@ -192,8 +192,9 @@ namespace SmartDeployTool.ViewModels
             var installDriver = DriverSelectedIndex == 1;
             var migrateUsers = MigrateUsers;
 
+            var config = _config ?? throw new InvalidOperationException("自定义部署配置未加载");
             var plan = _planBuilder.BuildFromCustomDeployment(
-                _config!,
+                config,
                 CommonSoftware.Where(s => s.IsSelected).ToList(),
                 MsApps.Where(s => s.IsSelected).ToList(),
                 Scripts.Where(s => s.IsSelected).ToList(),

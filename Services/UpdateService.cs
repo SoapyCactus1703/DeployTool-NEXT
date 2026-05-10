@@ -1,5 +1,4 @@
 using System;
-using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
@@ -8,6 +7,7 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using SmartDeployTool.Constants;
+using SmartDeployTool.Helpers;
 using SmartDeployTool.Models;
 
 namespace SmartDeployTool.Services
@@ -157,11 +157,7 @@ namespace SmartDeployTool.Services
                 ? _updateInfoUrl
                 : string.Format(_releaseUrlTemplate, _giteeRepo);
 
-            Process.Start(new ProcessStartInfo
-            {
-                FileName = url,
-                UseShellExecute = true
-            });
+            ProcessHelper.StartShellProcess(url);
         }
 
         public bool HasOldBackup()

@@ -356,7 +356,7 @@ namespace SmartDeployTool.ViewModels
             _cts?.Dispose();
             _cts = new CancellationTokenSource();
 
-            EventHandler<string> installOutputHandler = OnSdioOutput;
+            EventHandler<string>? installOutputHandler = OnSdioOutput;
             _sdioService.OutputReceived += installOutputHandler;
 
             try
@@ -368,7 +368,7 @@ namespace SmartDeployTool.ViewModels
                     StatusText = "安装完成，正在重新扫描设备...";
 
                     _sdioService.OutputReceived -= installOutputHandler;
-                    installOutputHandler = null!;
+                    installOutputHandler = null;
 
                     await Task.Delay(2000);
                     await ScanAsync();
