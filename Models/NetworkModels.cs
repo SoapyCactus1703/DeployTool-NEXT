@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Text.Json.Serialization;
 using YamlDotNet.Serialization;
 
 namespace SmartDeployTool.Models
@@ -52,34 +53,34 @@ namespace SmartDeployTool.Models
 
     internal class GiteeRelease
     {
-        [YamlMember(Alias = "tag_name")]
+        [JsonPropertyName("tag_name")]
         public string? TagName { get; set; }
 
-        [YamlMember(Alias = "name")]
+        [JsonPropertyName("name")]
         public string? Name { get; set; }
 
-        [YamlMember(Alias = "body")]
+        [JsonPropertyName("body")]
         public string? Body { get; set; }
 
-        [YamlMember(Alias = "html_url")]
+        [JsonPropertyName("html_url")]
         public string? HtmlUrl { get; set; }
 
-        [YamlMember(Alias = "published_at")]
+        [JsonPropertyName("published_at")]
         public DateTime? PublishedAt { get; set; }
 
-        [YamlMember(Alias = "assets")]
+        [JsonPropertyName("assets")]
         public List<GiteeAsset>? Assets { get; set; }
     }
 
     internal class GiteeAsset
     {
-        [YamlMember(Alias = "name")]
+        [JsonPropertyName("name")]
         public string? Name { get; set; }
 
-        [YamlMember(Alias = "browser_download_url")]
+        [JsonPropertyName("browser_download_url")]
         public string? BrowserDownloadUrl { get; set; }
 
-        [YamlMember(Alias = "size")]
+        [JsonPropertyName("size")]
         public long Size { get; set; }
     }
 }

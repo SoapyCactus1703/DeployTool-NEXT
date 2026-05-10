@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Windows.Input;
 using SmartDeployTool.Helpers;
+using SmartDeployTool.Models;
 using SmartDeployTool.Services;
 
 namespace SmartDeployTool.ViewModels

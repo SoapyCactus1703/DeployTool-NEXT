@@ -4,6 +4,7 @@ using System.Linq;
 using System.Linq.Expressions;
 using System.Reflection;
 using SmartDeployTool.Helpers;
+using SmartDeployTool.Models;
 using SmartDeployTool.Services;
 
 namespace SmartDeployTool.ViewModels

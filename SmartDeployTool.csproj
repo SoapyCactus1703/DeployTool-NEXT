@@ -59,16 +59,12 @@
   </ItemGroup>
 
   <ItemGroup>
-    <None Update="Data\Config\appsettings.json">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </None>
     <None Update="Data\Plans\**\*">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
   </ItemGroup>
 
   <ItemGroup>
-    <None Remove="Data\Config\appsettings.json" />
     <None Remove="Data\Files\**\*" />
     <Content Remove="Data\Files\**\*" />
     <EmbeddedResource Remove="Data\Files\**\*" />

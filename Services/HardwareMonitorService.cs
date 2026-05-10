@@ -7,9 +7,25 @@ using System.Threading;
 using System.Threading.Tasks;
 using LibreHardwareMonitor.Hardware;
 using SmartDeployTool.Constants;
+using SmartDeployTool.Models;
 
 namespace SmartDeployTool.Services
 {
+    /// <summary>
+    /// 硬件监控服务，基于 LibreHardwareMonitor 实现。
+    ///
+    /// [Partial Class 文件结构]
+    /// 本类通过 partial class 拆分为以下文件，按职责组织：
+    ///   - HardwareMonitorService.cs              — 核心字段、属性、初始化、Update、Dispose
+    ///   - HardwareMonitorService.Sensors.cs      — LHM 传感器数据更新（CPU/GPU/Memory/Storage/SuperIO）
+    ///   - HardwareMonitorService.Wmi.cs          — WMI 查询基础设施
+    ///   - HardwareMonitorService.Wmi.CpuGpu.cs   — WMI 查询：CPU/GPU 静态信息
+    ///   - HardwareMonitorService.Wmi.Storage.cs  — WMI 查询：磁盘/分区信息
+    ///   - HardwareMonitorService.Wmi.OsSystem.cs — WMI 查询：操作系统/激活状态
+    ///   - HardwareMonitorService.Wmi.SystemInfo.cs — WMI 查询：主板/BIOS/内存条/音频/显示器等
+    ///
+    /// [不拆分接口的原因] 详见 IHardwareMonitorService 的 XML 文档注释。
+    /// </summary>
     [SupportedOSPlatform("windows")]
     public partial class HardwareMonitorService : IHardwareMonitorService
     {
@@ -334,6 +350,11 @@ namespace SmartDeployTool.Services
             }
         }
 
+        /// <summary>
+        /// 更新所有硬件传感器数据。
+        /// LHM 的 Computer 对象在初始化时已启用全部硬件类型，每次 Update 都会遍历所有 Hardware，
+        /// 因此无法按需只更新 CPU 或 GPU，拆分接口也不会减少数据获取开销。
+        /// </summary>
         private void UpdateHardwareSensors()
         {
             if (_computer == null) return;

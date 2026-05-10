@@ -62,6 +62,9 @@ namespace SmartDeployTool.Services
             _releaseUrlTemplate = appConfigProvider.ReleaseUrlTemplate;
             _defaultReleaseNotes = appConfigProvider.DefaultReleaseNotes;
 
+            _httpClient.DefaultRequestHeaders.Add("User-Agent", appConfigProvider.UserAgent);
+            _httpClient.Timeout = TimeSpan.FromMinutes(appConfigProvider.HttpTimeoutMinutes);
+
             CurrentVersion = AppVersion.Version;
         }
 

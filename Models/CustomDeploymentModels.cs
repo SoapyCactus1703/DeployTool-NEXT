@@ -3,13 +3,15 @@ using YamlDotNet.Serialization;
 
 namespace SmartDeployTool.Models
 {
-    public class CustomDeploymentConfig
+    public class CustomDeploymentConfig : INotAdapted
     {
         [YamlMember(Alias = "version")]
         public string Version { get; set; } = string.Empty;
 
         [YamlMember(Alias = "description")]
         public string Description { get; set; } = string.Empty;
+
+        string INotAdapted.Name => Description;
 
         [YamlMember(Alias = "not_adapted")]
         public NotAdaptedConfig? NotAdapted { get; set; }
@@ -25,15 +27,6 @@ namespace SmartDeployTool.Models
 
         [YamlMember(Alias = "optional_components")]
         public OptionalComponentsConfig? OptionalComponents { get; set; }
-
-        [YamlIgnore]
-        public bool IsNotAdapted => NotAdapted?.Enabled ?? false;
-
-        [YamlIgnore]
-        public string NotAdaptedMessage => NotAdapted?.Message ?? "抱歉，自定义部署暂未适配，敬请期待后续版本更新。";
-
-        [YamlIgnore]
-        public bool NotAdaptedAllowContinue => NotAdapted?.AllowContinue ?? false;
     }
 
     public class PlanItemRef

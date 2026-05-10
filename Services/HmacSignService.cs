@@ -16,13 +16,6 @@ namespace SmartDeployTool.Services
             return Convert.ToHexString(hash);
         }
 
-        public static void WriteSignature(string filePath)
-        {
-            var content = File.ReadAllText(filePath, Encoding.UTF8);
-            var signature = ComputeSignature(content);
-            File.WriteAllText(filePath + ".sig", signature, Encoding.UTF8);
-        }
-
         public static bool VerifySignature(string filePath)
         {
             var sigPath = filePath + ".sig";
@@ -35,8 +28,9 @@ namespace SmartDeployTool.Services
                 var actual = ComputeSignature(content);
                 return string.Equals(expected, actual, StringComparison.OrdinalIgnoreCase);
             }
-            catch
+            catch (Exception ex)
             {
+                System.Diagnostics.Debug.WriteLine($"[HmacSign] 签名验证失败: {ex.Message}");
                 return false;
             }
         }

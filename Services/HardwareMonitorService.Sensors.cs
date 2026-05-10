@@ -4,6 +4,7 @@ using System.Linq;
 using System.Runtime.Versioning;
 using System.Threading;
 using LibreHardwareMonitor.Hardware;
+using SmartDeployTool.Models;
 
 namespace SmartDeployTool.Services
 {

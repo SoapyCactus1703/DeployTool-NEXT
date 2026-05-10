@@ -61,7 +61,7 @@ namespace SmartDeployTool.Services
 
                     return true;
                 }).ConfigureAwait(false);
-            }, "查询自动更新状态", true, ct).ConfigureAwait(false) || true;
+            }, "查询自动更新状态", true, ct).ConfigureAwait(false);
         }
 
         public async Task ResetLspAsync(CancellationToken ct = default)
@@ -103,7 +103,7 @@ namespace SmartDeployTool.Services
 
                     return true;
                 }).ConfigureAwait(false);
-            }, "查询UAC状态", true, ct).ConfigureAwait(false) || true;
+            }, "查询UAC状态", true, ct).ConfigureAwait(false);
         }
 
         public void ExecuteSelfCleanup()

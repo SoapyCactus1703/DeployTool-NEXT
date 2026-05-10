@@ -13,7 +13,7 @@ namespace SmartDeployTool.ViewModels
         private bool _isInitialized;
         private bool _isLoading;
 
-        public ObservableCollection<DeploymentCategoryGroup> Categories { get; }
+        public ObservableCollection<DeploymentCategory> Categories { get; }
         public ObservableCollection<SingleItemConfig> SingleItems { get; }
 
         private bool _hasCustomDeployment;
@@ -40,7 +40,7 @@ namespace SmartDeployTool.ViewModels
             _configService = configService;
             _dialogService = dialogService;
 
-            Categories = new ObservableCollection<DeploymentCategoryGroup>();
+            Categories = new ObservableCollection<DeploymentCategory>();
             SingleItems = new ObservableCollection<SingleItemConfig>();
 
             _isInitialized = false;
@@ -96,18 +96,8 @@ namespace SmartDeployTool.ViewModels
 
                 foreach (var category in categories)
                 {
-                    var group = new DeploymentCategoryGroup
-                    {
-                        Name = category.DisplayName,
-                        Plans = new ObservableCollection<DeploymentPlanInfo>()
-                    };
-
-                    foreach (var plan in category.Plans)
-                    {
-                        group.Plans.Add(plan);
-                    }
-
-                    Categories.Add(group);
+                    category.ObservablePlans = new ObservableCollection<DeploymentPlanInfo>(category.Plans);
+                    Categories.Add(category);
                 }
             }
             catch (System.Exception ex)
@@ -135,25 +125,24 @@ namespace SmartDeployTool.ViewModels
             }
         }
 
+        private bool CheckNotAdapted(INotAdapted item)
+        {
+            if (!item.IsNotAdapted) return false;
+
+            var message = item.NotAdaptedMessage;
+
+            if (item.NotAdaptedAllowContinue)
+            {
+                return !_dialogService.ShowConfirm(message + "\n\n是否仍然继续？", "未适配提示");
+            }
+
+            _dialogService.ShowWarning(message, "未适配提示");
+            return true;
+        }
+
         private void OpenFlowDialog(DeploymentPlanInfo planInfo)
         {
-            if (planInfo.IsNotAdapted)
-            {
-                var message = planInfo.NotAdaptedMessage;
-
-                if (planInfo.NotAdaptedAllowContinue)
-                {
-                    if (!_dialogService.ShowConfirm(message + "\n\n是否仍然继续？", "未适配提示"))
-                    {
-                        return;
-                    }
-                }
-                else
-                {
-                    _dialogService.ShowWarning(message, "未适配提示");
-                    return;
-                }
-            }
+            if (CheckNotAdapted(planInfo)) return;
 
             var plan = _configService.LoadPlan(planInfo.Category, planInfo.FileName);
             if (plan == null)
@@ -173,23 +162,7 @@ namespace SmartDeployTool.ViewModels
         private void OpenCustomDeploymentDialog()
         {
             var config = _configService.GetCustomDeploymentConfig();
-            if (config != null && config.IsNotAdapted)
-            {
-                var message = config.NotAdaptedMessage;
-
-                if (config.NotAdaptedAllowContinue)
-                {
-                    if (!_dialogService.ShowConfirm(message + "\n\n是否仍然继续？", "未适配提示"))
-                    {
-                        return;
-                    }
-                }
-                else
-                {
-                    _dialogService.ShowWarning(message, "未适配提示");
-                    return;
-                }
-            }
+            if (config != null && CheckNotAdapted(config)) return;
 
             _dialogService.ShowCustomDeploymentDialog();
         }

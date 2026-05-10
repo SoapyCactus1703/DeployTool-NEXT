@@ -1,8 +1,21 @@
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using YamlDotNet.Serialization;
 
 namespace SmartDeployTool.Models
 {
+    public interface INotAdapted
+    {
+        NotAdaptedConfig? NotAdapted { get; }
+        string Name { get; }
+
+        bool IsNotAdapted => NotAdapted?.Enabled ?? false;
+
+        string NotAdaptedMessage => NotAdapted?.Message ?? $"抱歉，{Name} 暂未适配，敬请期待后续版本更新。";
+
+        bool NotAdaptedAllowContinue => NotAdapted?.AllowContinue ?? false;
+    }
+
     public class DeploymentCategory
     {
         [YamlMember(Alias = "name")]
@@ -13,9 +26,12 @@ namespace SmartDeployTool.Models
 
         [YamlMember(Alias = "plans")]
         public List<DeploymentPlanInfo> Plans { get; set; } = new();
+
+        [YamlIgnore]
+        public ObservableCollection<DeploymentPlanInfo> ObservablePlans { get; set; } = new();
     }
 
-    public class DeploymentPlanInfo
+    public class DeploymentPlanInfo : INotAdapted
     {
         [YamlMember(Alias = "name")]
         public string Name { get; set; } = string.Empty;
@@ -40,15 +56,6 @@ namespace SmartDeployTool.Models
 
         [YamlMember(Alias = "not_adapted")]
         public NotAdaptedConfig? NotAdapted { get; set; }
-
-        [YamlIgnore]
-        public bool IsNotAdapted => NotAdapted?.Enabled ?? false;
-
-        [YamlIgnore]
-        public string NotAdaptedMessage => NotAdapted?.Message ?? $"抱歉，{Name} 暂未适配，敬请期待后续版本更新。";
-
-        [YamlIgnore]
-        public bool NotAdaptedAllowContinue => NotAdapted?.AllowContinue ?? false;
     }
 
     public class NotAdaptedConfig

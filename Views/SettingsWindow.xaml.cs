@@ -44,7 +44,26 @@ namespace SmartDeployTool.Views
 
         private void CleanupDriverButton_Click(object sender, RoutedEventArgs e)
         {
-            DriverUninstallHelper.UninstallPawnIO(_appConfigProvider);
+            var confirm = CustomDialogWindow.ShowConfirm(
+                "确定要卸载 PawnIO 驱动吗？\n\n卸载后硬件监控功能将无法使用，直到重新安装驱动。",
+                "卸载驱动");
+
+            if (!confirm) return;
+
+            var result = DriverUninstallHelper.UninstallPawnIO(_appConfigProvider);
+
+            switch (result.Status)
+            {
+                case DriverUninstallStatus.Success:
+                    CustomDialogWindow.ShowInfo("驱动卸载程序已启动，请按照提示完成卸载。", "卸载驱动");
+                    break;
+                case DriverUninstallStatus.NotFound:
+                    CustomDialogWindow.ShowWarning("未找到 PawnIO 驱动卸载程序，可能驱动未安装或已被卸载。", "卸载驱动");
+                    break;
+                case DriverUninstallStatus.Failed:
+                    CustomDialogWindow.ShowError($"卸载驱动失败: {result.ErrorMessage}", "错误");
+                    break;
+            }
         }
     }
 }

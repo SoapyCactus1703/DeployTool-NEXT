@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using SmartDeployTool.Constants;
 using SmartDeployTool.Models;
 
 namespace SmartDeployTool.Services
@@ -104,7 +105,7 @@ namespace SmartDeployTool.Services
 
         private async Task<InstallResult> InstallWithRetryAsync(SoftwareInfo item, Func<SoftwareInfo, CancellationToken, Task<InstallResult>> installFunc, CancellationToken ct)
         {
-            const int maxRetries = 2;
+            const int maxRetries = AppConstants.Install.MaxRetries;
             InstallResult result = await installFunc(item, ct).ConfigureAwait(false);
 
             if (result.Status == InstallStatus.Failed && maxRetries > 0)
@@ -114,7 +115,7 @@ namespace SmartDeployTool.Services
                     if (ct.IsCancellationRequested) break;
 
                     Log($"↻ 重试 ({attempt}/{maxRetries}): {item.Name}");
-                    await Task.Delay(2000, ct).ConfigureAwait(false);
+                    await Task.Delay(AppConstants.Install.RetryDelayMs, ct).ConfigureAwait(false);
                     result = await installFunc(item, ct).ConfigureAwait(false);
 
                     if (result.Status != InstallStatus.Failed) break;

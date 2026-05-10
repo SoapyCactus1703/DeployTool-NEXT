@@ -20,16 +20,10 @@ namespace SmartDeployTool.Helpers
         private static extern IntPtr GetForegroundWindow();
 
         private const int IME_CMODE_ALPHANUMERIC = 0x0000;
-        private const int IME_CMODE_NATIVE = 0x0001;
 
         public static void SetEnglishInputMethod()
         {
             SetInputMode(IME_CMODE_ALPHANUMERIC);
-        }
-
-        public static void SetChineseInputMethod()
-        {
-            SetInputMode(IME_CMODE_NATIVE);
         }
 
         private static void SetInputMode(int conversionMode)

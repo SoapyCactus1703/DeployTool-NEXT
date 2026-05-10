@@ -31,6 +31,8 @@ namespace SmartDeployTool.Services
         private enum SymbolicLinkType { File = 0, Directory = 1 }
 
         private const uint KF_FLAG_DONT_VERIFY = 0x00004000;
+        private const int SHCNE_UPDATEDIR = 0x8000000;
+        private const uint SHCNF_FLUSH = 0x1000;
 
         private static readonly Guid FOLDERID_Desktop = new("B4BFCC3A-DB2C-424C-B029-7FE99A87C641");
         private static readonly Guid FOLDERID_Documents = new("FDD39AD0-238F-46AF-ADB4-6C85480369C7");
@@ -80,8 +82,9 @@ namespace SmartDeployTool.Services
                     ntfsAvailable = false;
                 }
             }
-            catch
+            catch (Exception ex)
             {
+                _logService.LogWarning($"检测NTFS格式失败: {ex.Message}");
                 ntfsAvailable = false;
             }
 
@@ -99,7 +102,7 @@ namespace SmartDeployTool.Services
                 return result;
             }
 
-            SHChangeNotify(0x8000000, 0x1000, IntPtr.Zero, IntPtr.Zero);
+            SHChangeNotify(SHCNE_UPDATEDIR, SHCNF_FLUSH, IntPtr.Zero, IntPtr.Zero);
 
             result.Success = result.Folders.Exists(f => f.Success);
             return result;
@@ -137,7 +140,10 @@ namespace SmartDeployTool.Services
                     var dir = new DirectoryInfo(targetPath);
                     dir.Attributes |= FileAttributes.ReadOnly;
                 }
-                catch { }
+                catch (Exception ex)
+                {
+                    _logService.LogWarning($"设置目录属性失败: {ex.Message}");
+                }
 
                 var folderId = mapping.KnownFolderId;
                 int hr = SHSetKnownFolderPath(ref folderId, 0, IntPtr.Zero, targetPath);
@@ -251,7 +257,10 @@ namespace SmartDeployTool.Services
                 var iniFi = new FileInfo(iniPath);
                 iniFi.Attributes = FileAttributes.Hidden | FileAttributes.System;
             }
-            catch { }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"设置desktop.ini属性失败: {ex.Message}");
+            }
         }
     }
 

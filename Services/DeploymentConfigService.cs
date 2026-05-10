@@ -290,7 +290,7 @@ namespace SmartDeployTool.Services
                         {
                             foreach (var opt in item.Optional.Options)
                             {
-                                ResolveOptionalOptionRef(opt);
+                                ResolveOptionRef(opt);
                             }
                         }
 

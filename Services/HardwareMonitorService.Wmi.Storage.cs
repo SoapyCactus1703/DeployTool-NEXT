@@ -6,6 +6,7 @@ using System.Management;
 using System.Net.NetworkInformation;
 using System.Runtime.Versioning;
 using Microsoft.Win32;
+using SmartDeployTool.Models;
 
 namespace SmartDeployTool.Services
 {

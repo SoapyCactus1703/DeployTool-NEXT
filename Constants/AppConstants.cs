@@ -169,6 +169,8 @@ namespace SmartDeployTool.Constants
             public const int MinTimeoutSeconds = 30;
             public const int MsAppsTimeoutSeconds = 120;
             public const int ErrorExitCode = -1;
+            public const int MaxRetries = 2;
+            public const int RetryDelayMs = 2000;
         }
 
         public static class PawnIO

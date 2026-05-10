@@ -1,33 +1,17 @@
 using System;
-using System.ComponentModel;
-using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using System.Windows.Input;
+using SmartDeployTool.Models;
 
 namespace SmartDeployTool.ViewModels
 {
-    public class ViewModelBase : INotifyPropertyChanged, IDisposable
+    public class ViewModelBase : ObservableObject, IDisposable
     {
-        public event PropertyChangedEventHandler? PropertyChanged;
-
         private static Action<Exception>? _globalExceptionHandler;
 
         public static void SetGlobalExceptionHandler(Action<Exception> handler)
         {
             _globalExceptionHandler = handler;
-        }
-
-        protected virtual void OnPropertyChanged([CallerMemberName] string? propertyName = null)
-        {
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-        }
-
-        protected bool SetProperty<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
-        {
-            if (EqualityComparer<T>.Default.Equals(field, value)) return false;
-            field = value;
-            OnPropertyChanged(propertyName);
-            return true;
         }
 
         internal static void HandleException(Exception ex)

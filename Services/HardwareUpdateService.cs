@@ -59,6 +59,8 @@ namespace SmartDeployTool.Services
 
         private async void UpdateTimer_Elapsed(object? sender, System.Timers.ElapsedEventArgs e)
         {
+            if (_disposed) return;
+
             try
             {
                 await UpdateHardwareDataAsync();

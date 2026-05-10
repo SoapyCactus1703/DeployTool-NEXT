@@ -8,17 +8,26 @@ namespace SmartDeployTool.Services
     [SupportedOSPlatform("windows")]
     public partial class DeploymentConfigService
     {
+        private void ResolveRef(string? refKey, Action<RegistryItem> apply)
+        {
+            if (string.IsNullOrEmpty(refKey)) return;
+            if (_registry.TryGetValue(refKey, out var regItem))
+            {
+                apply(regItem);
+            }
+        }
+
         private void ResolvePlanRefs(DeploymentPlan plan)
         {
             if (plan.MsApps?.Apps != null)
             {
                 foreach (var app in plan.MsApps.Apps)
                 {
-                    if (!string.IsNullOrEmpty(app.Ref) && _registry.TryGetValue(app.Ref, out var regItem))
+                    ResolveRef(app.Ref, reg =>
                     {
-                        app.Name = regItem.Name;
-                        app.Directory = regItem.Directory ?? app.Directory;
-                    }
+                        app.Name = reg.Name;
+                        app.Directory = reg.Directory ?? app.Directory;
+                    });
                 }
             }
 
@@ -26,12 +35,12 @@ namespace SmartDeployTool.Services
             {
                 foreach (var sw in plan.Software)
                 {
-                    if (!string.IsNullOrEmpty(sw.Ref) && _registry.TryGetValue(sw.Ref, out var regItem))
+                    ResolveRef(sw.Ref, reg =>
                     {
-                        sw.Name = regItem.Name;
-                        sw.Category = regItem.Category;
-                        sw.File = regItem.File;
-                    }
+                        sw.Name = reg.Name;
+                        sw.Category = reg.Category;
+                        sw.File = reg.File;
+                    });
                 }
             }
 
@@ -58,38 +67,37 @@ namespace SmartDeployTool.Services
             if (item?.Options == null) return;
             foreach (var opt in item.Options)
             {
-                ResolveOptionalOptionRef(opt);
+                ResolveOptionRef(opt);
             }
         }
 
-        private void ResolveOptionalOptionRef(OptionalOption opt)
+        private void ResolveOptionRef(OptionalOption opt)
         {
-            if (string.IsNullOrEmpty(opt.Ref)) return;
-            if (_registry.TryGetValue(opt.Ref, out var regItem))
+            ResolveRef(opt.Ref, reg =>
             {
-                opt.Name = regItem.Name;
-                opt.Category = regItem.Category;
-                opt.File = regItem.File;
-                opt.RequiresActivation = regItem.RequiresActivation;
-            }
+                opt.Name = reg.Name;
+                opt.Category = reg.Category;
+                opt.File = reg.File;
+                opt.RequiresActivation = reg.RequiresActivation;
+            });
         }
 
         private void ResolveStepItemRefs(StepItem? step)
         {
             if (step == null) return;
 
-            if (!string.IsNullOrEmpty(step.Ref) && _registry.TryGetValue(step.Ref, out var regItem))
+            ResolveRef(step.Ref, reg =>
             {
-                step.Name = regItem.Name;
-                step.Category = regItem.Category;
-                step.File = regItem.File;
-            }
+                step.Name = reg.Name;
+                step.Category = reg.Category;
+                step.File = reg.File;
+            });
 
             if (step.Options != null)
             {
                 foreach (var opt in step.Options)
                 {
-                    ResolveOptionalOptionRef(opt);
+                    ResolveOptionRef(opt);
                 }
             }
         }
@@ -115,13 +123,13 @@ namespace SmartDeployTool.Services
             if (items == null) return;
             foreach (var item in items)
             {
-                if (!string.IsNullOrEmpty(item.Ref) && _registry.TryGetValue(item.Ref, out var regItem))
+                ResolveRef(item.Ref, reg =>
                 {
-                    item.Name = regItem.Name;
-                    item.Category = regItem.Category;
-                    item.File = !string.IsNullOrEmpty(regItem.File) ? regItem.File : regItem.Directory ?? regItem.File;
-                    item.InstallerType = regItem.InstallerType;
-                }
+                    item.Name = reg.Name;
+                    item.Category = reg.Category;
+                    item.File = !string.IsNullOrEmpty(reg.File) ? reg.File : reg.Directory ?? reg.File;
+                    item.InstallerType = reg.InstallerType;
+                });
             }
         }
 
@@ -130,13 +138,13 @@ namespace SmartDeployTool.Services
             if (group?.Options == null) return;
             foreach (var opt in group.Options)
             {
-                if (!string.IsNullOrEmpty(opt.Ref) && _registry.TryGetValue(opt.Ref, out var regItem))
+                ResolveRef(opt.Ref, reg =>
                 {
-                    opt.Name = regItem.Name;
-                    opt.Category = regItem.Category;
-                    opt.File = regItem.File;
-                    opt.RequiresActivation = regItem.RequiresActivation;
-                }
+                    opt.Name = reg.Name;
+                    opt.Category = reg.Category;
+                    opt.File = reg.File;
+                    opt.RequiresActivation = reg.RequiresActivation;
+                });
             }
         }
     }

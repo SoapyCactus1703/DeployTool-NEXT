@@ -6,6 +6,7 @@ using System.Runtime.Versioning;
 using System.Text.RegularExpressions;
 using Microsoft.Win32;
 using SmartDeployTool.Constants;
+using SmartDeployTool.Models;
 using SmartDeployTool.Helpers;
 
 namespace SmartDeployTool.Services

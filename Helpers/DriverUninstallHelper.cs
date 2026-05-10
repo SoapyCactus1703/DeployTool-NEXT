@@ -1,8 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Runtime.Versioning;
-using SmartDeployTool.Controls;
 using SmartDeployTool.Services;
 
 namespace SmartDeployTool.Helpers
@@ -10,50 +10,65 @@ namespace SmartDeployTool.Helpers
     [SupportedOSPlatform("windows")]
     public static class DriverUninstallHelper
     {
-        public static void UninstallPawnIO(IAppConfigProvider? appConfigProvider)
+        public static DriverUninstallResult UninstallPawnIO(IAppConfigProvider? appConfigProvider)
         {
-            var confirm = CustomDialogWindow.ShowConfirm(
-                "确定要卸载 PawnIO 驱动吗？\n\n卸载后硬件监控功能将无法使用，直到重新安装驱动。",
-                "卸载驱动");
+            var uninstallPaths = appConfigProvider?.PawnIOUninstallPaths ??
+                new List<string> { @"C:\Program Files\PawnIO\uninstall.exe", @"C:\Program Files (x86)\PawnIO\uninstall.exe" };
 
-            if (!confirm) return;
+            string? foundPath = null;
+            foreach (var path in uninstallPaths)
+            {
+                if (File.Exists(path))
+                {
+                    foundPath = path;
+                    break;
+                }
+            }
+
+            if (foundPath == null)
+            {
+                return DriverUninstallResult.NotFound();
+            }
 
             try
             {
-                var uninstallPaths = appConfigProvider?.PawnIOUninstallPaths ??
-                    new List<string> { @"C:\Program Files\PawnIO\uninstall.exe", @"C:\Program Files (x86)\PawnIO\uninstall.exe" };
-
-                string? foundPath = null;
-                foreach (var path in uninstallPaths)
+                var psi = new ProcessStartInfo
                 {
-                    if (File.Exists(path))
-                    {
-                        foundPath = path;
-                        break;
-                    }
-                }
-
-                if (foundPath != null)
-                {
-                    var psi = new ProcessStartInfo
-                    {
-                        FileName = foundPath,
-                        Arguments = "-uninstall -silent",
-                        UseShellExecute = true,
-                        Verb = "runas"
-                    };
-                    using (Process.Start(psi)) { }
-                    CustomDialogWindow.ShowInfo("驱动卸载程序已启动，请按照提示完成卸载。", "卸载驱动");
-                }
-                else
-                {
-                    CustomDialogWindow.ShowWarning("未找到 PawnIO 驱动卸载程序，可能驱动未安装或已被卸载。", "卸载驱动");
-                }
+                    FileName = foundPath,
+                    Arguments = "-uninstall -silent",
+                    UseShellExecute = true,
+                    Verb = "runas"
+                };
+                using (Process.Start(psi)) { }
+                return DriverUninstallResult.Success();
             }
-            catch (System.Exception ex)
+            catch (Exception ex)
             {
-                CustomDialogWindow.ShowError($"卸载驱动失败: {ex.Message}", "错误");
+                return DriverUninstallResult.Failed(ex.Message);
             }
         }
+    }
+
+    public class DriverUninstallResult
+    {
+        public DriverUninstallStatus Status { get; }
+        public string? ErrorMessage { get; }
+
+        private DriverUninstallResult(DriverUninstallStatus status, string? errorMessage = null)
+        {
+            Status = status;
+            ErrorMessage = errorMessage;
+        }
+
+        public static DriverUninstallResult Success() => new(DriverUninstallStatus.Success);
+        public static DriverUninstallResult NotFound() => new(DriverUninstallStatus.NotFound);
+        public static DriverUninstallResult Failed(string message) => new(DriverUninstallStatus.Failed, message);
+    }
+
+    public enum DriverUninstallStatus
+    {
+        Success,
+        NotFound,
+        Failed
     }
 }

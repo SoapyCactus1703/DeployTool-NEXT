@@ -22,33 +22,6 @@ namespace SmartDeployTool.Helpers
                 KeySize);
         }
 
-        public static string Encrypt(string plainText, string password)
-        {
-            if (string.IsNullOrEmpty(plainText))
-                throw new ArgumentException("明文不能为空", nameof(plainText));
-            if (string.IsNullOrEmpty(password))
-                throw new ArgumentException("密码不能为空", nameof(password));
-
-            var salt = RandomNumberGenerator.GetBytes(SaltSize);
-            var nonce = RandomNumberGenerator.GetBytes(NonceSize);
-            var key = DeriveKeyFromPassword(password, salt);
-
-            var plainBytes = Encoding.UTF8.GetBytes(plainText);
-            var cipherBytes = new byte[plainBytes.Length];
-            var tag = new byte[TagSize];
-
-            using var aesGcm = new AesGcm(key, TagSize);
-            aesGcm.Encrypt(nonce, plainBytes, cipherBytes, tag);
-
-            var result = new byte[SaltSize + NonceSize + TagSize + cipherBytes.Length];
-            Buffer.BlockCopy(salt, 0, result, 0, SaltSize);
-            Buffer.BlockCopy(nonce, 0, result, SaltSize, NonceSize);
-            Buffer.BlockCopy(tag, 0, result, SaltSize + NonceSize, TagSize);
-            Buffer.BlockCopy(cipherBytes, 0, result, SaltSize + NonceSize + TagSize, cipherBytes.Length);
-
-            return Convert.ToBase64String(result);
-        }
-
         public static byte[] DecryptToBytes(string cipherText, string password)
         {
             if (string.IsNullOrEmpty(cipherText))

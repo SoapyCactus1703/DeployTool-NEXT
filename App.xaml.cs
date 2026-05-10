@@ -17,9 +17,11 @@ namespace SmartDeployTool
 
         public IServiceProvider? ServiceProvider => _serviceProvider;
 
+        private const string DisableStylusAndTouchSwitch = "Switch.System.Windows.Input.Stylus.DisableStylusAndTouchSupport";
+
         static App()
         {
-            AppContext.SetSwitch("Switch.System.Windows.Input.Stylus.DisableStylusAndTouchSupport", true);
+            AppContext.SetSwitch(DisableStylusAndTouchSwitch, true);
         }
 
         protected override void OnStartup(StartupEventArgs e)
@@ -112,12 +114,7 @@ namespace SmartDeployTool
             services.AddSingleton<IHardwareMonitorService, HardwareMonitorService>();
             services.AddSingleton<ISettingsService, SettingsService>();
             services.AddSingleton<ISystemOptimizationService, SystemOptimizationService>();
-            services.AddHttpClient<IUpdateService, UpdateService>(client =>
-            {
-                var config = services.BuildServiceProvider().GetRequiredService<IAppConfigProvider>();
-                client.DefaultRequestHeaders.Add("User-Agent", config.UserAgent);
-                client.Timeout = TimeSpan.FromMinutes(config.HttpTimeoutMinutes);
-            });
+            services.AddHttpClient<IUpdateService, UpdateService>();
             services.AddSingleton<INetworkConfigService, NetworkConfigService>();
             services.AddSingleton<IDeploymentConfigService, DeploymentConfigService>();
             services.AddSingleton<IConfigValidationService, ConfigValidationService>();

@@ -112,7 +112,7 @@ namespace SmartDeployTool.Services
 
         public void ShowDeploymentDetailDialog(string planName, List<SoftwareDisplayItem> items)
         {
-            var viewModel = new ViewModels.DeploymentDetailViewModel(planName, items);
+            var viewModel = ActivatorUtilities.CreateInstance<DeploymentDetailViewModel>(_serviceProvider, planName, items);
             var detailDialog = new Views.DeploymentDetailDialog(viewModel);
             detailDialog.Owner = GetMainWindow();
             detailDialog.ShowDialog();
