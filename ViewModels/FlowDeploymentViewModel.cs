@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows.Input;
+using SmartDeployTool.Constants;
 using SmartDeployTool.Models;
 using SmartDeployTool.Services;
 
@@ -78,16 +79,16 @@ namespace SmartDeployTool.ViewModels
                 UserSelections["migrate_users"] = "false";
             }
 
-            InitializeOptionalSelection("browser", _plan.Optional?.Browser);
-            InitializeOptionalSelection("wps", _plan.Optional?.Wps);
-            InitializeOptionalSelection("input_method", _plan.Optional?.InputMethod);
+            InitializeOptionalSelection(AppConstants.ComponentKeys.Browser, _plan.Optional?.Browser);
+            InitializeOptionalSelection(AppConstants.ComponentKeys.Wps, _plan.Optional?.Wps);
+            InitializeOptionalSelection(AppConstants.ComponentKeys.InputMethod, _plan.Optional?.InputMethod);
 
             if (_plan.Optional?.Driver != null)
             {
                 InitializeDriverSelection();
             }
 
-            InitializeStepSelection("security", _plan.FinalSteps?.Security);
+            InitializeStepSelection(AppConstants.ComponentKeys.Security, _plan.FinalSteps?.Security);
         }
 
         private void InitializeOptionalSelection(string key, OptionalItemBase? optionalItem)
@@ -122,11 +123,11 @@ namespace SmartDeployTool.ViewModels
 
             if (driverSupport.CanInstall)
             {
-                UserSelections["driver"] = "不安装驱动";
+                UserSelections[AppConstants.ComponentKeys.Driver] = "不安装驱动";
             }
             else
             {
-                UserSelections["driver"] = "不安装驱动";
+                UserSelections[AppConstants.ComponentKeys.Driver] = "不安装驱动";
             }
         }
 
@@ -144,22 +145,22 @@ namespace SmartDeployTool.ViewModels
                 groups.Add(("migrate_users", _plan.MigrateUsers.Prompt ?? "是否迁移用户文件夹至D盘？", new List<string> { "启用迁移" }, 0, false, "", false, ""));
             }
 
-            AddOptionalGroup(groups, "browser", _plan.Optional?.Browser);
-            AddOptionalGroup(groups, "wps", _plan.Optional?.Wps);
-            AddOptionalGroup(groups, "input_method", _plan.Optional?.InputMethod);
+            AddOptionalGroup(groups, AppConstants.ComponentKeys.Browser, _plan.Optional?.Browser);
+            AddOptionalGroup(groups, AppConstants.ComponentKeys.Wps, _plan.Optional?.Wps);
+            AddOptionalGroup(groups, AppConstants.ComponentKeys.InputMethod, _plan.Optional?.InputMethod);
 
             if (_plan.Optional?.Driver != null)
             {
                 var driverSupport = GetDriverSupport();
 
                 var driverOptions = driverSupport.CanInstall
-                    ? new List<string> { "安装驱动", "不安装驱动" }
+                    ? new List<string> { AppConstants.Drivers.InstallDriverOption, AppConstants.Drivers.SkipDriverOption }
                     : new List<string> { "不支持" };
 
-                groups.Add(("driver", _plan.Optional.Driver.Prompt ?? "显卡驱动", driverOptions, 0, true, driverSupport.StatusMessage, driverSupport.CanInstall, driverSupport.RecommendedDriver ?? ""));
+                groups.Add((AppConstants.ComponentKeys.Driver, _plan.Optional.Driver.Prompt ?? "显卡驱动", driverOptions, 0, true, driverSupport.StatusMessage, driverSupport.CanInstall, driverSupport.RecommendedDriver ?? ""));
             }
 
-            AddStepGroup(groups, "security", _plan.FinalSteps?.Security);
+            AddStepGroup(groups, AppConstants.ComponentKeys.Security, _plan.FinalSteps?.Security);
 
             return (groups.Count > 0, groups);
         }
@@ -199,16 +200,16 @@ namespace SmartDeployTool.ViewModels
                 OptionGroups.Add(group);
             }
 
-            AddOptionalOptionGroup("browser", _plan.Optional?.Browser);
-            AddOptionalOptionGroup("wps", _plan.Optional?.Wps);
-            AddOptionalOptionGroup("input_method", _plan.Optional?.InputMethod);
+            AddOptionalOptionGroup(AppConstants.ComponentKeys.Browser, _plan.Optional?.Browser);
+            AddOptionalOptionGroup(AppConstants.ComponentKeys.Wps, _plan.Optional?.Wps);
+            AddOptionalOptionGroup(AppConstants.ComponentKeys.InputMethod, _plan.Optional?.InputMethod);
 
             if (_plan.Optional?.Driver != null)
             {
                 AddDriverOptionGroup();
             }
 
-            AddStepOptionGroup("security", _plan.FinalSteps?.Security);
+            AddStepOptionGroup(AppConstants.ComponentKeys.Security, _plan.FinalSteps?.Security);
         }
 
         private void AddDriverOptionGroup()
@@ -216,12 +217,12 @@ namespace SmartDeployTool.ViewModels
             var driverSupport = GetDriverSupport();
 
             var driverOptions = driverSupport.CanInstall
-                ? new List<string> { "不安装驱动", "安装驱动" }
+                ? new List<string> { AppConstants.Drivers.SkipDriverOption, AppConstants.Drivers.InstallDriverOption }
                 : new List<string> { "不支持" };
 
             var group = new OptionGroupViewModel
             {
-                Key = "driver",
+                Key = AppConstants.ComponentKeys.Driver,
                 Prompt = _plan.Optional!.Driver!.Prompt ?? "显卡驱动",
                 Type = OptionType.DriverComboBox,
                 DriverStatus = driverSupport.StatusMessage,
@@ -235,15 +236,15 @@ namespace SmartDeployTool.ViewModels
                 if (e.PropertyName == nameof(OptionGroupViewModel.SelectedIndex) && group.SelectedIndex >= 0)
                 {
                     var selected = group.Options[group.SelectedIndex];
-                    if (selected == "安装驱动")
+                    if (selected == AppConstants.Drivers.InstallDriverOption)
                     {
-                        SetSelection("driver", driverSupport.RecommendedDriver == "6-12"
+                        SetSelection(AppConstants.ComponentKeys.Driver, driverSupport.RecommendedDriver == AppConstants.Drivers.Intel6to12GenKey
                             ? "Intel显卡驱动 (6-12代)"
                             : "Intel显卡驱动 (3-5代)");
                     }
                     else
                     {
-                        SetSelection("driver", selected);
+                        SetSelection(AppConstants.ComponentKeys.Driver, selected);
                     }
                 }
             };

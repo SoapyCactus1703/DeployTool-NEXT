@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows.Input;
+using SmartDeployTool.Constants;
 using SmartDeployTool.Models;
 using SmartDeployTool.Services;
 
@@ -153,8 +154,8 @@ namespace SmartDeployTool.ViewModels
 
             if (_driverSupport.CanInstall)
             {
-                DriverOptions.Add("不安装驱动");
-                DriverOptions.Add("安装驱动");
+                DriverOptions.Add(AppConstants.Drivers.SkipDriverOption);
+                DriverOptions.Add(AppConstants.Drivers.InstallDriverOption);
                 DriverSelectedIndex = 0;
             }
             else
@@ -183,7 +184,7 @@ namespace SmartDeployTool.ViewModels
         {
             if (_loadFailed) return;
 
-            var comboBoxKeys = new[] { "browser", "wps", "input_method", "security", "activation" };
+            var comboBoxKeys = new[] { AppConstants.ComponentKeys.Browser, AppConstants.ComponentKeys.Wps, AppConstants.ComponentKeys.InputMethod, AppConstants.ComponentKeys.Security, "activation" };
             var comboBoxSelections = new Dictionary<string, int>();
             for (var i = 0; i < _comboBoxOptions.Length; i++)
                 comboBoxSelections[comboBoxKeys[i]] = _comboBoxOptions[i].GetIndex();

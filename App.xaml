@@ -18,7 +18,6 @@
             <BooleanToVisibilityConverter x:Key="BoolToVis"/>
             <converters:InverseBooleanToVisibilityConverter x:Key="InverseBoolToVis"/>
             <converters:IndexToBoolConverter x:Key="IndexToBoolConverter"/>
-            <converters:NavIndexToBorderConverter x:Key="NavIndexToBorderConverter"/>
             <converters:IndexToVisibilityConverter x:Key="IndexToVis"/>
             <converters:DiskSizeConverter x:Key="DiskSizeConverter"/>
             <converters:RectConverter x:Key="RectConverter"/>

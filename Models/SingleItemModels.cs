@@ -1,14 +1,7 @@
-using System.Collections.Generic;
 using YamlDotNet.Serialization;
 
 namespace SmartDeployTool.Models
 {
-    public class SingleItemsConfig
-    {
-        [YamlMember(Alias = "single_items")]
-        public List<SingleItemConfig>? SingleItemsList { get; set; }
-    }
-
     public class SingleItemConfig
     {
         [YamlMember(Alias = "id")]

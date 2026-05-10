@@ -4,6 +4,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Data;
 using System.Windows.Input;
+using SmartDeployTool.Constants;
 using SmartDeployTool.Models;
 using SmartDeployTool.Services;
 
@@ -202,7 +203,7 @@ namespace SmartDeployTool.ViewModels
 
             var message = e.Status switch
             {
-                InstallStatus.Success => e.RequiresRestart ? "安装成功（需重启）" : "安装成功",
+                InstallStatus.Success => e.RequiresRestart ? "安装成功（需重启）" : AppConstants.Install.SuccessMessage,
                 InstallStatus.Failed => $"安装失败 - {e.Message}",
                 InstallStatus.Skipped => "已跳过",
                 InstallStatus.ManualRequired => "需手动解压运行",

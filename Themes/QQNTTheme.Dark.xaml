@@ -14,21 +14,9 @@
     <Color x:Key="HoverBackgroundColor">#36373C</Color>
     <Color x:Key="ToggleOffColor">#3C3D42</Color>
     <Color x:Key="ToggleOnColor">#4DA3FF</Color>
-    <Color x:Key="DisabledColor">#4A4B50</Color>
-    <Color x:Key="DisabledTextColor">#6B6C71</Color>
-    <Color x:Key="ProgressBarBackgroundColor">#3C3D42</Color>
-    <Color x:Key="InputBorderBrushColor">#4A4B50</Color>
-    <Color x:Key="InputFocusBorderColor">#4DA3FF</Color>
     <Color x:Key="OverlayBackgroundColor">#B3000000</Color>
     <Color x:Key="NavSelectedBackgroundColor">#1A3A5C</Color>
     <Color x:Key="NavSelectedTextColor">#4DA3FF</Color>
-    <Color x:Key="LogInfoColor">#9B9DA1</Color>
-    <Color x:Key="LogWarningColor">#FBBF24</Color>
-    <Color x:Key="LogErrorColor">#F87171</Color>
-    <Color x:Key="LogSuccessColor">#34D399</Color>
-    <Color x:Key="TemperatureNormalColor">#34D399</Color>
-    <Color x:Key="TemperatureWarningColor">#FBBF24</Color>
-    <Color x:Key="TemperatureDangerColor">#F87171</Color>
     <Color x:Key="OnAccentTextColor">#FFFFFF</Color>
     <Color x:Key="StatusLabelTextColor">#FFFFFF</Color>
 
@@ -44,25 +32,12 @@
     <SolidColorBrush x:Key="HoverBackgroundBrush" Color="{StaticResource HoverBackgroundColor}"/>
     <SolidColorBrush x:Key="ToggleOffBrush" Color="{StaticResource ToggleOffColor}"/>
     <SolidColorBrush x:Key="ToggleOnBrush" Color="{StaticResource ToggleOnColor}"/>
-    <SolidColorBrush x:Key="DisabledBrush" Color="{StaticResource DisabledColor}"/>
-    <SolidColorBrush x:Key="DisabledTextBrush" Color="{StaticResource DisabledTextColor}"/>
-    <SolidColorBrush x:Key="ProgressBarBackgroundBrush" Color="{StaticResource ProgressBarBackgroundColor}"/>
-    <SolidColorBrush x:Key="InputBorderBrush" Color="{StaticResource InputBorderBrushColor}"/>
-    <SolidColorBrush x:Key="InputFocusBorderBrush" Color="{StaticResource InputFocusBorderColor}"/>
     <SolidColorBrush x:Key="OverlayBackgroundBrush" Color="{StaticResource OverlayBackgroundColor}"/>
     <SolidColorBrush x:Key="NavSelectedBackgroundBrush" Color="{StaticResource NavSelectedBackgroundColor}"/>
     <SolidColorBrush x:Key="NavSelectedTextBrush" Color="{StaticResource NavSelectedTextColor}"/>
-    <SolidColorBrush x:Key="LogInfoBrush" Color="{StaticResource LogInfoColor}"/>
-    <SolidColorBrush x:Key="LogWarningBrush" Color="{StaticResource LogWarningColor}"/>
-    <SolidColorBrush x:Key="LogErrorBrush" Color="{StaticResource LogErrorColor}"/>
-    <SolidColorBrush x:Key="LogSuccessBrush" Color="{StaticResource LogSuccessColor}"/>
-    <SolidColorBrush x:Key="TemperatureNormalBrush" Color="{StaticResource TemperatureNormalColor}"/>
-    <SolidColorBrush x:Key="TemperatureWarningBrush" Color="{StaticResource TemperatureWarningColor}"/>
-    <SolidColorBrush x:Key="TemperatureDangerBrush" Color="{StaticResource TemperatureDangerColor}"/>
     <SolidColorBrush x:Key="OnAccentTextBrush" Color="{StaticResource OnAccentTextColor}"/>
     <SolidColorBrush x:Key="StatusLabelTextBrush" Color="{StaticResource StatusLabelTextColor}"/>
 
-    <SolidColorBrush x:Key="WarningHoverBrush" Color="#E5A500"/>
     <SolidColorBrush x:Key="IconMutedBrush" Color="#8B8D92"/>
     <SolidColorBrush x:Key="DangerBackgroundBrush" Color="#3B1C1C"/>
     <SolidColorBrush x:Key="DangerBorderBrush" Color="#5C2020"/>
@@ -86,31 +61,13 @@
     <FontFamily x:Key="PrimaryFontFamily">Microsoft YaHei UI, Segoe UI, sans-serif</FontFamily>
     <FontFamily x:Key="MonospaceFontFamily">Consolas, Courier New, monospace</FontFamily>
 
-    <system:Double x:Key="CardPadding">20</system:Double>
-    <system:Double x:Key="CardMargin">16</system:Double>
-    <system:Double x:Key="ElementVerticalSpacing">16</system:Double>
-    <system:Double x:Key="NavigationIconSpacing">24</system:Double>
-
     <Thickness x:Key="CardPaddingThickness">20</Thickness>
     <Thickness x:Key="CardMarginThickness">16</Thickness>
-    <Thickness x:Key="ContentAreaPadding">32</Thickness>
 
-    <system:Double x:Key="TouchTargetMinSize">44</system:Double>
-    <system:Double x:Key="TouchButtonMinWidth">100</system:Double>
     <system:Double x:Key="TouchButtonHeight">40</system:Double>
     <system:Double x:Key="TouchControlHeight">40</system:Double>
     <Thickness x:Key="TouchControlPadding">16,10</Thickness>
     <system:Double x:Key="TouchItemSpacing">12</system:Double>
-    <system:Double x:Key="TouchNavButtonHeight">56</system:Double>
-    <system:Double x:Key="TouchIconButtonSize">36</system:Double>
-    <Thickness x:Key="TouchRadioButtonPadding">13,13</Thickness>
-    <Thickness x:Key="TouchCheckBoxPadding">12,12</Thickness>
-
-    <CornerRadius x:Key="CardCornerRadius">8</CornerRadius>
-    <CornerRadius x:Key="ButtonCornerRadius">6</CornerRadius>
-    <CornerRadius x:Key="InputCornerRadius">6</CornerRadius>
-    <CornerRadius x:Key="DialogCornerRadius">12</CornerRadius>
-    <CornerRadius x:Key="ProgressBarCornerRadius">4</CornerRadius>
 
     <DropShadowEffect x:Key="WindowShadowEffect"
                       BlurRadius="24"
@@ -122,12 +79,6 @@
                       BlurRadius="12"
                       ShadowDepth="2"
                       Opacity="0.06"
-                      Direction="270"/>
-
-    <DropShadowEffect x:Key="CardHoverShadowEffect"
-                      BlurRadius="16"
-                      ShadowDepth="4"
-                      Opacity="0.10"
                       Direction="270"/>
 
     <DropShadowEffect x:Key="MenuShadowEffect"

@@ -1,6 +1,4 @@
 using System.Collections.ObjectModel;
-using System.ComponentModel;
-using System.Runtime.CompilerServices;
 
 namespace SmartDeployTool.Models
 {
@@ -11,7 +9,7 @@ namespace SmartDeployTool.Models
         DriverComboBox
     }
 
-    public class OptionGroupViewModel : INotifyPropertyChanged
+    public class OptionGroupViewModel : ObservableObject
     {
         private int _selectedIndex;
         private bool _isChecked;
@@ -27,17 +25,13 @@ namespace SmartDeployTool.Models
         public int SelectedIndex
         {
             get => _selectedIndex;
-            set { _selectedIndex = value; OnPropertyChanged(); }
+            set => SetProperty(ref _selectedIndex, value);
         }
 
         public bool IsChecked
         {
             get => _isChecked;
-            set { _isChecked = value; OnPropertyChanged(); }
+            set => SetProperty(ref _isChecked, value);
         }
-
-        public event PropertyChangedEventHandler? PropertyChanged;
-        protected void OnPropertyChanged([CallerMemberName] string? name = null)
-            => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
     }
 }

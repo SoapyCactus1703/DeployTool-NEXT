@@ -10,11 +10,9 @@ namespace SmartDeployTool
         public static string Version => _version;
         public static string Suffix => _suffix;
         public static string Author => "带点橘子味的馒头";
-        public static string Organization => "电教处";
         public static string Description => "西林民高系统工具箱";
 
         public static string FullVersion => string.IsNullOrEmpty(Suffix) ? $"v{Version}" : $"v{Version} {Suffix}";
-        public static string DisplayVersion => $"v{Version}";
         public static string Title => $"{Description} {FullVersion}";
 
         private static string GetAssemblyVersion()

@@ -46,69 +46,15 @@ namespace SmartDeployTool.Services
                 switch (sensor.SensorType)
                 {
                     case SensorType.Load:
-                        {
-                            int priority = 0;
-                            var name = sensor.Name;
-                            var nameLower = name.ToLower();
-
-                            if (name == "CPU Total") priority = 5;
-                            else if (name == "Total") priority = 4;
-                            else if (nameLower.Contains("total") && !nameLower.Contains("core")) priority = 3;
-
-                            if (priority > cpuLoadPriority)
-                            {
-                                Interlocked.Exchange(ref _cpuLoad, sensor.Value.Value);
-                                cpuLoadPriority = priority;
-                            }
-
-                            if (nameLower.Contains("core #") || nameLower.Contains("cpu core"))
-                            {
-                                coreLoads.Add(sensor.Value.Value);
-
-                                var coreIdx = ParseCoreIndex(name);
-                                if (coreIdx >= 0 && !nameLower.Contains("total"))
-                                {
-                                    coreLoadsMap[coreIdx] = sensor.Value.Value;
-                                }
-                            }
-                        }
+                        UpdateCpuLoadSensor(sensor, ref cpuLoadPriority, coreLoads, coreLoadsMap);
                         break;
 
                     case SensorType.Temperature:
-                        temperatures.Add(sensor.Value.Value);
-                        {
-                            var name = sensor.Name.ToLower();
-                            int priority = 0;
-                            bool isIndividualCore = name.Contains("core #");
-
-                            if (name.Contains("package")) priority = 5;
-                            else if (name.Contains("tdie")) priority = 4;
-                            else if (name.Contains("average")) priority = 3;
-                            else if (name.Contains("tctl")) priority = 2;
-                            else if (!isIndividualCore && (name.Contains("cpu") || name.Contains("core"))) priority = 1;
-
-                            if (priority > cpuTempPriority)
-                            {
-                                Interlocked.Exchange(ref _cpuTemperature, sensor.Value.Value);
-                                cpuTempPriority = priority;
-                            }
-
-                            if (isIndividualCore)
-                            {
-                                var coreIdx = ParseCoreIndex(sensor.Name);
-                                if (coreIdx >= 0)
-                                {
-                                    coreTemperatures[coreIdx] = sensor.Value.Value;
-                                }
-                            }
-                        }
+                        UpdattpuTemperatureSensor(sensor, ref cpuTempPriority, temperatures, coreTemperatures);
                         break;
 
                     case SensorType.Clock:
-                        if (sensor.Name != "Bus Speed")
-                        {
-                            clocks.Add(sensor.Value.Value);
-                        }
+                        ProcessCpuClockSensor(sensor, clocks);
                         break;
 
                     case SensorType.Fan:
@@ -119,37 +65,11 @@ namespace SmartDeployTool.Services
                         break;
 
                     case SensorType.Power:
-                        {
-                            var name = sensor.Name.ToLower();
-                            int priority = 0;
-                            if (name.Contains("package") && name.Contains("cpu")) priority = 4;
-                            else if (name.Contains("package") || name.Contains("total")) priority = 3;
-                            else if (name.Contains("cores") || name.Contains("core")) priority = 2;
-                            else if (name.Contains("cpu") || name.Contains("soc")) priority = 1;
-
-                            if (priority > cpuPowerPriority && sensor.Value.Value > 0)
-                            {
-                                cpuPower = sensor.Value.Value;
-                                cpuPowerPriority = priority;
-                            }
-                        }
+                        ProcessCpuPowerSensor(sensor, ref cpuPower, ref cpuPowerPriority);
                         break;
 
                     case SensorType.Voltage:
-                        {
-                            var name = sensor.Name.ToLower();
-                            int priority = 0;
-                            if (name.Contains("vid")) priority = 4;
-                            else if (name == "cpu core" || name == "core (vid)") priority = 3;
-                            else if (name.Contains("core") && !name.Contains("memory") && !name.Contains("soc") && !name.Contains("cache")) priority = 2;
-                            else if (name.Contains("cpu") && !name.Contains("memory") && !name.Contains("soc")) priority = 1;
-
-                            if (priority > cpuVoltagePriority && sensor.Value.Value > 0 && sensor.Value.Value < 3)
-                            {
-                                cpuVoltage = sensor.Value.Value;
-                                cpuVoltagePriority = priority;
-                            }
-                        }
+                        ProcessCpuVoltageSensor(sensor, ref cpuVoltage, ref cpuVoltagePriority);
                         break;
                 }
             }
@@ -180,10 +100,108 @@ namespace SmartDeployTool.Services
             if (cpuPower > 0) Interlocked.Exchange(ref _cpuPower, cpuPower);
             if (cpuVoltage > 0) Interlocked.Exchange(ref _cpuVoltage, cpuVoltage);
 
-            UpdateCpuCoreData(coreTemperatures, coreLoadsMap);
+            UpdateCpuCoreInfo(coreTemperatures, coreLoadsMap);
         }
 
-        private void UpdateCpuCoreData(Dictionary<int, float> coreTemperatures, Dictionary<int, float> coreLoads)
+        private void UpdateCpuLoadSensor(ISensor sensor, ref int cpuLoadPriority, List<float> coreLoads, Dictionary<int, float> coreLoadsMap)
+        {
+            int priority = 0;
+            var name = sensor.Name;
+            var nameLower = name.ToLower();
+
+            if (name == "CPU Total") priority = 5;
+            else if (name == "Total") priority = 4;
+            else if (nameLower.Contains("total") && !nameLower.Contains("core")) priority = 3;
+
+            if (priority > cpuLoadPriority)
+            {
+                Interlocked.Exchange(ref _cpuLoad, sensor.Value.Value);
+                cpuLoadPriority = priority;
+            }
+
+            if (nameLower.Contains("core #") || nameLower.Contains("cpu core"))
+            {
+                coreLoads.Add(sensor.Value.Value);
+
+                var coreIdx = ParseCoreIndex(name);
+                if (coreIdx >= 0 && !nameLower.Contains("total"))
+                {
+                    coreLoadsMap[coreIdx] = sensor.Value.Value;
+                }
+            }
+        }
+
+        private void UpdattpuTemperatureSensor(ISensor sensor, ref int cpuTempPriority, List<float> temperatures, Dictionary<int, float> coreTemperatures)
+        {
+            temperatures.Add(sensor.Value.Value);
+
+            var name = sensor.Name.ToLower();
+            int priority = 0;
+            bool isIndividualCore = name.Contains("core #");
+
+            if (name.Contains("package")) priority = 5;
+            else if (name.Contains("tdie")) priority = 4;
+            else if (name.Contains("average")) priority = 3;
+            else if (name.Contains("tctl")) priority = 2;
+            else if (!isIndividualCore && (name.Contains("cpu") || name.Contains("core"))) priority = 1;
+
+            if (priority > cpuTempPriority)
+            {
+                Interlocked.Exchange(ref _cpuTemperature, sensor.Value.Value);
+                cpuTempPriority = priority;
+            }
+
+            if (isIndividualCore)
+            {
+                var coreIdx = ParseCoreIndex(sensor.Name);
+                if (coreIdx >= 0)
+                {
+                    coreTemperatures[coreIdx] = sensor.Value.Value;
+                }
+            }
+        }
+
+        private void ProcessCpuClockSensor(ISensor sensor, List<float> clocks)
+        {
+            if (sensor.Name != "Bus Speed")
+            {
+                clocks.Add(sensor.Value.Value);
+            }
+        }
+
+        private void ProcessCpuPowerSensor(ISensor sensor, ref float cpuPower, ref int cpuPowerPriority)
+        {
+            var name = sensor.Name.ToLower();
+            int priority = 0;
+            if (name.Contains("package") && name.Contains("cpu")) priority = 4;
+            else if (name.Contains("package") || name.Contains("total")) priority = 3;
+            else if (name.Contains("cores") || name.Contains("core")) priority = 2;
+            else if (name.Contains("cpu") || name.Contains("soc")) priority = 1;
+
+            if (priority > cpuPowerPriority && sensor.Value.Value > 0)
+            {
+                cpuPower = sensor.Value.Value;
+                cpuPowerPriority = priority;
+            }
+        }
+
+        private void ProcessCpuVoltageSensor(ISensor sensor, ref float cpuVoltage, ref int cpuVoltagePriority)
+        {
+            var name = sensor.Name.ToLower();
+            int priority = 0;
+            if (name.Contains("vid")) priority = 4;
+            else if (name == "cpu core" || name == "core (vid)") priority = 3;
+            else if (name.Contains("core") && !name.Contains("memory") && !name.Contains("soc") && !name.Contains("cache")) priority = 2;
+            else if (name.Contains("cpu") && !name.Contains("memory") && !name.Contains("soc")) priority = 1;
+
+            if (priority > cpuVoltagePriority && sensor.Value.Value > 0 && sensor.Value.Value < 3)
+            {
+                cpuVoltage = sensor.Value.Value;
+                cpuVoltagePriority = priority;
+            }
+        }
+
+        private void UpdateCpuCoreInfo(Dictionary<int, float> coreTemperatures, Dictionary<int, float> coreLoads)
         {
             if (coreTemperatures.Count == 0) return;
 
@@ -212,10 +230,9 @@ namespace SmartDeployTool.Services
 
         private void UpdateGpuSensors(IHardware hardware)
         {
-            float memUsed = 0;
             int gpuLoadPriority = 0;
             int gpuTempPriority = 0;
-            float load = 0, temp = 0;
+            float load = 0, temp = 0, memUsed = 0;
             float coreClock = 0, memoryClock = 0, power = 0, hotspotTemp = 0;
 
             foreach (var sensor in hardware.Sensors)
@@ -225,85 +242,28 @@ namespace SmartDeployTool.Services
                 switch (sensor.SensorType)
                 {
                     case SensorType.Load:
-                        {
-                            int priority = 0;
-                            var name = sensor.Name.ToLower();
-
-                            if (sensor.Name == "GPU Core") priority = 4;
-                            else if (sensor.Name == "D3D 3D") priority = 3;
-                            else if (name.Contains("core") && !name.Contains("memory") && !name.Contains("bus")) priority = 2;
-                            else if (name.Contains("3d") || name.Contains("compute")) priority = 1;
-
-                            if (priority > gpuLoadPriority)
-                            {
-                                load = sensor.Value.Value;
-                                gpuLoadPriority = priority;
-                            }
-                        }
+                        ProcessGpuLoadSensor(sensor, ref load, ref gpuLoadPriority);
                         break;
 
                     case SensorType.Temperature:
-                        {
-                            int priority = 0;
-                            var name = sensor.Name.ToLower();
-
-                            if (sensor.Name == "GPU Core") priority = 4;
-                            else if (name.Contains("core") && !name.Contains("hotspot") && !name.Contains("memory")) priority = 3;
-                            else if (name.Contains("gpu") && !name.Contains("hotspot") && !name.Contains("memory")) priority = 2;
-
-                            if (priority > gpuTempPriority)
-                            {
-                                temp = sensor.Value.Value;
-                                gpuTempPriority = priority;
-                            }
-
-                            if (name.Contains("hotspot"))
-                            {
-                                hotspotTemp = sensor.Value.Value;
-                            }
-                        }
+                        ProcessGpuTemperatureSensor(sensor, ref temp, ref gpuTempPriority, ref hotspotTemp);
                         break;
 
                     case SensorType.SmallData:
-                        if (sensor.Name.Contains("Used") ||
-                            sensor.Name.Contains("Memory") ||
-                            sensor.Name.Contains("Dedicated"))
-                        {
-                            memUsed = sensor.Value.Value / 1024f;
-                        }
-                        break;
                     case SensorType.Data:
-                        if (sensor.Name.Contains("Used") ||
-                            sensor.Name.Contains("Memory") ||
-                            sensor.Name.Contains("Dedicated"))
-                        {
-                            memUsed = sensor.Value.Value;
-                        }
+                        ProcessGpuMemorySensor(sensor, ref memUsed);
                         break;
 
                     case SensorType.Clock:
-                        {
-                            var name = sensor.Name.ToLower();
-                            if (name.Contains("core") && !name.Contains("memory") && !name.Contains("shader"))
-                                coreClock = sensor.Value.Value;
-                            else if (name.Contains("memory") || name.Contains("vram"))
-                                memoryClock = sensor.Value.Value;
-                        }
+                        ProcessGpuClockSensor(sensor, ref coreClock, ref memoryClock);
                         break;
 
                     case SensorType.Power:
-                        {
-                            var name = sensor.Name.ToLower();
-                            if (name.Contains("package") || name.Contains("total") || name.Contains("gpu"))
-                                power = sensor.Value.Value;
-                        }
+                        ProcessGpuPowerSensor(sensor, ref power);
                         break;
 
                     case SensorType.Fan:
-                        if (sensor.Name.Contains("GPU") || sensor.Name.Contains("Fan") || _gpuFanSpeed == 0)
-                        {
-                            Interlocked.Exchange(ref _gpuFanSpeed, sensor.Value.Value);
-                        }
+                        ProcessGpuFanSensor(sensor);
                         break;
                 }
             }
@@ -330,6 +290,90 @@ namespace SmartDeployTool.Services
                 gpuInfo.MemoryClock = memoryClock;
                 gpuInfo.PowerConsumption = power;
                 gpuInfo.HotspotTemperature = hotspotTemp;
+            }
+        }
+
+        private void ProcessGpuLoadSensor(ISensor sensor, ref float load, ref int gpuLoadPriority)
+        {
+            int priority = 0;
+            var name = sensor.Name.ToLower();
+
+            if (sensor.Name == "GPU Core") priority = 4;
+            else if (sensor.Name == "D3D 3D") priority = 3;
+            else if (name.Contains("core") && !name.Contains("memory") && !name.Contains("bus")) priority = 2;
+            else if (name.Contains("3d") || name.Contains("compute")) priority = 1;
+
+            if (priority > gpuLoadPriority)
+            {
+                load = sensor.Value.Value;
+                gpuLoadPriority = priority;
+            }
+        }
+
+        private void ProcessGpuTemperatureSensor(ISensor sensor, ref float temp, ref int gpuTempPriority, ref float hotspotTemp)
+        {
+            int priority = 0;
+            var name = sensor.Name.ToLower();
+
+            if (sensor.Name == "GPU Core") priority = 4;
+            else if (name.Contains("core") && !name.Contains("hotspot") && !name.Contains("memory")) priority = 3;
+            else if (name.Contains("gpu") && !name.Contains("hotspot") && !name.Contains("memory")) priority = 2;
+
+            if (priority > gpuTempPriority)
+            {
+                temp = sensor.Value.Value;
+                gpuTempPriority = priority;
+            }
+
+            if (name.Contains("hotspot"))
+            {
+                hotspotTemp = sensor.Value.Value;
+            }
+        }
+
+        private void ProcessGpuMemorySensor(ISensor sensor, ref float memUsed)
+        {
+            if (sensor.SensorType == SensorType.SmallData)
+            {
+                if (sensor.Name.Contains("Used") ||
+                    sensor.Name.Contains("Memory") ||
+                    sensor.Name.Contains("Dedicated"))
+                {
+                    memUsed = sensor.Value.Value / 1024f;
+                }
+            }
+            else if (sensor.SensorType == SensorType.Data)
+            {
+                if (sensor.Name.Contains("Used") ||
+                    sensor.Name.Contains("Memory") ||
+                    sensor.Name.Contains("Dedicated"))
+                {
+                    memUsed = sensor.Value.Value;
+                }
+            }
+        }
+
+        private void ProcessGpuClockSensor(ISensor sensor, ref float coreClock, ref float memoryClock)
+        {
+            var name = sensor.Name.ToLower();
+            if (name.Contains("core") && !name.Contains("memory") && !name.Contains("shader"))
+                coreClock = sensor.Value.Value;
+            else if (name.Contains("memory") || name.Contains("vram"))
+                memoryClock = sensor.Value.Value;
+        }
+
+        private void ProcessGpuPowerSensor(ISensor sensor, ref float power)
+        {
+            var name = sensor.Name.ToLower();
+            if (name.Contains("package") || name.Contains("total") || name.Contains("gpu"))
+                power = sensor.Value.Value;
+        }
+
+        private void ProcessGpuFanSensor(ISensor sensor)
+        {
+            if (sensor.Name.Contains("GPU") || sensor.Name.Contains("Fan") || _gpuFanSpeed == 0)
+            {
+                Interlocked.Exchange(ref _gpuFanSpeed, sensor.Value.Value);
             }
         }
 
@@ -390,42 +434,7 @@ namespace SmartDeployTool.Services
         {
             try
             {
-                var diskName = hardware.Name;
-                DiskInfo? matchedDisk = null;
-
-                lock (_sensorLock)
-                {
-                    foreach (var disk in _disks)
-                    {
-                        if (diskName.IndexOf(disk.Model, StringComparison.OrdinalIgnoreCase) >= 0 ||
-                            disk.Model.IndexOf(diskName, StringComparison.OrdinalIgnoreCase) >= 0)
-                        {
-                            matchedDisk = disk;
-                            break;
-                        }
-                    }
-
-                    if (matchedDisk == null)
-                    {
-                        var modelParts = diskName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-                        if (modelParts.Length > 0)
-                        {
-                            foreach (var disk in _disks)
-                            {
-                                foreach (var part in modelParts)
-                                {
-                                    if (part.Length >= 3 && disk.Model.IndexOf(part, StringComparison.OrdinalIgnoreCase) >= 0)
-                                    {
-                                        matchedDisk = disk;
-                                        break;
-                                    }
-                                }
-                                if (matchedDisk != null) break;
-                            }
-                        }
-                    }
-                }
-
+                var matchedDisk = FindMatchingDisk(hardware.Name);
                 if (matchedDisk == null) return;
 
                 float bestTemp = 0;
@@ -435,79 +444,15 @@ namespace SmartDeployTool.Services
                 {
                     if (!sensor.Value.HasValue) continue;
 
-                    switch (sensor.SensorType)
+                    if (sensor.SensorType == SensorType.Temperature)
                     {
-                        case SensorType.Temperature:
-                            {
-                                var name = sensor.Name.ToLower();
-                                int priority = 0;
-
-                                if (name.Contains("composite") || name.Contains("temperature") || name == "temperature")
-                                    priority = 5;
-                                else if (name.Contains("drive") || name.Contains("gpu"))
-                                    priority = 4;
-                                else if (name == "temperature 1" || name.Contains("core"))
-                                    priority = 3;
-                                else if (name.Contains("temperature 2") || name.Contains("sensor 1"))
-                                    priority = 2;
-                                else
-                                    priority = 1;
-
-                                if (priority > tempPriority)
-                                {
-                                    bestTemp = sensor.Value.Value;
-                                    tempPriority = priority;
-                                }
-                            }
-                            break;
-
-                        case SensorType.Throughput:
-                            {
-                                var name = sensor.Name.ToLower();
-                                if (name.Contains("read"))
-                                    matchedDisk.ReadSpeed = sensor.Value.Value;
-                                else if (name.Contains("write"))
-                                    matchedDisk.WriteSpeed = sensor.Value.Value;
-                            }
-                            break;
-
-                        case SensorType.Data:
-                            {
-                                var name = sensor.Name.ToLower();
-                                if (name.Contains("write") && (name.Contains("total") || name.Contains("host")))
-                                {
-                                    matchedDisk.TotalWritesGb = (long)sensor.Value.Value;
-                                }
-                            }
-                            break;
-
-                        case SensorType.Level:
-                            {
-                                var name = sensor.Name.ToLower();
-                                if (name.Contains("remaining") && name.Contains("life"))
-                                {
-                                    matchedDisk.RemainingLife = sensor.Value.Value;
-                                }
-                                else if (name.Contains("life") && !name.Contains("power"))
-                                {
-                                    matchedDisk.RemainingLife = sensor.Value.Value;
-                                }
-                            }
-                            break;
-
-                        case SensorType.Factor:
-                            break;
-
-                        case SensorType.TimeSpan:
-                            {
-                                var name = sensor.Name.ToLower();
-                                if (name.Contains("power") && name.Contains("hour"))
-                                {
-                                    matchedDisk.PowerOnHours = (long)sensor.Value.Value;
-                                }
-                            }
-                            break;
-                    }
+                        UpdateStorageTemperature(sensor, ref bestTemp, ref tempPriority);
+            }
+            else
+            {
+                UpdateStorageWriteAmplification(sensor, matchedDisk);
+                UpdateStorageWearLevel(sensor, matchedDisk);
+            }
                 }
 
                 if (tempPriority > 0)
@@ -523,6 +468,117 @@ namespace SmartDeployTool.Services
             catch (Exception ex)
             {
                 LogDebug($"[Storage] 更新存储传感器失败: {ex.Message}");
+            }
+        }
+
+        private DiskInfo? FindMatchingDisk(string diskName)
+        {
+            lock (_sensorLock)
+            {
+                foreach (var disk in _disks)
+                {
+                    if (diskName.IndexOf(disk.Model, StringComparison.OrdinalIgnoreCase) >= 0 ||
+                        disk.Model.IndexOf(diskName, StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        return disk;
+                    }
+                }
+
+                var modelParts = diskName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                if (modelParts.Length > 0)
+                {
+                    foreach (var disk in _disks)
+                    {
+                        foreach (var part in modelParts)
+                        {
+                            if (part.Length >= 3 && disk.Model.IndexOf(part, StringComparison.OrdinalIgnoreCase) >= 0)
+                            {
+                                return disk;
+                            }
+                        }
+                    }
+                }
+
+                return null;
+            }
+        }
+
+        private void UpdateStorageTemperature(ISensor sensor, ref float bestTemp, ref int tempPriority)
+        {
+            var name = sensor.Name.ToLower();
+            int priority = 0;
+
+            if (name.Contains("composite") || name.Contains("temperature") || name == "temperature")
+                priority = 5;
+            else if (name.Contains("drive") || name.Contains("gpu"))
+                priority = 4;
+            else if (name == "temperature 1" || name.Contains("core"))
+                priority = 3;
+            else if (name.Contains("temperature 2") || name.Contains("sensor 1"))
+                priority = 2;
+            else
+                priority = 1;
+
+            if (priority > tempPriority)
+            {
+                bestTemp = sensor.Value.Value;
+                tempPriority = priority;
+            }
+        }
+
+        private void UpdateStorageWriteAmplification(ISensor sensor, DiskInfo matchedDisk)
+        {
+            switch (sensor.SensorType)
+            {
+                case SensorType.Throughput:
+                    {
+                        var name = sensor.Name.ToLower();
+                        if (name.Contains("read"))
+                            matchedDisk.ReadSpeed = sensor.Value.Value;
+                        else if (name.Contains("write"))
+                            matchedDisk.WriteSpeed = sensor.Value.Value;
+                    }
+                    break;
+
+                case SensorType.Data:
+                    {
+                        var name = sensor.Name.ToLower();
+                        if (name.Contains("write") && (name.Contains("total") || name.Contains("host")))
+                        {
+                            matchedDisk.TotalWritesGb = (long)sensor.Value.Value;
+                        }
+                    }
+                    break;
+            }
+        }
+
+        private void UpdateStorageWearLevel(ISensor sensor, DiskInfo matchedDisk)
+        {
+            switch (sensor.SensorType)
+            {
+                case SensorType.Level:
+                    {
+                        var name = sensor.Name.ToLower();
+                        if (name.Contains("remaining") && name.Contains("life"))
+                        {
+                            matchedDisk.RemainingLife = sensor.Value.Value;
+                        }
+                        else if (name.Contains("life") && !name.Contains("power"))
+                        {
+                            matchedDisk.RemainingLife = sensor.Value.Value;
+                        }
+                    }
+                    break;
+
+                case SensorType.TimeSpan:
+                    {
+                        var name = sensor.Name.ToLower();
+                        if (name.Contains("power") && name.Contains("hour"))
+                        {
+                            matchedDisk.PowerOnHours = (long)sensor.Value.Value;
+                        }
+                    }
+                    break;
             }
         }
 

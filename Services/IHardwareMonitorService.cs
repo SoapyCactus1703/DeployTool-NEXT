@@ -1,8 +1,7 @@
 using System;
-using System.ComponentModel;
-using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using SmartDeployTool.Helpers;
+using SmartDeployTool.Models;
 
 namespace SmartDeployTool.Services
 {
@@ -83,7 +82,7 @@ namespace SmartDeployTool.Services
         string VirtualMemoryTotal { get; }
     }
 
-    public class GpuInfo : INotifyPropertyChanged
+    public class GpuInfo : ObservableObject
     {
         private string _name = "Unknown GPU";
         private float _load;
@@ -101,36 +100,34 @@ namespace SmartDeployTool.Services
         private float _powerConsumption;
         private float _hotspotTemperature;
 
-        public event PropertyChangedEventHandler? PropertyChanged;
-
         public string Name
         {
             get => _name;
-            set { _name = value; OnPropertyChanged(); }
+            set => SetProperty(ref _name, value);
         }
 
         public float Load
         {
             get => _load;
-            set { _load = value; OnPropertyChanged(); }
+            set => SetProperty(ref _load, value);
         }
 
         public float Temperature
         {
             get => _temperature;
-            set { _temperature = value; OnPropertyChanged(); }
+            set => SetProperty(ref _temperature, value);
         }
 
         public float MemoryUsed
         {
             get => _memoryUsed;
-            set { _memoryUsed = value; OnPropertyChanged(); OnPropertyChanged(nameof(MemoryFree)); }
+            set { if (SetProperty(ref _memoryUsed, value)) OnPropertyChanged(nameof(MemoryFree)); }
         }
 
         public float MemoryTotal
         {
             get => _memoryTotal;
-            set { _memoryTotal = value; OnPropertyChanged(); OnPropertyChanged(nameof(MemoryFree)); }
+            set { if (SetProperty(ref _memoryTotal, value)) OnPropertyChanged(nameof(MemoryFree)); }
         }
 
         public float MemoryFree => Math.Max(0, _memoryTotal - _memoryUsed);
@@ -138,70 +135,65 @@ namespace SmartDeployTool.Services
         public string DriverVersion
         {
             get => _driverVersion;
-            set { _driverVersion = value; OnPropertyChanged(); }
+            set => SetProperty(ref _driverVersion, value);
         }
 
         public bool IsDiscrete
         {
             get => _isDiscrete;
-            set { _isDiscrete = value; OnPropertyChanged(); }
+            set => SetProperty(ref _isDiscrete, value);
         }
 
         public int Index
         {
             get => _index;
-            set { _index = value; OnPropertyChanged(); }
+            set => SetProperty(ref _index, value);
         }
 
         public string DriverDate
         {
             get => _driverDate;
-            set { _driverDate = value; OnPropertyChanged(); }
+            set => SetProperty(ref _driverDate, value);
         }
 
         public string CurrentResolution
         {
             get => _currentResolution;
-            set { _currentResolution = value; OnPropertyChanged(); }
+            set => SetProperty(ref _currentResolution, value);
         }
 
         public int CurrentRefreshRate
         {
             get => _currentRefreshRate;
-            set { _currentRefreshRate = value; OnPropertyChanged(); }
+            set => SetProperty(ref _currentRefreshRate, value);
         }
 
         public float CoreClock
         {
             get => _coreClock;
-            set { _coreClock = value; OnPropertyChanged(); }
+            set => SetProperty(ref _coreClock, value);
         }
 
         public float MemoryClock
         {
             get => _memoryClock;
-            set { _memoryClock = value; OnPropertyChanged(); }
+            set => SetProperty(ref _memoryClock, value);
         }
 
         public float PowerConsumption
         {
             get => _powerConsumption;
-            set { _powerConsumption = value; OnPropertyChanged(); }
+            set => SetProperty(ref _powerConsumption, value);
         }
 
         public float HotspotTemperature
         {
             get => _hotspotTemperature;
-            set { _hotspotTemperature = value; OnPropertyChanged(); }
-        }
-
-        protected void OnPropertyChanged([CallerMemberName] string? propertyName = null)
-        {
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+            set => SetProperty(ref _hotspotTemperature, value);
         }
     }
 
-    public class DiskInfo : INotifyPropertyChanged
+    public class DiskInfo : ObservableObject
     {
         private string _name = string.Empty;
         private string _model = string.Empty;
@@ -223,120 +215,132 @@ namespace SmartDeployTool.Services
         private string _pnpDeviceId = string.Empty;
         private PartitionInfo[] _partitions = Array.Empty<PartitionInfo>();
 
-        public event PropertyChangedEventHandler? PropertyChanged;
-
         public string Name
         {
             get => _name;
-            set { _name = value; OnPropertyChanged(); }
+            set => SetProperty(ref _name, value);
         }
 
         public string Model
         {
             get => _model;
-            set { _model = value; OnPropertyChanged(); OnPropertyChanged(nameof(ModelText)); }
+            set { if (SetProperty(ref _model, value)) OnPropertyChanged(nameof(ModelText)); }
         }
 
         public long TotalSize
         {
             get => _totalSize;
-            set { _totalSize = value; OnPropertyChanged(); OnPropertyChanged(nameof(TotalSizeText)); }
+            set { if (SetProperty(ref _totalSize, value)) OnPropertyChanged(nameof(TotalSizeText)); }
         }
 
         public long UsedSize
         {
             get => _usedSize;
-            set { _usedSize = value; OnPropertyChanged(); }
+            set => SetProperty(ref _usedSize, value);
         }
 
         public string SerialNumber
         {
             get => _serialNumber;
-            set { _serialNumber = value; OnPropertyChanged(); }
+            set => SetProperty(ref _serialNumber, value);
         }
 
         public string InterfaceType
         {
             get => _interfaceType;
-            set { _interfaceType = value; OnPropertyChanged(); }
+            set => SetProperty(ref _interfaceType, value);
         }
 
         public string MediaType
         {
             get => _mediaType;
-            set { _mediaType = value; OnPropertyChanged(); OnPropertyChanged(nameof(IsSsd)); OnPropertyChanged(nameof(MediaTypeText)); }
+            set
+            {
+                if (SetProperty(ref _mediaType, value))
+                {
+                    OnPropertyChanged(nameof(IsSsd));
+                    OnPropertyChanged(nameof(MediaTypeText));
+                }
+            }
         }
 
         public string FirmwareRevision
         {
             get => _firmwareRevision;
-            set { _firmwareRevision = value; OnPropertyChanged(); }
+            set => SetProperty(ref _firmwareRevision, value);
         }
 
         public int PartitionCount
         {
             get => _partitionCount;
-            set { _partitionCount = value; OnPropertyChanged(); }
+            set => SetProperty(ref _partitionCount, value);
         }
 
         public float Temperature
         {
             get => _temperature;
-            set { _temperature = value; OnPropertyChanged(); OnPropertyChanged(nameof(TemperatureText)); }
+            set { if (SetProperty(ref _temperature, value)) OnPropertyChanged(nameof(TemperatureText)); }
         }
 
         public float ReadSpeed
         {
             get => _readSpeed;
-            set { _readSpeed = value; OnPropertyChanged(); }
+            set => SetProperty(ref _readSpeed, value);
         }
 
         public float WriteSpeed
         {
             get => _writeSpeed;
-            set { _writeSpeed = value; OnPropertyChanged(); }
+            set => SetProperty(ref _writeSpeed, value);
         }
 
         public string SmartStatus
         {
             get => _smartStatus;
-            set { _smartStatus = value; OnPropertyChanged(); OnPropertyChanged(nameof(SmartStatusColor)); }
+            set { if (SetProperty(ref _smartStatus, value)) OnPropertyChanged(nameof(SmartStatusColor)); }
         }
 
         public float? RemainingLife
         {
             get => _remainingLife;
-            set { _remainingLife = value; OnPropertyChanged(); OnPropertyChanged(nameof(RemainingLifeText)); }
+            set { if (SetProperty(ref _remainingLife, value)) OnPropertyChanged(nameof(RemainingLifeText)); }
         }
 
         public long? PowerOnHours
         {
             get => _powerOnHours;
-            set { _powerOnHours = value; OnPropertyChanged(); OnPropertyChanged(nameof(PowerOnHoursText)); }
+            set { if (SetProperty(ref _powerOnHours, value)) OnPropertyChanged(nameof(PowerOnHoursText)); }
         }
 
         public long? TotalWritesGb
         {
             get => _totalWritesGb;
-            set { _totalWritesGb = value; OnPropertyChanged(); OnPropertyChanged(nameof(TotalWritesText)); }
+            set { if (SetProperty(ref _totalWritesGb, value)) OnPropertyChanged(nameof(TotalWritesText)); }
         }
 
         public string DeviceId
         {
             get => _deviceId;
-            set { _deviceId = value; OnPropertyChanged(); }
+            set => SetProperty(ref _deviceId, value);
         }
 
         public string PnpDeviceId
         {
             get => _pnpDeviceId;
-            set { _pnpDeviceId = value; OnPropertyChanged(); OnPropertyChanged(nameof(IsSsd)); OnPropertyChanged(nameof(MediaTypeText)); }
+            set
+            {
+                if (SetProperty(ref _pnpDeviceId, value))
+                {
+                    OnPropertyChanged(nameof(IsSsd));
+                    OnPropertyChanged(nameof(MediaTypeText));
+                }
+            }
         }
 
         public PartitionInfo[] Partitions
         {
             get => _partitions;
-            set { _partitions = value; OnPropertyChanged(); }
+            set => SetProperty(ref _partitions, value);
         }
 
         public bool IsSsd
@@ -381,14 +385,9 @@ namespace SmartDeployTool.Services
         public string TotalWritesText => _totalWritesGb.HasValue
             ? _totalWritesGb.Value >= 1024 ? $"{_totalWritesGb.Value / 1024.0:F1} TB" : $"{_totalWritesGb.Value:F0} GB"
             : "--";
-
-        protected void OnPropertyChanged([CallerMemberName] string? propertyName = null)
-        {
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-        }
     }
 
-    public class PartitionInfo : INotifyPropertyChanged
+    public class PartitionInfo : ObservableObject
     {
         private string _driveLetter = string.Empty;
         private string _label = string.Empty;
@@ -397,55 +396,48 @@ namespace SmartDeployTool.Services
         private long _freeSize;
         private float _usedPercent;
 
-        public event PropertyChangedEventHandler? PropertyChanged;
-
         public string DriveLetter
         {
             get => _driveLetter;
-            set { _driveLetter = value; OnPropertyChanged(); }
+            set => SetProperty(ref _driveLetter, value);
         }
 
         public string Label
         {
             get => _label;
-            set { _label = value; OnPropertyChanged(); }
+            set => SetProperty(ref _label, value);
         }
 
         public long TotalSize
         {
             get => _totalSize;
-            set { _totalSize = value; OnPropertyChanged(); OnPropertyChanged(nameof(TotalSizeText)); }
+            set { if (SetProperty(ref _totalSize, value)) OnPropertyChanged(nameof(TotalSizeText)); }
         }
 
         public long UsedSize
         {
             get => _usedSize;
-            set { _usedSize = value; OnPropertyChanged(); }
+            set => SetProperty(ref _usedSize, value);
         }
 
         public long FreeSize
         {
             get => _freeSize;
-            set { _freeSize = value; OnPropertyChanged(); OnPropertyChanged(nameof(FreeSizeText)); }
+            set { if (SetProperty(ref _freeSize, value)) OnPropertyChanged(nameof(FreeSizeText)); }
         }
 
         public float UsedPercent
         {
             get => _usedPercent;
-            set { _usedPercent = value; OnPropertyChanged(); }
+            set => SetProperty(ref _usedPercent, value);
         }
 
         public string TotalSizeText => FormatHelper.FormatDiskSize(TotalSize);
         public string UsedSizeText => FormatHelper.FormatDiskSize(UsedSize);
         public string FreeSizeText => FormatHelper.FormatDiskSize(FreeSize);
-
-        protected void OnPropertyChanged([CallerMemberName] string? propertyName = null)
-        {
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-        }
     }
 
-    public class NetworkInfo : INotifyPropertyChanged
+    public class NetworkInfo : ObservableObject
     {
         private string _name = string.Empty;
         private string _adapterName = string.Empty;
@@ -460,78 +452,76 @@ namespace SmartDeployTool.Services
         private bool _dhcpEnabled;
         private string _dnsServers = "";
 
-        public event PropertyChangedEventHandler? PropertyChanged;
-
         public string Name
         {
             get => _name;
-            set { _name = value; OnPropertyChanged(); }
+            set => SetProperty(ref _name, value);
         }
 
         public string AdapterName
         {
             get => _adapterName;
-            set { _adapterName = value; OnPropertyChanged(); }
+            set => SetProperty(ref _adapterName, value);
         }
 
         public string IpAddress
         {
             get => _ipAddress;
-            set { _ipAddress = value; OnPropertyChanged(); }
+            set => SetProperty(ref _ipAddress, value);
         }
 
         public string MacAddress
         {
             get => _macAddress;
-            set { _macAddress = value; OnPropertyChanged(); }
+            set => SetProperty(ref _macAddress, value);
         }
 
         public string SubnetMask
         {
             get => _subnetMask;
-            set { _subnetMask = value; OnPropertyChanged(); }
+            set => SetProperty(ref _subnetMask, value);
         }
 
         public string Gateway
         {
             get => _gateway;
-            set { _gateway = value; OnPropertyChanged(); }
+            set => SetProperty(ref _gateway, value);
         }
 
         public float DownloadSpeed
         {
             get => _downloadSpeed;
-            set { _downloadSpeed = value; OnPropertyChanged(); }
+            set => SetProperty(ref _downloadSpeed, value);
         }
 
         public float UploadSpeed
         {
             get => _uploadSpeed;
-            set { _uploadSpeed = value; OnPropertyChanged(); }
+            set => SetProperty(ref _uploadSpeed, value);
         }
 
         public string DriverVersion
         {
             get => _driverVersion;
-            set { _driverVersion = value; OnPropertyChanged(); }
+            set => SetProperty(ref _driverVersion, value);
         }
 
         public long LinkSpeed
         {
             get => _linkSpeed;
-            set { _linkSpeed = value; OnPropertyChanged(); OnPropertyChanged(nameof(LinkSpeedText)); }
+            set { if (SetProperty(ref _linkSpeed, value)) OnPropertyChanged(nameof(LinkSpeedText)); }
         }
 
         public bool DhcpEnabled
         {
             get => _dhcpEnabled;
-            set { _dhcpEnabled = value; OnPropertyChanged(); }
+            set => SetProperty(ref _dhcpEnabled, value);
         }
 
         public string DnsServers
         {
             get => _dnsServers;
-            set { _dnsServers = value; OnPropertyChanged(); }
+            set => SetProperty(ref _dnsServers, value);
         }
 
         public string LinkSpeedText
@@ -550,11 +540,6 @@ namespace SmartDeployTool.Services
         {
             DownloadSpeed = downloadSpeed;
             UploadSpeed = uploadSpeed;
-        }
-
-        protected void OnPropertyChanged([CallerMemberName] string? propertyName = null)
-        {
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
         }
     }
 
@@ -588,7 +573,7 @@ namespace SmartDeployTool.Services
         public int RefreshRate { get; set; }
     }
 
-    public class CpuCoreInfo : INotifyPropertyChanged
+    public class CpuCoreInfo : ObservableObject
     {
         private int _coreIndex;
         private float _temperature;
@@ -602,42 +587,40 @@ namespace SmartDeployTool.Services
         private double _tempSum;
         private int _tempCount;
 
-        public event PropertyChangedEventHandler? PropertyChanged;
-
         public int CoreIndex
         {
             get => _coreIndex;
-            set { _coreIndex = value; OnPropertyChanged(); OnPropertyChanged(nameof(CoreIndexText)); }
+            set { if (SetProperty(ref _coreIndex, value)) OnPropertyChanged(nameof(CoreIndexText)); }
         }
 
         public float Temperature
         {
             get => _temperature;
-            set { _temperature = value; OnPropertyChanged(); OnPropertyChanged(nameof(TemperatureText)); }
+            set { if (SetProperty(ref _temperature, value)) OnPropertyChanged(nameof(TemperatureText)); }
         }
 
         public float Load
         {
             get => _load;
-            set { _load = value; OnPropertyChanged(); OnPropertyChanged(nameof(LoadText)); }
+            set { if (SetProperty(ref _load, value)) OnPropertyChanged(nameof(LoadText)); }
         }
 
         public float MinTemperature
         {
             get => _minTemperature;
-            set { _minTemperature = value; OnPropertyChanged(); OnPropertyChanged(nameof(MinTemperatureText)); }
+            set { if (SetProperty(ref _minTemperature, value)) OnPropertyChanged(nameof(MinTemperatureText)); }
         }
 
         public float MaxTemperature
         {
             get => _maxTemperature;
-            set { _maxTemperature = value; OnPropertyChanged(); OnPropertyChanged(nameof(MaxTemperatureText)); }
+            set { if (SetProperty(ref _maxTemperature, value)) OnPropertyChanged(nameof(MaxTemperatureText)); }
         }
 
         public float AvgTemperature
         {
             get => _avgTemperature;
-            set { _avgTemperature = value; OnPropertyChanged(); OnPropertyChanged(nameof(AvgTemperatureText)); }
+            set { if (SetProperty(ref _avgTemperature, value)) OnPropertyChanged(nameof(AvgTemperatureText)); }
         }
 
         public string CoreIndexText => $"#{_coreIndex}";
@@ -659,11 +642,6 @@ namespace SmartDeployTool.Services
             MinTemperature = _internalMinTemp;
             MaxTemperature = _internalMaxTemp;
             AvgTemperature = (float)(_tempSum / _tempCount);
-        }
-
-        protected void OnPropertyChanged([CallerMemberName] string? propertyName = null)
-        {
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
         }
     }
 }

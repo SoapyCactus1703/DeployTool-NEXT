@@ -1,6 +1,4 @@
 using System.Collections.ObjectModel;
-using System.ComponentModel;
-using System.Runtime.CompilerServices;
 
 namespace SmartDeployTool.Models
 {
@@ -40,7 +38,7 @@ namespace SmartDeployTool.Models
     /// SDIO 设备信息 - 用于驱动安装页面的设备展示
     /// 支持属性变更通知以更新 UI
     /// </summary>
-    public class SdioDeviceInfo : INotifyPropertyChanged
+    public class SdioDeviceInfo : ObservableObject
     {
         /// <summary>设备名称</summary>
         public string Name { get; set; } = string.Empty;
@@ -65,14 +63,7 @@ namespace SmartDeployTool.Models
         public bool IsSelected
         {
             get => _isSelected;
-            set
-            {
-                if (_isSelected != value)
-                {
-                    _isSelected = value;
-                    OnPropertyChanged();
-                }
-            }
+            set => SetProperty(ref _isSelected, value);
         }
 
         /// <summary>设备状态显示文本（中文）</summary>
@@ -96,14 +87,6 @@ namespace SmartDeployTool.Models
 
         /// <summary>是否可以安装驱动（只读属性）</summary>
         public bool CanInstall => MatchType == DriverMatchType.NotInstalled || MatchType == DriverMatchType.BetterMatch;
-
-        /// <summary>属性变更事件</summary>
-        public event PropertyChangedEventHandler? PropertyChanged;
-        /// <summary>触发属性变更通知</summary>
-        protected void OnPropertyChanged([CallerMemberName] string? propertyName = null)
-        {
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-        }
     }
 
     /// <summary>

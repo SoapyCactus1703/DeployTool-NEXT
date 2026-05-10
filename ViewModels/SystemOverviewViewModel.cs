@@ -1,14 +1,13 @@
 using System;
 using System.Collections.Generic;
-using System.ComponentModel;
-using System.Runtime.CompilerServices;
 using System.Windows.Input;
 using SmartDeployTool.Helpers;
+using SmartDeployTool.Models;
 using SmartDeployTool.Services;
 
 namespace SmartDeployTool.ViewModels
 {
-    public class GpuButtonInfo : INotifyPropertyChanged
+    public class GpuButtonInfo : ObservableObject
     {
         private bool _isCurrent;
 
@@ -18,20 +17,13 @@ namespace SmartDeployTool.ViewModels
         public bool IsCurrent
         {
             get => _isCurrent;
-            set { _isCurrent = value; OnPropertyChanged(); }
+            set => SetProperty(ref _isCurrent, value);
         }
-
-        public event PropertyChangedEventHandler? PropertyChanged;
 
         public GpuButtonInfo(int gpuIndex, bool isCurrent)
         {
             GpuIndex = gpuIndex;
             _isCurrent = isCurrent;
-        }
-
-        protected void OnPropertyChanged([CallerMemberName] string? propertyName = null)
-        {
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
         }
     }
 

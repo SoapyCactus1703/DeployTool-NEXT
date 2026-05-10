@@ -42,6 +42,8 @@ namespace SmartDeployTool.Constants
             public const string Intel3to5Gen = "Intel_Graphics_3-5gen";
             public const string Intel6to12GenKey = "6-12";
             public const string IntelDriverName = "Intel显卡驱动";
+            public const string SkipDriverOption = "不安装驱动";
+            public const string InstallDriverOption = "安装驱动";
             public const string SdioLogsDir = "logs";
             public const string SdioLogSearchPattern = "*_log.txt";
             public const string SdioEncoding = "GBK";
@@ -94,6 +96,7 @@ namespace SmartDeployTool.Constants
             public const string InputMethod = "input_method";
             public const string Security = "security";
             public const string Activation = "activation";
+            public const string Driver = "driver";
         }
 
         public static class PowerPlan
@@ -144,6 +147,14 @@ namespace SmartDeployTool.Constants
             public const int RetentionDays = 7;
         }
 
+        public static class Process
+        {
+            public const string CmdExe = "cmd.exe";
+            public const string PowerCfg = "powercfg";
+            public const string ArgsStopUpdateServices = "/c net stop bits && net stop wuauserv";
+            public const string ArgsStartUpdateServices = "/c net start wuauserv && net start bits";
+        }
+
         public static class Install
         {
             public const string InstallerTypeAppx = "appx";
@@ -152,6 +163,7 @@ namespace SmartDeployTool.Constants
             public const string InstallerTypeOpenTxt = "open_txt";
             public const string InstallerTypeInfDriver = "inf_driver";
             public const string InstallerTypeDefault = "nsis";
+            public const string SuccessMessage = "安装成功";
             public const int ExitCodeRebootRequired = 3010;
             public const int DefaultTimeoutSeconds = 300;
             public const int MinTimeoutSeconds = 30;

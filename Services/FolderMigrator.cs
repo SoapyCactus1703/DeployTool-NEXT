@@ -201,7 +201,7 @@ namespace SmartDeployTool.Services
             return path;
         }
 
-        private static void CopyDirectory(string sourceDir, string targetDir)
+        private void CopyDirectory(string sourceDir, string targetDir)
         {
             var source = new DirectoryInfo(sourceDir);
 
@@ -214,8 +214,8 @@ namespace SmartDeployTool.Services
                 {
                     file.CopyTo(Path.Combine(targetDir, file.Name), true);
                 }
-                catch (IOException) { }
-                catch (UnauthorizedAccessException) { }
+                catch (IOException ex) { _logService.LogWarning($"复制文件失败: {file.Name} - {ex.Message}"); }
+                catch (UnauthorizedAccessException ex) { _logService.LogWarning($"复制文件无权限: {file.Name} - {ex.Message}"); }
             }
 
             foreach (var subdir in source.GetDirectories())
