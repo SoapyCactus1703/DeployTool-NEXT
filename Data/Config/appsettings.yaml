@@ -31,9 +31,6 @@ drivers:
   sdio_single_install_arg: "-install"
   driver_360_args: "-q"
   sdio_encoding: GBK
-  intel_6to12_gen: Intel_Graphics_6-12gen
-  intel_3to5_gen: Intel_Graphics_3-5gen
-  intel_6to12_gen_key: "6-12"
   intel_driver_name: Intel显卡驱动
 
 timing:

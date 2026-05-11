@@ -57,7 +57,7 @@ namespace SmartDeployTool.Models
     public class UpdateConfig
     {
         [YamlMember(Alias = "gitee_repo")]
-        public string GiteeRepo { get; set; } = string.Empty;
+        public string GiteeRepo { get; set; } = "soapycactus1703SoapyCactus1703/DeployTool";
 
         [YamlMember(Alias = "api_base_url")]
         public string ApiBaseUrl { get; set; } = "https://gitee.com/api/v5";
@@ -118,15 +118,6 @@ namespace SmartDeployTool.Models
 
         [YamlMember(Alias = "sdio_encoding")]
         public string SdioEncoding { get; set; } = "GBK";
-
-        [YamlMember(Alias = "intel_6to12_gen")]
-        public string Intel6To12Gen { get; set; } = "Intel_Graphics_6-12gen";
-
-        [YamlMember(Alias = "intel_3to5_gen")]
-        public string Intel3To5Gen { get; set; } = "Intel_Graphics_3-5gen";
-
-        [YamlMember(Alias = "intel_6to12_gen_key")]
-        public string Intel6To12GenKey { get; set; } = "6-12";
 
         [YamlMember(Alias = "intel_driver_name")]
         public string IntelDriverName { get; set; } = "Intel显卡驱动";

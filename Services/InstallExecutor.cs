@@ -25,6 +25,7 @@ namespace SmartDeployTool.Services
         private readonly IDeploymentConfigService _configService;
         private readonly ILogService _logService;
         private readonly IAppConfigProvider _appConfigProvider;
+        private readonly IInstallStrategyResolver _strategyResolver;
         private CancellationTokenSource? _cts;
         private readonly object _ctsLock = new();
         private volatile bool _disposed;
@@ -37,11 +38,13 @@ namespace SmartDeployTool.Services
         public InstallExecutor(
             IDeploymentConfigService configService,
             ILogService logService,
-            IAppConfigProvider appConfigProvider)
+            IAppConfigProvider appConfigProvider,
+            IInstallStrategyResolver strategyResolver)
         {
             _configService = configService;
             _logService = logService;
             _appConfigProvider = appConfigProvider;
+            _strategyResolver = strategyResolver;
         }
 
         private string DataPath => _configService.GetDataPath();
@@ -121,7 +124,7 @@ namespace SmartDeployTool.Services
                         CurrentIndex = currentIndex,
                         TotalCount = totalCount,
                         CurrentStatus = InstallStatus.Running,
-                        StatusMessage = GetStatusMessage(item)
+                        StatusMessage = _strategyResolver.Resolve(item.InstallerType ?? AppConstants.Install.InstallerTypeDefault).GetStatusMessage(item)
                     };
 
                     ProgressChanged?.Invoke(this, progress);
@@ -130,15 +133,10 @@ namespace SmartDeployTool.Services
 
                     try
                     {
-                        installResult = item.InstallerType switch
-                    {
-                        AppConstants.Install.InstallerTypeAppx => await InstallWithRetryAsync(item, InstallMsAppAsync, _cts.Token).ConfigureAwait(false),
-                        AppConstants.Install.InstallerTypeBatch => await ExecuteBatchScriptAsync(item, _cts.Token).ConfigureAwait(false),
-                        AppConstants.Install.InstallerTypeMigrateUsers => await MigrateUsersAsync(item, _cts.Token).ConfigureAwait(false),
-                        AppConstants.Install.InstallerTypeOpenTxt => await OpenTextFileAsync(item, _cts.Token).ConfigureAwait(false),
-                        AppConstants.Install.InstallerTypeInfDriver => await InstallInfDriverAsync(item, _cts.Token).ConfigureAwait(false),
-                        _ => await InstallWithRetryAsync(item, InstallSoftwareAsync, _cts.Token).ConfigureAwait(false)
-                    };
+                        var strategy = _strategyResolver.Resolve(item.InstallerType ?? AppConstants.Install.InstallerTypeDefault);
+                        installResult = strategy.SupportsRetry
+                            ? await InstallProcessHelper.WithRetryAsync(item, (i, ct) => strategy.ExecuteAsync(i, DataPath, ct), Log, _cts.Token).ConfigureAwait(false)
+                            : await strategy.ExecuteAsync(item, DataPath, _cts.Token).ConfigureAwait(false);
                     }
                     catch (Exception ex)
                     {

@@ -27,19 +27,21 @@ namespace SmartDeployTool.Services
     public class DialogService : IDialogService
     {
         private readonly IServiceProvider _serviceProvider;
-        private Views.SystemDetailWindow? _systemDetailWindow;
+        private readonly IDialogViewFactory _viewFactory;
+        private System.Windows.Window? _systemDetailWindow;
 
         private System.Windows.Window? GetMainWindow() => System.Windows.Application.Current?.MainWindow;
 
-        public DialogService(IServiceProvider serviceProvider)
+        public DialogService(IServiceProvider serviceProvider, IDialogViewFactory viewFactory)
         {
             _serviceProvider = serviceProvider;
+            _viewFactory = viewFactory;
         }
 
         public void ShowFlowDeploymentDialog(DeploymentPlan plan)
         {
             var viewModel = ActivatorUtilities.CreateInstance<FlowDeploymentViewModel>(_serviceProvider, plan);
-            var dialog = new Views.FlowDeploymentDialog(viewModel);
+            var dialog = (System.Windows.Window)_viewFactory.CreateFlowDeploymentDialog(viewModel);
             dialog.Owner = GetMainWindow();
             dialog.ShowDialog();
         }
@@ -59,10 +61,8 @@ namespace SmartDeployTool.Services
                 }
 
                 var viewModel = ActivatorUtilities.CreateInstance<WpsActivationViewModel>(_serviceProvider, encryptedKeyBytes);
-                var dialog = new Views.WpsActivationDialog(viewModel)
-                {
-                    Owner = GetMainWindow()
-                };
+                var dialog = (System.Windows.Window)_viewFactory.CreateWpsActivationDialog(viewModel);
+                dialog.Owner = GetMainWindow();
                 dialog.ShowDialog();
                 
                 Array.Clear(encryptedKeyBytes, 0, encryptedKeyBytes.Length);
@@ -70,17 +70,15 @@ namespace SmartDeployTool.Services
             }
 
             var singleItemViewModel = ActivatorUtilities.CreateInstance<SingleItemViewModel>(_serviceProvider, item);
-            var normalDialog = new Views.SingleItemDialog(singleItemViewModel)
-            {
-                Owner = GetMainWindow()
-            };
+            var normalDialog = (System.Windows.Window)_viewFactory.CreateSingleItemDialog(singleItemViewModel);
+            normalDialog.Owner = GetMainWindow();
             normalDialog.ShowDialog();
         }
 
         public void ShowCustomDeploymentDialog()
         {
             var viewModel = _serviceProvider.GetRequiredService<CustomDeploymentViewModel>();
-            var dialog = new Views.CustomDeploymentDialog(viewModel);
+            var dialog = (System.Windows.Window)_viewFactory.CreateCustomDeploymentDialog(viewModel);
             dialog.Owner = GetMainWindow();
             dialog.ShowDialog();
         }
@@ -88,7 +86,7 @@ namespace SmartDeployTool.Services
         public void ShowDeploymentProgress(DeploymentPlan plan, Dictionary<string, string> userSelections)
         {
             var viewModel = ActivatorUtilities.CreateInstance<DeploymentProgressViewModel>(_serviceProvider, plan, userSelections);
-            var progressWindow = new Views.DeploymentProgressWindow(viewModel);
+            var progressWindow = (System.Windows.Window)_viewFactory.CreateDeploymentProgressWindow(viewModel);
             progressWindow.Owner = GetMainWindow();
             progressWindow.ShowDialog();
         }
@@ -97,7 +95,7 @@ namespace SmartDeployTool.Services
         {
             var viewModel = _serviceProvider.GetRequiredService<SettingsViewModel>();
             var appConfigProvider = _serviceProvider.GetRequiredService<IAppConfigProvider>();
-            var settingsWindow = new Views.SettingsWindow(viewModel, appConfigProvider);
+            var settingsWindow = (System.Windows.Window)_viewFactory.CreateSettingsWindow(viewModel, appConfigProvider);
             settingsWindow.Owner = GetMainWindow();
             settingsWindow.ShowDialog();
         }
@@ -105,7 +103,7 @@ namespace SmartDeployTool.Services
         public void ShowUpdateWindow()
         {
             var viewModel = _serviceProvider.GetRequiredService<UpdateViewModel>();
-            var updateWindow = new Views.UpdateWindow(viewModel);
+            var updateWindow = (System.Windows.Window)_viewFactory.CreateUpdateWindow(viewModel);
             updateWindow.Owner = GetMainWindow();
             updateWindow.ShowDialog();
         }
@@ -113,7 +111,7 @@ namespace SmartDeployTool.Services
         public void ShowDeploymentDetailDialog(string planName, List<SoftwareDisplayItem> items)
         {
             var viewModel = ActivatorUtilities.CreateInstance<DeploymentDetailViewModel>(_serviceProvider, planName, items);
-            var detailDialog = new Views.DeploymentDetailDialog(viewModel);
+            var detailDialog = (System.Windows.Window)_viewFactory.CreateDeploymentDetailDialog(viewModel);
             detailDialog.Owner = GetMainWindow();
             detailDialog.ShowDialog();
         }
@@ -141,11 +139,9 @@ namespace SmartDeployTool.Services
         public void ShowSystemDetailWindow()
         {
             var viewModel = _serviceProvider.GetRequiredService<SystemDetailViewModel>();
-            _systemDetailWindow = new Views.SystemDetailWindow
-            {
-                DataContext = viewModel,
-                Owner = GetMainWindow()
-            };
+            _systemDetailWindow = (System.Windows.Window)_viewFactory.CreateSystemDetailWindow();
+            _systemDetailWindow.DataContext = viewModel;
+            _systemDetailWindow.Owner = GetMainWindow();
             _systemDetailWindow.ShowDialog();
         }
 

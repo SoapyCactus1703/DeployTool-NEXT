@@ -1,12 +1,15 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using System.Windows.Threading;
 using SmartDeployTool.Constants;
 using SmartDeployTool.Helpers;
+using SmartDeployTool.Models;
 using SmartDeployTool.Services;
 
 namespace SmartDeployTool.ViewModels
@@ -16,7 +19,7 @@ namespace SmartDeployTool.ViewModels
         private readonly ISystemOptimizationService _optimizationService;
         private readonly IDialogService _dialogService;
         private readonly DispatcherTimer _refreshTimer;
-        private int _selectedPowerPlanIndex;
+        private int _selectedPowerPlanIndex = -1;
         private int _selectedAutoUpdateIndex;
         private int _selectedHibernateIndex;
         private int _selectedUacIndex;
@@ -24,6 +27,8 @@ namespace SmartDeployTool.ViewModels
         private bool _isRefreshing = false;
         private bool _isOperating;
         private CancellationTokenSource? _operationCts;
+
+        public ObservableCollection<PowerPlanInfo> AvailablePowerPlans { get; } = new();
 
         public bool IsOperating
         {
@@ -57,7 +62,7 @@ namespace SmartDeployTool.ViewModels
             {
                 if (SetProperty(ref _selectedPowerPlanIndex, value))
                 {
-                    if (_isInitialized && !_isRefreshing && !_isOperating)
+                    if (_isInitialized && !_isRefreshing && !_isOperating && value >= 0)
                     {
                         _ = SetPowerPlanAsync(value);
                     }
@@ -265,14 +270,18 @@ namespace SmartDeployTool.ViewModels
         {
             _isRefreshing = true;
 
-            var currentPlan = await _optimizationService.GetCurrentPowerPlanAsync();
-            SetProperty(ref _selectedPowerPlanIndex, currentPlan switch
+            var plans = await _optimizationService.GetAvailablePowerPlansAsync();
+            AvailablePowerPlans.Clear();
+            foreach (var plan in plans)
             {
-                "Ultimate Performance" => 0,
-                "High Performance" => 1,
-                "Power Saver" => 3,
-                _ => 2
-            }, nameof(SelectedPowerPlanIndex));
+                AvailablePowerPlans.Add(plan);
+            }
+
+            var currentPlan = await _optimizationService.GetCurrentPowerPlanAsync();
+            var currentPlanIndex = plans.FindIndex(p =>
+                p.EnglishName.Equals(currentPlan, StringComparison.OrdinalIgnoreCase));
+            if (currentPlanIndex < 0) currentPlanIndex = 0;
+            SetProperty(ref _selectedPowerPlanIndex, currentPlanIndex, nameof(SelectedPowerPlanIndex));
 
             SetProperty(ref _selectedAutoUpdateIndex, await _optimizationService.IsAutoUpdateEnabledAsync() ? 1 : 0, nameof(SelectedAutoUpdateIndex));
             SetProperty(ref _selectedHibernateIndex, await _optimizationService.IsHibernateEnabledAsync() ? 1 : 0, nameof(SelectedHibernateIndex));
@@ -287,13 +296,9 @@ namespace SmartDeployTool.ViewModels
             _isRefreshing = true;
 
             var currentPlan = await _optimizationService.GetCurrentPowerPlanAsync();
-            var newPowerIndex = currentPlan switch
-            {
-                "Ultimate Performance" => 0,
-                "High Performance" => 1,
-                "Power Saver" => 3,
-                _ => 2
-            };
+            var newPowerIndex = AvailablePowerPlans.ToList().FindIndex(p =>
+                p.EnglishName.Equals(currentPlan, StringComparison.OrdinalIgnoreCase));
+            if (newPowerIndex < 0) newPowerIndex = 0;
 
             if (_selectedPowerPlanIndex != newPowerIndex)
             {
@@ -391,14 +396,10 @@ namespace SmartDeployTool.ViewModels
 
         private async Task SetPowerPlanAsync(int index)
         {
-            var planName = index switch
-            {
-                0 => "卓越性能",
-                1 => "高性能",
-                2 => "平衡",
-                3 => "节能",
-                _ => "平衡"
-            };
+            if (index < 0 || index >= AvailablePowerPlans.Count) return;
+
+            var plan = AvailablePowerPlans[index];
+            var planName = plan.DisplayName;
 
             var isWin11 = IsWindows11();
 
@@ -425,15 +426,6 @@ namespace SmartDeployTool.ViewModels
                 }
             }
 
-            var actualPlanName = index switch
-            {
-                0 => "Ultimate Performance",
-                1 => "High Performance",
-                2 => "Balanced",
-                3 => "Power Saver",
-                _ => "Balanced"
-            };
-
             try
             {
                 _operationCts?.Cancel();
@@ -443,7 +435,7 @@ namespace SmartDeployTool.ViewModels
 
                 await RunOperationAsync(async () =>
                 {
-                    await _optimizationService.SetPowerPlanAsync(actualPlanName, ct);
+                    await _optimizationService.SetPowerPlanByGuidAsync(plan.Guid, ct);
                     _dialogService.ShowInfo($"电源计划已切换为【{planName}】！", "完成");
                 });
             }

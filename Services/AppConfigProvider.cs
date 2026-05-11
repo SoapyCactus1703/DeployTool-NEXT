@@ -37,9 +37,6 @@ namespace SmartDeployTool.Services
         string SdioSingleInstallArg { get; }
         string Driver360Args { get; }
         string SdioEncoding { get; }
-        string Intel6To12Gen { get; }
-        string Intel3To5Gen { get; }
-        string Intel6To12GenKey { get; }
         string IntelDriverName { get; }
         int HardwareUpdateIntervalMs { get; }
         int ProgressAnimationIntervalMs { get; }
@@ -77,7 +74,7 @@ namespace SmartDeployTool.Services
             return string.IsNullOrEmpty(key) ? Array.Empty<byte>() : System.Text.Encoding.UTF8.GetBytes(key);
         }
         public bool IsWpsActivationEncrypted => C.WpsActivation?.Encrypted ?? false;
-        public string GiteeRepo => C.Update?.GiteeRepo ?? AppConstants.Update.DefaultGiteeRepo;
+        public string GiteeRepo => C.Update?.GiteeRepo ?? "soapycactus1703SoapyCactus1703/DeployTool";
         public string ApiBaseUrl => C.Update?.ApiBaseUrl ?? "https://gitee.com/api/v5";
         public string ReleaseUrlTemplate => C.Update?.ReleaseUrlTemplate ?? "https://gitee.com/{0}/releases";
         public string UserAgent => C.Update?.UserAgent ?? "SmartDeployTool-Updater";
@@ -104,9 +101,6 @@ namespace SmartDeployTool.Services
         public string SdioSingleInstallArg => C.Drivers.SdioSingleInstallArg ?? "-install";
         public string Driver360Args => C.Drivers.Driver360Args ?? "-q";
         public string SdioEncoding => C.Drivers.SdioEncoding ?? "GBK";
-        public string Intel6To12Gen => C.Drivers.Intel6To12Gen ?? "Intel_Graphics_6-12gen";
-        public string Intel3To5Gen => C.Drivers.Intel3To5Gen ?? "Intel_Graphics_3-5gen";
-        public string Intel6To12GenKey => C.Drivers.Intel6To12GenKey ?? "6-12";
         public string IntelDriverName => C.Drivers.IntelDriverName ?? "Intel显卡驱动";
 
         public int HardwareUpdateIntervalMs => C.Timing.HardwareUpdateIntervalMs > 0 ? C.Timing.HardwareUpdateIntervalMs : 1000;

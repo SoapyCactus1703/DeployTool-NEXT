@@ -218,7 +218,7 @@ namespace SmartDeployTool.Models
         public string SmartStatus
         {
             get => _smartStatus;
-            set { if (SetProperty(ref _smartStatus, value)) OnPropertyChanged(nameof(SmartStatusColor)); }
+            set => SetProperty(ref _smartStatus, value);
         }
 
         public float? RemainingLife
@@ -290,14 +290,6 @@ namespace SmartDeployTool.Models
         public string TotalSizeText => FormatHelper.FormatDiskSize(_totalSize);
 
         public string TemperatureText => _temperature > 0 ? $"{(int)_temperature}°C" : "--°C";
-
-        public string SmartStatusColor => _smartStatus switch
-        {
-            "OK" => "Good",
-            "Degraded" => "Warning",
-            "Bad" => "Error",
-            _ => "Unknown"
-        };
 
         public string RemainingLifeText => _remainingLife.HasValue ? $"{_remainingLife.Value:F0}%" : "--";
 
@@ -563,6 +555,20 @@ namespace SmartDeployTool.Models
             MinTemperature = _internalMinTemp;
             MaxTemperature = _internalMaxTemp;
             AvgTemperature = (float)(_tempSum / _tempCount);
+        }
+    }
+
+    public class PowerPlanInfo
+    {
+        public string Guid { get; }
+        public string EnglishName { get; }
+        public string DisplayName { get; }
+
+        public PowerPlanInfo(string guid, string englishName, string displayName)
+        {
+            Guid = guid;
+            EnglishName = englishName;
+            DisplayName = displayName;
         }
     }
 }

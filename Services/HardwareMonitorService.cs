@@ -25,6 +25,15 @@ namespace SmartDeployTool.Services
     ///   - HardwareMonitorService.Wmi.SystemInfo.cs — WMI 查询：主板/BIOS/内存条/音频/显示器等
     ///
     /// [不拆分接口的原因] 详见 IHardwareMonitorService 的 XML 文档注释。
+    ///
+    /// [线程同步策略] 本类被定时器线程（Update）和 UI 线程（属性读取）并发访问，
+    /// 按数据类型使用不同同步机制，兼顾正确性与性能：
+    ///   - volatile：string/bool 字段 — 不可变引用类型，仅保证引用可见性，开销最低
+    ///   - Interlocked：float 字段 — 32位平台上 float 非原子类型，需原子读写
+    ///   - Volatile.Read/Write：int 字段 — int 本身原子，仅需内存屏障保证可见性
+    ///   - lock：数组字段 — 数组引用替换和内容遍历需互斥保护，防止读到不一致状态
+    ///     _sensorLock 保护 CPU/GPU/磁盘/内存条/音频/显示器数组
+    ///     _networkLock 独立保护网络数组，避免与传感器数据竞争
     /// </summary>
     [SupportedOSPlatform("windows")]
     public partial class HardwareMonitorService : IHardwareMonitorService

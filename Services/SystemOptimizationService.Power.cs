@@ -1,8 +1,11 @@
 using System;
+using System.Collections.Generic;
 using System.Runtime.Versioning;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using SmartDeployTool.Constants;
+using SmartDeployTool.Models;
 
 namespace SmartDeployTool.Services
 {
@@ -23,6 +26,52 @@ namespace SmartDeployTool.Services
 
                 await RunProcessAsync(AppConstants.Process.PowerCfg, $"/setactive {guid}", ct: ct).ConfigureAwait(false);
             }, "设置电源计划", ct).ConfigureAwait(false);
+        }
+
+        public async Task SetPowerPlanByGuidAsync(string guid, CancellationToken ct = default)
+        {
+            await _logService.SafeExecuteAsync(async () =>
+            {
+                await RunProcessAsync(AppConstants.Process.PowerCfg, $"/setactive {guid}", ct: ct).ConfigureAwait(false);
+            }, "设置电源计划", ct).ConfigureAwait(false);
+        }
+
+        public async Task<List<PowerPlanInfo>> GetAvailablePowerPlansAsync(CancellationToken ct = default)
+        {
+            return await _logService.SafeExecuteAsync(async () =>
+            {
+                var output = await RunProcessWithOutputAsync(AppConstants.Process.PowerCfg, "/list", ct).ConfigureAwait(false);
+                var plans = new List<PowerPlanInfo>();
+
+                var matches = Regex.Matches(output, @"Power Scheme GUID:\s*([a-fA-F0-9\-]+)\s+\((.+?)\)", RegexOptions.IgnoreCase);
+                foreach (Match match in matches)
+                {
+                    var guid = match.Groups[1].Value;
+                    var name = match.Groups[2].Value.Trim();
+                    var displayName = GetLocalizedDisplayName(name);
+                    plans.Add(new PowerPlanInfo(guid, name, displayName));
+                }
+
+                if (plans.Count == 0)
+                {
+                    plans.Add(new PowerPlanInfo(AppConstants.PowerPlan.Balanced, "Balanced", "平衡"));
+                }
+
+                return plans;
+            }, "获取电源计划列表", new List<PowerPlanInfo> { new(AppConstants.PowerPlan.Balanced, "Balanced", "平衡") }, ct)
+            .ConfigureAwait(false) ?? new List<PowerPlanInfo> { new(AppConstants.PowerPlan.Balanced, "Balanced", "平衡") };
+        }
+
+        private static string GetLocalizedDisplayName(string englishName)
+        {
+            return englishName.ToLowerInvariant() switch
+            {
+                "ultimate performance" => "卓越性能",
+                "high performance" => "高性能",
+                "power saver" => "节能",
+                "balanced" => "平衡",
+                _ => englishName
+            };
         }
 
         public async Task<string> GetCurrentPowerPlanAsync(CancellationToken ct = default)
@@ -60,9 +109,9 @@ namespace SmartDeployTool.Services
             {
                 var output = await RunProcessWithOutputAsync(AppConstants.Process.PowerCfg, "/a", ct).ConfigureAwait(false);
 
-                return output.Contains("休眠已启用", StringComparison.OrdinalIgnoreCase) ||
-                       (!output.Contains("Hibernation has not been enabled", StringComparison.OrdinalIgnoreCase) &&
-                        output.Contains("The hiberfile size", StringComparison.OrdinalIgnoreCase));
+                return output.Contains(AppConstants.Hibernate.EnabledChinese, StringComparison.OrdinalIgnoreCase) ||
+                       (!output.Contains(AppConstants.Hibernate.NotEnabledEnglish, StringComparison.OrdinalIgnoreCase) &&
+                        output.Contains(AppConstants.Hibernate.HiberfileSizeEnglish, StringComparison.OrdinalIgnoreCase));
             }, "查询休眠状态", false, ct).ConfigureAwait(false) || false;
         }
     }

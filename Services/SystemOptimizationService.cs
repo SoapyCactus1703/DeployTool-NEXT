@@ -16,6 +16,7 @@ namespace SmartDeployTool.Services
         Task ResetHostsFileAsync(CancellationToken ct = default);
         Task SetPowerPlanAsync(string powerPlan, CancellationToken ct = default);
         Task<string> GetCurrentPowerPlanAsync(CancellationToken ct = default);
+        Task<List<PowerPlanInfo>> GetAvailablePowerPlansAsync(CancellationToken ct = default);
         Task CleanWindowsUpdateCacheAsync(CancellationToken ct = default);
         Task FlushDnsAsync(CancellationToken ct = default);
         Task CleanThumbnailCacheAsync(CancellationToken ct = default);

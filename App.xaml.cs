@@ -121,6 +121,14 @@ namespace SmartDeployTool
             services.AddSingleton<IInstallExecutor, InstallExecutor>();
             services.AddSingleton<ICpuDetectionService, CpuDetectionService>();
             services.AddSingleton<IDialogService, DialogService>();
+            services.AddSingleton<IDialogViewFactory, DialogViewFactory>();
+            services.AddSingleton<IInstallStrategy, NsisInstallStrategy>();
+            services.AddSingleton<IInstallStrategy, AppxInstallStrategy>();
+            services.AddSingleton<IInstallStrategy, BatchInstallStrategy>();
+            services.AddSingleton<IInstallStrategy, MigrateUsersInstallStrategy>();
+            services.AddSingleton<IInstallStrategy, OpenTxtInstallStrategy>();
+            services.AddSingleton<IInstallStrategy, InfDriverInstallStrategy>();
+            services.AddSingleton<IInstallStrategyResolver, InstallStrategyResolver>();
             services.AddSingleton<IDeploymentPlanBuilder, DeploymentPlanBuilder>();
             services.AddSingleton<ISdioService, SdioService>();
             services.AddSingleton<IServerConnectionService, ServerConnectionService>();
