@@ -1,0 +1,78 @@
+Services/AppConfigProvider.cs
+  h_62d17eb767db57 77
+Constants/AppConstants.System.cs
+  h_62d17eb767db57 1-27
+Constants/AppConstants.Drivers.cs
+  h_62d17eb767db57 1-74
+Services/DialogService.cs
+  h_62d17eb767db57 30-31,35,38,44,64-65,73-74,81,89,98,106,114,142-144
+ViewModels/OptimizationViewModel.cs
+  h_62d17eb767db57 3,5,12,22,31-32,65,273-275,277-284,299-301,399,401-402,438
+Views/OptimizationPage.xaml
+  h_62d17eb767db57 105-107
+Services/SystemOptimizationService.cs
+  h_62d17eb767db57 19
+Constants/AppConstants.Deployment.cs
+  h_62d17eb767db57 1-43
+待改进技术债清单.md
+  h_62d17eb767db57 11,13,144-148,150-151
+Models/AppConfiguration.cs
+  h_62d17eb767db57 60
+Constants/AppConstants.Paths.cs
+  h_62d17eb767db57 1-30
+Services/InstallExecutor.cs
+  h_62d17eb767db57 28,41-42,47,127,136-139
+Services/IInstallStrategyResolver.cs
+  h_62d17eb767db57 1-7
+Services/DialogViewFactory.cs
+  h_62d17eb767db57 1-53
+App.xaml.cs
+  h_62d17eb767db57 124-131
+Services/MigrateUsersInstallStrategy.cs
+  h_62d17eb767db57 1-47
+Services/IDialogViewFactory.cs
+  h_62d17eb767db57 1-17
+Services/IInstallStrategy.cs
+  h_62d17eb767db57 1-14
+Services/InfDriverInstallStrategy.cs
+  h_62d17eb767db57 1-69
+Services/BatchInstallStrategy.cs
+  h_62d17eb767db57 1-41
+Services/OpenTxtInstallStrategy.cs
+  h_62d17eb767db57 1-68
+Models/HardwareModels.cs
+  h_62d17eb767db57 221,560-573
+Constants/AppConstants.UI.cs
+  h_62d17eb767db57 1-26
+Services/SystemOptimizationService.Power.cs
+  h_62d17eb767db57 2,4,8,31-76,112-114
+Services/AppxInstallStrategy.cs
+  h_62d17eb767db57 1-53
+死代码与技术债分析.md
+  h_62d17eb767db57 104,106,173,200,207,209-210,212,214-216,218,220-221,227,229,231,243,264-271,273,275,279,291,293,295-297,299,301
+Services/InstallProcessHelper.cs
+  h_62d17eb767db57 1-142
+Services/InstallStrategyResolver.cs
+  h_62d17eb767db57 1-23
+Services/NsisInstallStrategy.cs
+  h_62d17eb767db57 1-69
+Services/CpuDetectionService.cs
+  h_62d17eb767db57 5,22,135,141
+Constants/AppConstants.Deploy.cs
+  h_62d17eb767db57 1-35
+Constants/AppConstants.cs
+  h_62d17eb767db57 3
+Services/HardwareMonitorService.cs
+  h_62d17eb767db57 28-36
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.5",
+  "base_commit_sha": "e05024bb3e5a1c72e028671f42c09542bdf3b812",
+  "prompts": {},
+  "humans": {
+    "h_62d17eb767db57": {
+      "author": "西林民高电教处 <deploytool@xlmg.edu.cn>"
+    }
+  }
+}
