@@ -14,6 +14,11 @@ namespace SmartDeployTool.Services
     ///    已将 CPU/GPU/Memory/Motherboard/Storage/Network 全部启用，无论消费者只需要 CPU 还是 GPU，
     ///    底层都会拉取全部数据，拆分接口不会减少任何数据获取开销。
     ///
+    ///    换言之，LibreHardwareMonitor 的底层逻辑是"调用即全量遍历"，不存在按需获取的能力。
+    ///    本接口的 50+ 属性实质上扮演的是"数据筛选层"的角色——从底层全量数据中暴露出
+    ///    上层需要使用的子集，而非"按需拉取"的提供者。拆分接口只是将同一份全量数据
+    ///    划分到不同的"筛选窗口"，并不会改变底层全量遍历的事实。
+    ///
     /// 2. 当前只有一个定时轮询消费者（HardwareUpdateService），所有 ViewModel 通过同一个
     ///    IHardwareMonitorService 实例读取数据，拆分接口只会增加 DI 注册复杂度。
     ///
