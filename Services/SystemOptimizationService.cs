@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
@@ -7,6 +8,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using SmartDeployTool.Constants;
 using SmartDeployTool.Helpers;
+using SmartDeployTool.Models;
 
 namespace SmartDeployTool.Services
 {
@@ -15,6 +17,7 @@ namespace SmartDeployTool.Services
         Task CleanTempFilesAsync(CancellationToken ct = default);
         Task ResetHostsFileAsync(CancellationToken ct = default);
         Task SetPowerPlanAsync(string powerPlan, CancellationToken ct = default);
+        Task SetPowerPlanByGuidAsync(string guid, CancellationToken ct = default);
         Task<string> GetCurrentPowerPlanAsync(CancellationToken ct = default);
         Task<List<PowerPlanInfo>> GetAvailablePowerPlansAsync(CancellationToken ct = default);
         Task CleanWindowsUpdateCacheAsync(CancellationToken ct = default);
