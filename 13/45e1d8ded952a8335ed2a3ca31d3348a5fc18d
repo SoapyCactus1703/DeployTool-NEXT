@@ -1,0 +1,28 @@
+Services/LogService.cs
+  h_62d17eb767db57 20,110-114
+Services/HardwareMonitorService.Wmi.OsSystem.cs
+  h_62d17eb767db57 59,67,97,120,149,213,240,298,327,359,388,395,416,428,435,439,443,462,479,491,547,595,603,608,650,666,673,708,766,780,786,830,842,919
+Services/SystemOptimizationService.Power.cs
+  h_62d17eb767db57 134
+Services/HardwareMonitorService.Wmi.Storage.cs
+  h_62d17eb767db57 16,64,90,138,198,351,368,401,418,423,576
+Services/HardwareMonitorService.Wmi.cs
+  h_62d17eb767db57 31,49
+Services/InstallProcessHelper.cs
+  h_62d17eb767db57 51
+Services/HardwareMonitorService.Wmi.CpuGpu.cs
+  h_62d17eb767db57 66,80,87,127,250,267,365,392,404,412,470,497
+Services/HardwareMonitorService.cs
+  h_62d17eb767db57 45,57,60
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.5",
+  "base_commit_sha": "1345e1d8ded952a8335ed2a3ca31d3348a5fc18d",
+  "prompts": {},
+  "humans": {
+    "h_62d17eb767db57": {
+      "author": "西林民高电教处 <deploytool@xlmg.edu.cn>"
+    }
+  }
+}
