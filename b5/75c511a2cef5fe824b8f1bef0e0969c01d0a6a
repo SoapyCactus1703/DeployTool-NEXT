@@ -1,0 +1,26 @@
+Styles/Controls.xaml
+  h_62d17eb767db57 127
+ViewModels/MainViewModel.cs
+  h_62d17eb767db57 82-97
+Services/AppInitializationService.cs
+  h_62d17eb767db57 178-180,192-196,198-200
+Services/ThemeService.cs
+  h_62d17eb767db57 2,89-99,101,103-104,107-111
+Services/DialogService.cs
+  h_62d17eb767db57 41-60,63-64,66-67,77,84-85,87-89,94-95,97-98,103-104,106-107,112-113,115-116,121-122,125-126,131-132,134-135,140-141,143-144,169-170,174-175
+Controls/CustomDialogWindow.xaml.cs
+  h_62d17eb767db57 4,172-176,178-184,186,188-189
+Views/MainWindow.xaml
+  h_62d17eb767db57 161-167
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.5",
+  "base_commit_sha": "b575c511a2cef5fe824b8f1bef0e0969c01d0a6a",
+  "prompts": {},
+  "humans": {
+    "h_62d17eb767db57": {
+      "author": "西林民高电教处 <deploytool@xlmg.edu.cn>"
+    }
+  }
+}
