@@ -128,6 +128,7 @@ namespace SmartDeployTool
             services.AddSingleton<IInstallStrategy, MigrateUsersInstallStrategy>();
             services.AddSingleton<IInstallStrategy, OpenTxtInstallStrategy>();
             services.AddSingleton<IInstallStrategy, InfDriverInstallStrategy>();
+            services.AddSingleton<IInstallStrategy, ManualInstallStrategy>();
             services.AddSingleton<IInstallStrategyResolver, InstallStrategyResolver>();
             services.AddSingleton<IDeploymentPlanBuilder, DeploymentPlanBuilder>();
             services.AddSingleton<ISdioService, SdioService>();

@@ -18,7 +18,7 @@ namespace SmartDeployTool.Services
         Task ResetHostsFileAsync(CancellationToken ct = default);
         Task SetPowerPlanAsync(string powerPlan, CancellationToken ct = default);
         Task SetPowerPlanByGuidAsync(string guid, CancellationToken ct = default);
-        Task<string> GetCurrentPowerPlanAsync(CancellationToken ct = default);
+        Task<string> GetCurrentPowerPlanGuidAsync(CancellationToken ct = default);
         Task<List<PowerPlanInfo>> GetAvailablePowerPlansAsync(CancellationToken ct = default);
         Task CleanWindowsUpdateCacheAsync(CancellationToken ct = default);
         Task FlushDnsAsync(CancellationToken ct = default);
@@ -96,12 +96,6 @@ namespace SmartDeployTool.Services
         private static Task RunProcessAsync(string fileName, string arguments, bool runAs = false, CancellationToken ct = default)
         {
             return ProcessHelper.RunAsync(fileName, arguments, runAs, ct);
-        }
-
-        private static async Task<string> RunProcessWithOutputAsync(string fileName, string arguments, CancellationToken ct = default)
-        {
-            var (output, _) = await ProcessHelper.RunWithOutputAsync(fileName, arguments, ct);
-            return output;
         }
 
         public event Action? RequestApplicationShutdown;

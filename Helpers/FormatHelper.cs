@@ -80,6 +80,11 @@ namespace SmartDeployTool.Helpers
                 22 => "DDR2 FB-DIMM",
                 24 => "DDR3",
                 26 => "DDR4",
+                27 => "DDR4E",
+                28 => "LPDDR4",
+                29 => "LPDDR4X",
+                30 => "DDR5",
+                31 => "LPDDR5",
                 34 => "DDR5",
                 _ => ""
             };

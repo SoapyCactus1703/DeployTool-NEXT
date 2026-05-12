@@ -277,9 +277,9 @@ namespace SmartDeployTool.ViewModels
                 AvailablePowerPlans.Add(plan);
             }
 
-            var currentPlan = await _optimizationService.GetCurrentPowerPlanAsync();
+            var currentPlanGuid = await _optimizationService.GetCurrentPowerPlanGuidAsync();
             var currentPlanIndex = plans.FindIndex(p =>
-                p.EnglishName.Equals(currentPlan, StringComparison.OrdinalIgnoreCase));
+                p.Guid.Equals(currentPlanGuid, StringComparison.OrdinalIgnoreCase));
             if (currentPlanIndex < 0) currentPlanIndex = 0;
             SetProperty(ref _selectedPowerPlanIndex, currentPlanIndex, nameof(SelectedPowerPlanIndex));
 
@@ -295,9 +295,9 @@ namespace SmartDeployTool.ViewModels
         {
             _isRefreshing = true;
 
-            var currentPlan = await _optimizationService.GetCurrentPowerPlanAsync();
+            var currentPlanGuid = await _optimizationService.GetCurrentPowerPlanGuidAsync();
             var newPowerIndex = AvailablePowerPlans.ToList().FindIndex(p =>
-                p.EnglishName.Equals(currentPlan, StringComparison.OrdinalIgnoreCase));
+                p.Guid.Equals(currentPlanGuid, StringComparison.OrdinalIgnoreCase));
             if (newPowerIndex < 0) newPowerIndex = 0;
 
             if (_selectedPowerPlanIndex != newPowerIndex)

@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.Management;
 using System.Runtime.Versioning;
+using System.Diagnostics;
+using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
@@ -40,16 +43,47 @@ namespace SmartDeployTool.Services
         {
             return await _logService.SafeExecuteAsync(async () =>
             {
-                var output = await RunProcessWithOutputAsync(AppConstants.Process.PowerCfg, "/list", ct).ConfigureAwait(false);
                 var plans = new List<PowerPlanInfo>();
 
-                var matches = Regex.Matches(output, @"Power Scheme GUID:\s*([a-fA-F0-9\-]+)\s+\((.+?)\)", RegexOptions.IgnoreCase);
-                foreach (Match match in matches)
+                try
                 {
-                    var guid = match.Groups[1].Value;
-                    var name = match.Groups[2].Value.Trim();
-                    var displayName = GetLocalizedDisplayName(name);
-                    plans.Add(new PowerPlanInfo(guid, name, displayName));
+                    using var searcher = new ManagementObjectSearcher(
+                        "root\\CIMV2\\power", "SELECT InstanceID, ElementName FROM Win32_PowerPlan");
+                    foreach (ManagementObject obj in searcher.Get())
+                    {
+                        var instanceId = obj["InstanceID"]?.ToString()?.Trim() ?? "";
+                        var name = obj["ElementName"]?.ToString()?.Trim() ?? "";
+                        var guid = ExtractGuidFromInstanceId(instanceId);
+                        if (!string.IsNullOrEmpty(guid) && !string.IsNullOrEmpty(name))
+                        {
+                            var displayName = GetLocalizedDisplayName(name);
+                            plans.Add(new PowerPlanInfo(guid, name, displayName));
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    _logService.LogWarning($"WMI查询电源计划失败: {ex.Message}");
+                }
+
+                if (plans.Count == 0)
+                {
+                    try
+                    {
+                        var output = await RunProcessWithOutputAsync(AppConstants.Process.PowerCfg, "/list", ct).ConfigureAwait(false);
+                        var matches = Regex.Matches(output, @"(?:Power Scheme GUID|电源方案 GUID):\s*([a-fA-F0-9\-]+)\s+\((.+?)\)", RegexOptions.IgnoreCase);
+                        foreach (Match match in matches)
+                        {
+                            var guid = match.Groups[1].Value;
+                            var name = match.Groups[2].Value.Trim();
+                            var displayName = GetLocalizedDisplayName(name);
+                            plans.Add(new PowerPlanInfo(guid, name, displayName));
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        _logService.LogWarning($"powercfg查询电源计划失败: {ex.Message}");
+                    }
                 }
 
                 if (plans.Count == 0)
@@ -74,23 +108,35 @@ namespace SmartDeployTool.Services
             };
         }
 
-        public async Task<string> GetCurrentPowerPlanAsync(CancellationToken ct = default)
+        private static string ExtractGuidFromInstanceId(string instanceId)
+        {
+            if (string.IsNullOrEmpty(instanceId)) return "";
+            var match = Regex.Match(instanceId, @"\{([a-fA-F0-9\-]+)\}");
+            return match.Success ? match.Groups[1].Value : "";
+        }
+
+        public async Task<string> GetCurrentPowerPlanGuidAsync(CancellationToken ct = default)
         {
             return await _logService.SafeExecuteAsync(async () =>
             {
+                try
+                {
+                    using var searcher = new ManagementObjectSearcher(
+                        "root\\CIMV2\\power", "SELECT InstanceID FROM Win32_PowerPlan WHERE IsActive = True");
+                    foreach (ManagementObject obj in searcher.Get())
+                    {
+                        var instanceId = obj["InstanceID"]?.ToString()?.Trim();
+                        var guid = ExtractGuidFromInstanceId(instanceId ?? "");
+                        if (!string.IsNullOrEmpty(guid))
+                            return guid;
+                    }
+                }
+                catch { }
+
                 var output = await RunProcessWithOutputAsync(AppConstants.Process.PowerCfg, "/getactivescheme", ct).ConfigureAwait(false);
-
-                if (output.Contains(AppConstants.PowerPlan.UltimatePerformance, StringComparison.OrdinalIgnoreCase))
-                    return "Ultimate Performance";
-
-                if (output.Contains(AppConstants.PowerPlan.HighPerformance, StringComparison.OrdinalIgnoreCase))
-                    return "High Performance";
-
-                if (output.Contains(AppConstants.PowerPlan.PowerSaver, StringComparison.OrdinalIgnoreCase))
-                    return "Power Saver";
-
-                return "Balanced";
-            }, "获取电源计划", "Balanced", ct).ConfigureAwait(false) ?? "Balanced";
+                var match = Regex.Match(output, @"(?:Power Scheme GUID|电源方案 GUID):\s*([a-fA-F0-9\-]+)", RegexOptions.IgnoreCase);
+                return match.Success ? match.Groups[1].Value : AppConstants.PowerPlan.Balanced;
+            }, "获取电源计划", AppConstants.PowerPlan.Balanced, ct).ConfigureAwait(false) ?? AppConstants.PowerPlan.Balanced;
         }
 
         public async Task SetHibernateAsync(bool enabled, CancellationToken ct = default)
@@ -113,6 +159,33 @@ namespace SmartDeployTool.Services
                        (!output.Contains(AppConstants.Hibernate.NotEnabledEnglish, StringComparison.OrdinalIgnoreCase) &&
                         output.Contains(AppConstants.Hibernate.HiberfileSizeEnglish, StringComparison.OrdinalIgnoreCase));
             }, "查询休眠状态", false, ct).ConfigureAwait(false) || false;
+        }
+
+        private static async Task<string> RunProcessWithOutputAsync(string fileName, string arguments, CancellationToken ct = default)
+        {
+            var startInfo = new ProcessStartInfo
+            {
+                FileName = fileName,
+                Arguments = arguments,
+                CreateNoWindow = true,
+                UseShellExecute = false,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                StandardOutputEncoding = Encoding.GetEncoding(936),
+                StandardErrorEncoding = Encoding.GetEncoding(936)
+            };
+
+            using var process = System.Diagnostics.Process.Start(startInfo)
+                ?? throw new InvalidOperationException($"无法启动进程: {fileName}");
+
+            var outputTask = process.StandardOutput.ReadToEndAsync(ct);
+            var errorTask = process.StandardError.ReadToEndAsync(ct);
+
+            await process.WaitForExitAsync(ct);
+
+            var output = await outputTask;
+            var error = await errorTask;
+            return output;
         }
     }
 }

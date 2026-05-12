@@ -422,7 +422,7 @@ namespace SmartDeployTool.Services
             try
             {
                 var sticks = new List<RamStickInfo>();
-                using var searcher = new ManagementObjectSearcher("SELECT Capacity, MemoryType, Speed, Manufacturer, DeviceLocator, PartNumber, ConfiguredVoltage, FormFactor, SerialNumber, TotalWidth FROM Win32_PhysicalMemory");
+                using var searcher = new ManagementObjectSearcher("SELECT * FROM Win32_PhysicalMemory");
                 foreach (ManagementObject obj in searcher.Get())
                 {
                     sticks.Add(BuildRamStickFromObject(obj));
@@ -439,7 +439,10 @@ namespace SmartDeployTool.Services
         private static RamStickInfo BuildRamStickFromObject(ManagementObject obj)
         {
             var capacity = obj["Capacity"] != null ? Convert.ToInt64(obj["Capacity"]) : 0;
-            var memType = obj["MemoryType"] != null ? Convert.ToUInt16(obj["MemoryType"]) : 0;
+            var memType = 0;
+            try { memType = obj["SMBIOSMemoryType"] != null ? Convert.ToUInt16(obj["SMBIOSMemoryType"]) : 0; } catch { }
+            if (memType == 0)
+                memType = obj["MemoryType"] != null ? Convert.ToUInt16(obj["MemoryType"]) : 0;
             var speed = obj["Speed"] != null ? Convert.ToUInt32(obj["Speed"]) : 0;
             var manufacturer = obj["Manufacturer"]?.ToString()?.Trim() ?? "";
             var slot = obj["DeviceLocator"]?.ToString()?.Trim() ?? "";
@@ -490,6 +493,14 @@ namespace SmartDeployTool.Services
             var capacityGB = capacity / 1024.0 / 1024.0 / 1024.0;
             string typeStr = FormatHelper.GetMemoryTypeName(memType);
 
+            var spec = "";
+            if (!string.IsNullOrEmpty(typeStr) && !string.IsNullOrEmpty(formFactor))
+                spec = $"{typeStr} {formFactor}";
+            else if (!string.IsNullOrEmpty(typeStr))
+                spec = typeStr;
+            else
+                spec = formFactor;
+
             return new RamStickInfo
             {
                 Capacity = capacityGB >= 1024 ? $"{capacityGB / 1024:F1} TB" : $"{capacityGB:F0} GB",
@@ -500,6 +511,7 @@ namespace SmartDeployTool.Services
                 PartNumber = partNumber,
                 Voltage = voltage,
                 FormFactor = formFactor,
+                Spec = spec,
                 SerialNumber = serialNumber,
                 BusWidth = busWidth
             };
@@ -536,68 +548,122 @@ namespace SmartDeployTool.Services
             }
         }
 
+        private static readonly Dictionary<string, string> MonitorVendorMap = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["DEL"] = "Dell", ["LEN"] = "Lenovo", ["LN1"] = "Lenovo",
+            ["ASP"] = "Acer", ["ACI"] = "Acer",
+            ["SAM"] = "Samsung", ["SEC"] = "Samsung",
+            ["HWP"] = "HP", ["HEI"] = "Hisense", ["TCL"] = "TCL",
+            ["SRC"] = "Sharp", ["SHW"] = "Sharp",
+            ["PHL"] = "Philips", ["PHI"] = "Philips",
+            ["AOC"] = "AOC", ["ENC"] = "EIZO", ["EIZ"] = "EIZO",
+            ["BNQ"] = "BenQ", ["APP"] = "Apple", ["VSC"] = "ViewSonic",
+            ["MAG"] = "Mag", ["MEI"] = "Panasonic", ["TOS"] = "Toshiba",
+            ["FUI"] = "Fujitsu", ["SON"] = "Sony",
+            ["LG "] = "LG", ["LGD"] = "LG Display",
+            ["CMO"] = "Chimei", ["AUO"] = "AU Optronics",
+            ["BOE"] = "BOE", ["CSO"] = "CSOT", ["INL"] = "Innolux",
+            ["UGR"] = "UGREEN", ["ASU"] = "ASUS", ["MSI"] = "MSI",
+            ["GIG"] = "Gigabyte", ["IVM"] = "Iiyama", ["NAN"] = "Nanao",
+            ["NEC"] = "NEC", ["HIL"] = "Haier", ["HMD"] = "Huawei",
+            ["HON"] = "Honor", ["XIA"] = "Xiaomi", ["ZTE"] = "ZTE",
+            ["TPL"] = "TP-Link", ["VIZ"] = "Vizio"
+        };
+
         private void GetMonitorInfo()
         {
             try
             {
                 var monitors = new List<MonitorInfo>();
+                var wmiMonitors = GetWmiMonitorIdInfo();
 
+                var vcResolutions = new List<(string Resolution, int RefreshRate)>();
                 try
                 {
                     using var vcSearcher = new ManagementObjectSearcher(
-                        "SELECT Caption, CurrentHorizontalResolution, CurrentVerticalResolution, CurrentRefreshRate FROM Win32_VideoController");
+                        "SELECT CurrentHorizontalResolution, CurrentVerticalResolution, CurrentRefreshRate FROM Win32_VideoController");
                     foreach (ManagementObject obj in vcSearcher.Get())
                     {
-                        var caption = obj["Caption"]?.ToString()?.Trim() ?? "";
-                        if (!string.IsNullOrEmpty(caption) && !caption.Contains("Microsoft Basic Display"))
+                        var resolution = "";
+                        try
                         {
-                            var resolution = "";
-                            try
-                            {
-                                var hRes = obj["CurrentHorizontalResolution"];
-                                var vRes = obj["CurrentVerticalResolution"];
-                                if (hRes != null && vRes != null)
-                                    resolution = $"{hRes}×{vRes}";
-                            }
-                            catch { }
-
-                            var refreshRate = 0;
-                            try
-                            {
-                                var rr = obj["CurrentRefreshRate"];
-                                if (rr != null) refreshRate = Convert.ToInt32(rr);
-                            }
-                            catch { }
-
-                            monitors.Add(new MonitorInfo
-                            {
-                                Name = caption,
-                                Manufacturer = "",
-                                Resolution = resolution,
-                                CurrentResolution = resolution,
-                                RefreshRate = refreshRate
-                            });
+                            var hRes = obj["CurrentHorizontalResolution"];
+                            var vRes = obj["CurrentVerticalResolution"];
+                            if (hRes != null && vRes != null)
+                                resolution = $"{hRes}×{vRes}";
                         }
+                        catch { }
+
+                        var refreshRate = 0;
+                        try
+                        {
+                            var rr = obj["CurrentRefreshRate"];
+                            if (rr != null) refreshRate = Convert.ToInt32(rr);
+                        }
+                        catch { }
+
+                        vcResolutions.Add((resolution, refreshRate));
                     }
                 }
                 catch { }
 
+                if (wmiMonitors.Count > 0)
+                {
+                    for (var i = 0; i < wmiMonitors.Count; i++)
+                    {
+                        var m = wmiMonitors[i];
+                        if (i < vcResolutions.Count)
+                        {
+                            m.CurrentResolution = vcResolutions[i].Resolution;
+                            m.Resolution = vcResolutions[i].Resolution;
+                            m.RefreshRate = vcResolutions[i].RefreshRate;
+                        }
+                        monitors.Add(m);
+                    }
+                }
+                else
+                {
+                    for (var i = 0; i < vcResolutions.Count; i++)
+                    {
+                        monitors.Add(new MonitorInfo
+                        {
+                            Name = $"显示器 {i + 1}",
+                            Resolution = vcResolutions[i].Resolution,
+                            CurrentResolution = vcResolutions[i].Resolution,
+                            RefreshRate = vcResolutions[i].RefreshRate
+                        });
+                    }
+
+                    if (monitors.Count == 0)
+                    {
+                        try
+                        {
+                            using var vcSearcher2 = new ManagementObjectSearcher(
+                                "SELECT Caption FROM Win32_VideoController");
+                            foreach (ManagementObject obj in vcSearcher2.Get())
+                            {
+                                var caption = obj["Caption"]?.ToString()?.Trim() ?? "";
+                                if (!string.IsNullOrEmpty(caption) && !caption.Contains("Microsoft Basic Display"))
+                                    monitors.Add(new MonitorInfo { Name = caption });
+                            }
+                        }
+                        catch { }
+                    }
+                }
+
                 if (monitors.Count == 0)
                 {
-                    using var searcher = new ManagementObjectSearcher("SELECT Name, MonitorType FROM Win32_DesktopMonitor");
-                    foreach (ManagementObject obj in searcher.Get())
+                    try
                     {
-                        var name = obj["Name"]?.ToString()?.Trim() ?? "";
-                        if (!string.IsNullOrEmpty(name))
+                        using var searcher = new ManagementObjectSearcher("SELECT Name FROM Win32_DesktopMonitor");
+                        foreach (ManagementObject obj in searcher.Get())
                         {
-                            monitors.Add(new MonitorInfo
-                            {
-                                Name = name,
-                                Manufacturer = "",
-                                Resolution = ""
-                            });
+                            var name = obj["Name"]?.ToString()?.Trim() ?? "";
+                            if (!string.IsNullOrEmpty(name))
+                                monitors.Add(new MonitorInfo { Name = name });
                         }
                     }
+                    catch { }
                 }
 
                 lock (_sensorLock) { _monitors = monitors.ToArray(); }
@@ -606,6 +672,53 @@ namespace SmartDeployTool.Services
             {
                 LogDebug($"[WMI] 显示器信息获取失败: {ex.Message}");
             }
+        }
+
+        private List<MonitorInfo> GetWmiMonitorIdInfo()
+        {
+            var result = new List<MonitorInfo>();
+            try
+            {
+                using var searcher = new ManagementObjectSearcher("root\\wmi",
+                    "SELECT ManufacturerName, UserFriendlyName, SerialNumberID, ProductCodeID FROM WmiMonitorID");
+                foreach (ManagementObject obj in searcher.Get())
+                {
+                    var mfgCode = DecodeUshortArray(obj["ManufacturerName"]);
+                    var userFriendly = DecodeUshortArray(obj["UserFriendlyName"]);
+                    var serialNumber = DecodeUshortArray(obj["SerialNumberID"]);
+                    var productCode = DecodeUshortArray(obj["ProductCodeID"]);
+
+                    var niceVendor = MonitorVendorMap.TryGetValue(mfgCode, out var mapped) ? mapped : mfgCode;
+                    var modelName = !string.IsNullOrEmpty(userFriendly)
+                        ? userFriendly
+                        : (!string.IsNullOrEmpty(mfgCode) ? $"未知型号 ({mfgCode})" : "");
+
+                    result.Add(new MonitorInfo
+                    {
+                        Name = modelName,
+                        Manufacturer = niceVendor,
+                        ModelName = modelName,
+                        SerialNumber = serialNumber,
+                        ProductCode = productCode
+                    });
+                }
+            }
+            catch (Exception ex)
+            {
+                LogDebug($"[WMI] WmiMonitorID查询失败: {ex.Message}");
+            }
+            return result;
+        }
+
+        private static string DecodeUshortArray(object? data)
+        {
+            if (data == null) return "";
+            try
+            {
+                var arr = (ushort[])data;
+                return new string(arr.Where(c => c != 0).Select(c => (char)c).ToArray()).Trim();
+            }
+            catch { return ""; }
         }
 
         private void GetSystemExtraInfo()

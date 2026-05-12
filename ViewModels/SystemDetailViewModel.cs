@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Windows.Input;
 using SmartDeployTool.Helpers;
@@ -79,7 +80,15 @@ namespace SmartDeployTool.ViewModels
             {
                 var monitors = Monitors;
                 if (monitors == null || monitors.Length == 0) return "未检测到";
-                return string.Join(Environment.NewLine, monitors.Select(m => m.Name));
+                return string.Join(Environment.NewLine, monitors.Select(m =>
+                {
+                    var parts = new List<string>();
+                    if (!string.IsNullOrEmpty(m.Manufacturer)) parts.Add(m.Manufacturer);
+                    parts.Add(m.Name);
+                    if (!string.IsNullOrEmpty(m.CurrentResolution)) parts.Add(m.CurrentResolution);
+                    if (m.RefreshRate > 0) parts.Add($"{m.RefreshRate}Hz");
+                    return string.Join(" ", parts.Where(p => !string.IsNullOrEmpty(p)));
+                }));
             }
         }
 

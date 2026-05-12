@@ -578,23 +578,18 @@
                                                                 <ColumnDefinition Width="*"/>
                                                                 <ColumnDefinition Width="*"/>
                                                                 <ColumnDefinition Width="*"/>
-                                                                <ColumnDefinition Width="*"/>
                                                             </Grid.ColumnDefinitions>
                                                             <StackPanel Grid.Column="0" Margin="0,0,4,0">
                                                                 <TextBlock Text="分辨率" FontSize="8" Foreground="{DynamicResource SecondaryTextBrush}"/>
-                                                                <TextBlock Text="{Binding CurrentResolution, Mode=OneWay}" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextBrush}" Margin="0,1,0,0"/>
-                                                            </StackPanel>
-                                                            <StackPanel Grid.Column="1" Margin="0,0,4,0">
-                                                                <TextBlock Text="刷新率" FontSize="8" Foreground="{DynamicResource SecondaryTextBrush}"/>
                                                                 <TextBlock FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextBrush}" Margin="0,1,0,0">
-                                                                    <TextBlock.Text><MultiBinding StringFormat="{}{0} Hz"><Binding Path="CurrentRefreshRate" Mode="OneWay"/></MultiBinding></TextBlock.Text>
+                                                                    <TextBlock.Text><MultiBinding StringFormat="{}{0} @{1}Hz"><Binding Path="CurrentResolution" Mode="OneWay"/><Binding Path="CurrentRefreshRate" Mode="OneWay"/></MultiBinding></TextBlock.Text>
                                                                 </TextBlock>
                                                             </StackPanel>
-                                                            <StackPanel Grid.Column="2" Margin="0,0,4,0">
+                                                            <StackPanel Grid.Column="1" Margin="0,0,4,0">
                                                                 <TextBlock Text="核心频率" FontSize="8" Foreground="{DynamicResource SecondaryTextBrush}"/>
                                                                 <TextBlock Text="{Binding CoreClock, StringFormat='{}{0:F0} MHz', Mode=OneWay}" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextBrush}" Margin="0,1,0,0"/>
                                                             </StackPanel>
-                                                            <StackPanel Grid.Column="3">
+                                                            <StackPanel Grid.Column="2">
                                                                 <TextBlock Text="驱动日期" FontSize="8" Foreground="{DynamicResource SecondaryTextBrush}"/>
                                                                 <TextBlock Text="{Binding DriverDate, Mode=OneWay}" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextBrush}" Margin="0,1,0,0"/>
                                                             </StackPanel>
@@ -711,7 +706,7 @@
                                                             </StackPanel>
                                                             <StackPanel Grid.Column="1" Margin="0,0,4,0">
                                                                 <TextBlock Text="规格" FontSize="8" Foreground="{DynamicResource SecondaryTextBrush}"/>
-                                                                <TextBlock Text="{Binding FormFactor}" FontSize="10" Foreground="{DynamicResource PrimaryTextBrush}" Margin="0,1,0,0"/>
+                                                                <TextBlock Text="{Binding Spec}" FontSize="10" Foreground="{DynamicResource PrimaryTextBrush}" Margin="0,1,0,0"/>
                                                             </StackPanel>
                                                             <StackPanel Grid.Column="2" Margin="0,0,4,0">
                                                                 <TextBlock Text="电压" FontSize="8" Foreground="{DynamicResource SecondaryTextBrush}"/>
@@ -1063,25 +1058,22 @@
                                             <ItemsControl.ItemsPanel><ItemsPanelTemplate><VirtualizingStackPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>
-                                                    <Border Background="{DynamicResource HoverBackgroundBrush}" CornerRadius="3" Padding="6,3" Margin="0,0,0,2">
-                                                        <Grid>
-                                                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                                            <TextBlock Grid.Column="0" Text="{Binding Name}" FontSize="9" Foreground="{DynamicResource PrimaryTextBrush}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}"/>
-                                                            <TextBlock Grid.Column="1" Text="{Binding CurrentResolution}" FontSize="8" Foreground="{DynamicResource SecondaryTextBrush}" Margin="6,0,0,0" VerticalAlignment="Center"/>
-                                                            <TextBlock Grid.Column="2" FontSize="8" Foreground="{DynamicResource SecondaryTextBrush}" Margin="6,0,0,0" VerticalAlignment="Center">
-                                                                <TextBlock.Style>
-                                                                    <Style TargetType="TextBlock">
-                                                                        <Setter Property="Text" Value=""/>
-                                                                        <Style.Triggers>
-                                                                            <DataTrigger Binding="{Binding RefreshRate}" Value="0">
-                                                                                <Setter Property="Text" Value=""/>
-                                                                            </DataTrigger>
-                                                                        </Style.Triggers>
-                                                                    </Style>
-                                                                </TextBlock.Style>
-                                                                <TextBlock.Text><MultiBinding StringFormat="{}{0}Hz"><Binding Path="RefreshRate" Mode="OneWay"/></MultiBinding></TextBlock.Text>
-                                                            </TextBlock>
-                                                        </Grid>
+                                                    <Border Background="{DynamicResource HoverBackgroundBrush}" CornerRadius="3" Padding="6,4" Margin="0,0,0,3">
+                                                        <StackPanel>
+                                                            <Grid>
+                                                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                                                <TextBlock Grid.Column="0" Text="{Binding Name}" FontSize="9" FontWeight="Medium" Foreground="{DynamicResource PrimaryTextBrush}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}"/>
+                                                                <Border Grid.Column="1" Background="{DynamicResource IconBackgroundBlueBrush}" CornerRadius="3" Padding="4,1" Margin="4,0,0,0" Visibility="{Binding Manufacturer, Converter={StaticResource NullToVis}}">
+                                                                    <TextBlock Text="{Binding Manufacturer}" FontSize="8" Foreground="{DynamicResource AccentBrush}" FontWeight="Medium"/>
+                                                                </Border>
+                                                            </Grid>
+                                                            <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+                                                                <TextBlock Text="{Binding CurrentResolution}" FontSize="8" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                                                                <TextBlock FontSize="8" Foreground="{DynamicResource SecondaryTextBrush}" Margin="4,0,0,0" Visibility="{Binding RefreshRate, Converter={StaticResource NonZeroToVis}}">
+                                                                    <TextBlock.Text><MultiBinding StringFormat="{}{0}Hz"><Binding Path="RefreshRate" Mode="OneWay"/></MultiBinding></TextBlock.Text>
+                                                                </TextBlock>
+                                                            </StackPanel>
+                                                        </StackPanel>
                                                     </Border>
                                                 </DataTemplate>
                                             </ItemsControl.ItemTemplate>

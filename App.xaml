@@ -31,6 +31,8 @@
             <converters:GreaterThanConverter x:Key="GreaterThanConverter"/>
             <converters:BoolToAccentBgConverter x:Key="BoolToAccentBgConverter"/>
             <converters:BoolToAccentFgConverter x:Key="BoolToAccentFgConverter"/>
+            <converters:NullToVisibilityConverter x:Key="NullToVis"/>
+            <converters:NonZeroToVisibilityConverter x:Key="NonZeroToVis"/>
         </ResourceDictionary>
     </Application.Resources>
 </Application>

@@ -69,23 +69,23 @@ namespace SmartDeployTool.Views
             if (physicalWidth <= 1366)
             {
                 targetWidth = 960;
-                targetHeight = 560;
+                targetHeight = 580;
                 targetMinWidth = 800;
-                targetMinHeight = 480;
+                targetMinHeight = 490;
             }
             else if (physicalWidth <= 1920)
             {
                 targetWidth = 1100;
-                targetHeight = 650;
+                targetHeight = 670;
                 targetMinWidth = 900;
-                targetMinHeight = 550;
+                targetMinHeight = 560;
             }
             else
             {
                 targetWidth = 1300;
-                targetHeight = 750;
+                targetHeight = 770;
                 targetMinWidth = 1000;
-                targetMinHeight = 600;
+                targetMinHeight = 620;
             }
 
             Width = targetWidth;

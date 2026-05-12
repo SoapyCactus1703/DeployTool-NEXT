@@ -44,6 +44,7 @@ installer_types:
   zip: { description: ZIP压缩包, requires_manual_extract: true, process_detection: none }
   rar: { description: RAR压缩包, requires_manual_extract: true, process_detection: none }
   7z: { description: 7-Zip压缩包, requires_manual_extract: true, process_detection: none }
+  manual: { description: 手动安装程序, process_detection: installer_process }
 
 archive_config:
   supported_extensions: [.zip, .rar, .7z, .tar, .gz, .tar.gz, .tgz]
@@ -157,9 +158,8 @@ software:
     name: 微信输入法
     category: "Input method"
     file: WeTypeSetup_1.4.3.8_3.exe
-    silent_args: /S
-    installer_type: nsis
-    timeout_seconds: 180
+    installer_type: manual
+    timeout_seconds: 300
   sogou_input:
     name: 搜狗输入法
     category: "Input method"
@@ -171,8 +171,7 @@ software:
     name: 火绒安全
     category: "Security software"
     file: sysdiag-all-x64-6.0.9.3-2026.04.08.2.exe
-    silent_args: ""
-    installer_type: nsis
+    installer_type: manual
     timeout_seconds: 300
   360_security:
     name: 360极速安全卫士

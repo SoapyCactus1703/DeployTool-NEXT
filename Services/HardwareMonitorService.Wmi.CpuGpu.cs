@@ -460,13 +460,16 @@ namespace SmartDeployTool.Services
                 var memoryTypes = new HashSet<string>();
                 var speeds = new List<uint>();
 
-                using var searcher = new ManagementObjectSearcher("SELECT Capacity, MemoryType, Speed FROM Win32_PhysicalMemory");
+                using var searcher = new ManagementObjectSearcher("SELECT * FROM Win32_PhysicalMemory");
                 foreach (ManagementObject obj in searcher.Get())
                 {
                     var capacity = obj["Capacity"] != null ? Convert.ToInt64(obj["Capacity"]) : 0;
                     totalCapacity += capacity;
 
-                    var memType = obj["MemoryType"] != null ? Convert.ToUInt16(obj["MemoryType"]) : 0;
+                    var memType = 0;
+                    try { memType = obj["SMBIOSMemoryType"] != null ? Convert.ToUInt16(obj["SMBIOSMemoryType"]) : 0; } catch { }
+                    if (memType == 0)
+                        memType = obj["MemoryType"] != null ? Convert.ToUInt16(obj["MemoryType"]) : 0;
                     var speed = obj["Speed"] != null ? Convert.ToUInt32(obj["Speed"]) : 0;
                     if (speed > 0) speeds.Add(speed);
 

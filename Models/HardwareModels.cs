@@ -466,6 +466,7 @@ namespace SmartDeployTool.Models
         public string PartNumber { get; set; } = "";
         public string Voltage { get; set; } = "";
         public string FormFactor { get; set; } = "";
+        public string Spec { get; set; } = "";
         public string SerialNumber { get; set; } = "";
         public string BusWidth { get; set; } = "";
     }
@@ -484,6 +485,9 @@ namespace SmartDeployTool.Models
         public string Manufacturer { get; set; } = "";
         public string CurrentResolution { get; set; } = "";
         public int RefreshRate { get; set; }
+        public string ModelName { get; set; } = "";
+        public string SerialNumber { get; set; } = "";
+        public string ProductCode { get; set; } = "";
     }
 
     public class CpuCoreInfo : ObservableObject
@@ -570,5 +574,7 @@ namespace SmartDeployTool.Models
             EnglishName = englishName;
             DisplayName = displayName;
         }
+
+        public override string ToString() => DisplayName;
     }
 }
