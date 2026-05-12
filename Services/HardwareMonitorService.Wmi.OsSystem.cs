@@ -56,7 +56,7 @@ namespace SmartDeployTool.Services
                             _virtualMemoryTotal = gb >= 1024 ? $"{gb / 1024:F1} TB" : $"{gb:F0} GB";
                         }
                     }
-                    catch { }
+                    catch (Exception ex) { _logService.LogDiagnostic($"[WMI] 虚拟内存大小读取失败: {ex.Message}"); }
 
                     ParseInstallDate(os["InstallDate"]);
                     break;
@@ -64,7 +64,7 @@ namespace SmartDeployTool.Services
             }
             catch (Exception ex)
             {
-                LogDebug($"[WMI] 获取OS信息失败: {ex.Message}");
+                _logService.LogDiagnostic($"[WMI] 获取OS信息失败: {ex.Message}");
             }
         }
 
@@ -94,7 +94,7 @@ namespace SmartDeployTool.Services
             }
             catch (Exception ex)
             {
-                LogDebug($"[WMI] 解析安装日期失败: {ex.Message}");
+                _logService.LogDiagnostic($"[WMI] 解析安装日期失败: {ex.Message}");
             }
         }
 
@@ -117,7 +117,7 @@ namespace SmartDeployTool.Services
             }
             catch (Exception ex)
             {
-                LogDebug($"[Registry] 获取OS版本号失败: {ex.Message}");
+                _logService.LogDiagnostic($"[Registry] 获取OS版本号失败: {ex.Message}");
             }
         }
 
@@ -146,7 +146,7 @@ namespace SmartDeployTool.Services
             }
             catch (Exception ex)
             {
-                LogDebug($"[WMI] 检查Windows激活状态失败: {ex.Message}");
+                _logService.LogDiagnostic($"[WMI] 检查Windows激活状态失败: {ex.Message}");
             }
 
             return false;
@@ -210,7 +210,7 @@ namespace SmartDeployTool.Services
             }
             catch (Exception ex)
             {
-                LogDebug($"[Registry] 检查Office安装状态失败: {ex.Message}");
+                _logService.LogDiagnostic($"[Registry] 检查Office安装状态失败: {ex.Message}");
             }
         }
 
@@ -237,7 +237,7 @@ namespace SmartDeployTool.Services
             }
             catch (Exception ex)
             {
-                LogDebug($"[WMI] 检查Office激活状态失败: {ex.Message}");
+                _logService.LogDiagnostic($"[WMI] 检查Office激活状态失败: {ex.Message}");
             }
             return false;
         }
@@ -295,7 +295,7 @@ namespace SmartDeployTool.Services
             }
             catch (Exception ex)
             {
-                LogDebug($"[Registry] 检查Office订阅状态失败: {ex.Message}");
+                _logService.LogDiagnostic($"[Registry] 检查Office订阅状态失败: {ex.Message}");
             }
             return false;
         }
@@ -324,7 +324,7 @@ namespace SmartDeployTool.Services
             }
             catch (Exception ex)
             {
-                LogDebug($"[WMI] 电脑型号获取失败: {ex.Message}");
+                _logService.LogDiagnostic($"[WMI] 电脑型号获取失败: {ex.Message}");
             }
         }
 
@@ -356,7 +356,7 @@ namespace SmartDeployTool.Services
             }
             catch (Exception ex)
             {
-                LogDebug($"[WMI] 主板信息获取失败: {ex.Message}");
+                _logService.LogDiagnostic($"[WMI] 主板信息获取失败: {ex.Message}");
             }
         }
 
@@ -385,14 +385,14 @@ namespace SmartDeployTool.Services
                             _biosDate = dt.ToString("yyyy-MM-dd");
                         }
                     }
-                    catch { }
+                    catch (Exception ex) { _logService.LogDiagnostic($"[WMI] BIOS日期解析失败: {ex.Message}"); }
 
                     break;
                 }
             }
             catch (Exception ex)
             {
-                LogDebug($"[WMI] BIOS信息获取失败: {ex.Message}");
+                _logService.LogDiagnostic($"[WMI] BIOS信息获取失败: {ex.Message}");
             }
         }
 
@@ -413,7 +413,7 @@ namespace SmartDeployTool.Services
             }
             catch (Exception ex)
             {
-                LogDebug($"[WMI] CPU ID获取失败: {ex.Message}");
+                _logService.LogDiagnostic($"[WMI] CPU ID获取失败: {ex.Message}");
             }
         }
 
@@ -425,22 +425,22 @@ namespace SmartDeployTool.Services
                 using var searcher = new ManagementObjectSearcher("SELECT * FROM Win32_PhysicalMemory");
                 foreach (ManagementObject obj in searcher.Get())
                 {
-                    sticks.Add(BuildRamStickFromObject(obj));
+                    sticks.Add(BuildRamStickFromObject(obj, _logService));
                 }
 
                 lock (_sensorLock) { _ramSticks = sticks.ToArray(); }
             }
             catch (Exception ex)
             {
-                LogDebug($"[WMI] 内存条信息获取失败: {ex.Message}");
+                _logService.LogDiagnostic($"[WMI] 内存条信息获取失败: {ex.Message}");
             }
         }
 
-        private static RamStickInfo BuildRamStickFromObject(ManagementObject obj)
+        private static RamStickInfo BuildRamStickFromObject(ManagementObject obj, ILogService logService)
         {
             var capacity = obj["Capacity"] != null ? Convert.ToInt64(obj["Capacity"]) : 0;
             var memType = 0;
-            try { memType = obj["SMBIOSMemoryType"] != null ? Convert.ToUInt16(obj["SMBIOSMemoryType"]) : 0; } catch { }
+            try { memType = obj["SMBIOSMemoryType"] != null ? Convert.ToUInt16(obj["SMBIOSMemoryType"]) : 0; } catch (Exception ex) { logService.LogDiagnostic($"[WMI] SMBIOSMemoryType读取失败: {ex.Message}"); }
             if (memType == 0)
                 memType = obj["MemoryType"] != null ? Convert.ToUInt16(obj["MemoryType"]) : 0;
             var speed = obj["Speed"] != null ? Convert.ToUInt32(obj["Speed"]) : 0;
@@ -459,7 +459,7 @@ namespace SmartDeployTool.Services
                     voltage = mv > 0 ? $"{mv / 1000.0:F2} V" : "";
                 }
             }
-            catch { }
+            catch (Exception ex) { logService.LogDiagnostic($"[WMI] 内存电压读取失败: {ex.Message}"); }
 
             var formFactor = "";
             try
@@ -476,7 +476,7 @@ namespace SmartDeployTool.Services
                     };
                 }
             }
-            catch { }
+            catch (Exception ex) { logService.LogDiagnostic($"[WMI] 内存FormFactor读取失败: {ex.Message}"); }
 
             var busWidth = "";
             try
@@ -488,7 +488,7 @@ namespace SmartDeployTool.Services
                     busWidth = w > 0 ? $"{w}-bit" : "";
                 }
             }
-            catch { }
+            catch (Exception ex) { logService.LogDiagnostic($"[WMI] 内存总线宽度读取失败: {ex.Message}"); }
 
             var capacityGB = capacity / 1024.0 / 1024.0 / 1024.0;
             string typeStr = FormatHelper.GetMemoryTypeName(memType);
@@ -544,7 +544,7 @@ namespace SmartDeployTool.Services
             }
             catch (Exception ex)
             {
-                LogDebug($"[WMI] 音频设备信息获取失败: {ex.Message}");
+                _logService.LogDiagnostic($"[WMI] 音频设备信息获取失败: {ex.Message}");
             }
         }
 
@@ -592,7 +592,7 @@ namespace SmartDeployTool.Services
                             if (hRes != null && vRes != null)
                                 resolution = $"{hRes}×{vRes}";
                         }
-                        catch { }
+                        catch (Exception ex) { _logService.LogDiagnostic($"[WMI] 分辨率读取失败: {ex.Message}"); }
 
                         var refreshRate = 0;
                         try
@@ -600,12 +600,12 @@ namespace SmartDeployTool.Services
                             var rr = obj["CurrentRefreshRate"];
                             if (rr != null) refreshRate = Convert.ToInt32(rr);
                         }
-                        catch { }
+                        catch (Exception ex) { _logService.LogDiagnostic($"[WMI] 刷新率读取失败: {ex.Message}"); }
 
                         vcResolutions.Add((resolution, refreshRate));
                     }
                 }
-                catch { }
+                catch (Exception ex) { _logService.LogDiagnostic($"[WMI] VideoController分辨率查询失败: {ex.Message}"); }
 
                 if (wmiMonitors.Count > 0)
                 {
@@ -647,7 +647,7 @@ namespace SmartDeployTool.Services
                                     monitors.Add(new MonitorInfo { Name = caption });
                             }
                         }
-                        catch { }
+                        catch (Exception ex) { _logService.LogDiagnostic($"[WMI] VideoController Caption查询失败: {ex.Message}"); }
                     }
                 }
 
@@ -663,14 +663,14 @@ namespace SmartDeployTool.Services
                                 monitors.Add(new MonitorInfo { Name = name });
                         }
                     }
-                    catch { }
+                    catch (Exception ex) { _logService.LogDiagnostic($"[WMI] DesktopMonitor查询失败: {ex.Message}"); }
                 }
 
                 lock (_sensorLock) { _monitors = monitors.ToArray(); }
             }
             catch (Exception ex)
             {
-                LogDebug($"[WMI] 显示器信息获取失败: {ex.Message}");
+                _logService.LogDiagnostic($"[WMI] 显示器信息获取失败: {ex.Message}");
             }
         }
 
@@ -705,7 +705,7 @@ namespace SmartDeployTool.Services
             }
             catch (Exception ex)
             {
-                LogDebug($"[WMI] WmiMonitorID查询失败: {ex.Message}");
+                _logService.LogDiagnostic($"[WMI] WmiMonitorID查询失败: {ex.Message}");
             }
             return result;
         }
@@ -763,7 +763,7 @@ namespace SmartDeployTool.Services
                         }
                     }
                 }
-                catch { }
+                catch (Exception ex) { _logService.LogDiagnostic($"[Registry] .NET Framework版本读取失败: {ex.Message}"); }
 
                 try
                 {
@@ -777,13 +777,13 @@ namespace SmartDeployTool.Services
                         }
                     }
                 }
-                catch { }
+                catch (Exception ex) { _logService.LogDiagnostic($"[Registry] .NET 5+版本读取失败: {ex.Message}"); }
 
                 _dotNetVersion = versions.Count > 0 ? string.Join(" | ", versions) : "未知";
             }
             catch (Exception ex)
             {
-                LogDebug($"[Registry] 获取.NET版本失败: {ex.Message}");
+                _logService.LogDiagnostic($"[Registry] 获取.NET版本失败: {ex.Message}");
                 _dotNetVersion = "";
             }
         }
@@ -827,7 +827,7 @@ namespace SmartDeployTool.Services
                     return;
                 }
             }
-            catch { }
+            catch (Exception ex) { _logService.LogDiagnostic($"[Native] 固件类型检测失败: {ex.Message}"); }
 
             try
             {
@@ -839,7 +839,7 @@ namespace SmartDeployTool.Services
                     return;
                 }
             }
-            catch { }
+            catch (Exception ex) { _logService.LogDiagnostic($"[FS] EFI路径检测失败: {ex.Message}"); }
 
             _biosMode = "Legacy BIOS";
         }
@@ -916,7 +916,7 @@ namespace SmartDeployTool.Services
             }
             catch (Exception ex)
             {
-                LogDebug($"[WMI] 运行时间获取失败: {ex.Message}");
+                _logService.LogDiagnostic($"[WMI] 运行时间获取失败: {ex.Message}");
                 _systemUptime = "";
             }
         }

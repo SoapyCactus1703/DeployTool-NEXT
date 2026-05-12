@@ -42,6 +42,7 @@ namespace SmartDeployTool.Services
         private static void LogDebug(string message) => System.Diagnostics.Debug.WriteLine(message);
 
         private readonly IAppConfigProvider _appConfigProvider;
+        private readonly ILogService _logService;
         private Computer? _computer;
 
         private NetworkInfo[] _networks = Array.Empty<NetworkInfo>();
@@ -53,9 +54,10 @@ namespace SmartDeployTool.Services
         private readonly object _sensorLock = new();
         private readonly object _networkLock = new();
 
-        public HardwareMonitorService(IAppConfigProvider appConfigProvider)
+        public HardwareMonitorService(IAppConfigProvider appConfigProvider, ILogService logService)
         {
             _appConfigProvider = appConfigProvider;
+            _logService = logService;
         }
 
         private volatile string _cpuName = "Unknown CPU";

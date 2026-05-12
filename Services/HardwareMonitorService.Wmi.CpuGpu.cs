@@ -63,7 +63,7 @@ namespace SmartDeployTool.Services
                             }
                         }
                     }
-                    catch { }
+                    catch (Exception ex) { _logService.LogDiagnostic($"[WMI] CPU电压读取失败: {ex.Message}"); }
 
                     var stepping = obj["Stepping"]?.ToString()?.Trim();
                     if (!string.IsNullOrEmpty(stepping)) _cpuStepping = stepping;
@@ -77,14 +77,14 @@ namespace SmartDeployTool.Services
                             if (revision > 0) _cpuRevision = revision.ToString();
                         }
                     }
-                    catch { }
+                    catch (Exception ex) { _logService.LogDiagnostic($"[WMI] CPU Revision读取失败: {ex.Message}"); }
 
                     break;
                 }
             }
             catch (Exception ex)
             {
-                LogDebug($"[WMI] CPU详细信息获取失败: {ex.Message}");
+                _logService.LogDiagnostic($"[WMI] CPU详细信息获取失败: {ex.Message}");
             }
 
             if (string.IsNullOrEmpty(_cpuStepping) || string.IsNullOrEmpty(_cpuRevision))
@@ -124,7 +124,7 @@ namespace SmartDeployTool.Services
             }
             catch (Exception ex)
             {
-                LogDebug($"[Registry] CPU Stepping/Revision获取失败: {ex.Message}");
+                _logService.LogDiagnostic($"[Registry] CPU Stepping/Revision获取失败: {ex.Message}");
             }
         }
 
@@ -247,7 +247,7 @@ namespace SmartDeployTool.Services
                     break;
                 }
             }
-            catch { }
+            catch (Exception ex) { _logService.LogDiagnostic($"[WMI] TDP WMI查询失败: {ex.Message}"); }
 
             try
             {
@@ -264,7 +264,7 @@ namespace SmartDeployTool.Services
                     break;
                 }
             }
-            catch { }
+            catch (Exception ex) { _logService.LogDiagnostic($"[WMI] TDP估算查询失败: {ex.Message}"); }
         }
 
         private static string EstimateTdpFromCpuName(string cpuName)
@@ -362,7 +362,7 @@ namespace SmartDeployTool.Services
             }
             catch (Exception ex)
             {
-                LogDebug($"[WMI] GPU 获取失败: {ex.Message}");
+                _logService.LogDiagnostic($"[WMI] GPU 获取失败: {ex.Message}");
             }
         }
 
@@ -389,7 +389,7 @@ namespace SmartDeployTool.Services
                     driverDate = dt.ToString("yyyy-MM-dd");
                 }
             }
-            catch { }
+            catch (Exception ex) { _logService.LogDiagnostic($"[WMI] GPU驱动日期读取失败: {ex.Message}"); }
 
             var currentResolution = "";
             try
@@ -401,7 +401,7 @@ namespace SmartDeployTool.Services
                     currentResolution = $"{hRes}×{vRes}";
                 }
             }
-            catch { }
+            catch (Exception ex) { _logService.LogDiagnostic($"[WMI] GPU分辨率读取失败: {ex.Message}"); }
 
             var refreshRate = 0;
             try
@@ -409,7 +409,7 @@ namespace SmartDeployTool.Services
                 var rr = obj["CurrentRefreshRate"];
                 if (rr != null) refreshRate = Convert.ToInt32(rr);
             }
-            catch { }
+            catch (Exception ex) { _logService.LogDiagnostic($"[WMI] GPU刷新率读取失败: {ex.Message}"); }
 
             return new GpuInfo
             {
@@ -467,7 +467,7 @@ namespace SmartDeployTool.Services
                     totalCapacity += capacity;
 
                     var memType = 0;
-                    try { memType = obj["SMBIOSMemoryType"] != null ? Convert.ToUInt16(obj["SMBIOSMemoryType"]) : 0; } catch { }
+                    try { memType = obj["SMBIOSMemoryType"] != null ? Convert.ToUInt16(obj["SMBIOSMemoryType"]) : 0; } catch (Exception ex) { _logService.LogDiagnostic($"[WMI] SMBIOSMemoryType读取失败: {ex.Message}"); }
                     if (memType == 0)
                         memType = obj["MemoryType"] != null ? Convert.ToUInt16(obj["MemoryType"]) : 0;
                     var speed = obj["Speed"] != null ? Convert.ToUInt32(obj["Speed"]) : 0;
@@ -494,7 +494,7 @@ namespace SmartDeployTool.Services
             }
             catch (Exception ex)
             {
-                LogDebug($"[WMI] 内存信息获取失败: {ex.Message}");
+                _logService.LogDiagnostic($"[WMI] 内存信息获取失败: {ex.Message}");
                 _memoryInfo = "内存";
             }
         }

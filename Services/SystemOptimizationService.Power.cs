@@ -131,7 +131,7 @@ namespace SmartDeployTool.Services
                             return guid;
                     }
                 }
-                catch { }
+                catch (Exception ex) { _logService.LogInfo($"[WMI] 电源计划WMI查询失败: {ex.Message}"); }
 
                 var output = await RunProcessWithOutputAsync(AppConstants.Process.PowerCfg, "/getactivescheme", ct).ConfigureAwait(false);
                 var match = Regex.Match(output, @"(?:Power Scheme GUID|电源方案 GUID):\s*([a-fA-F0-9\-]+)", RegexOptions.IgnoreCase);

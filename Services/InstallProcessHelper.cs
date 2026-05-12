@@ -48,7 +48,7 @@ namespace SmartDeployTool.Services
 
                 ct.Register(() =>
                 {
-                    try { if (!process.HasExited) process.Kill(); } catch { }
+                    try { if (!process.HasExited) process.Kill(); } catch (Exception ex) { System.Diagnostics.Debug.WriteLine($"[Process] Kill进程失败: {ex.Message}"); }
                 });
 
                 var timeout = TimeSpan.FromSeconds(item.TimeoutSeconds);

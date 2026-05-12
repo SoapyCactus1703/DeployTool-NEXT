@@ -28,7 +28,7 @@ namespace SmartDeployTool.Services
             }
             catch (Exception ex)
             {
-                LogDebug($"[WMI] 查询失败 ({query}): {ex.Message}");
+                _logService.LogDiagnostic($"[WMI] 查询失败 ({query}): {ex.Message}");
             }
             return null;
         }
@@ -46,7 +46,7 @@ namespace SmartDeployTool.Services
             }
             catch (Exception ex)
             {
-                LogDebug($"[WMI] 查询失败 ({query}): {ex.Message}");
+                _logService.LogDiagnostic($"[WMI] 查询失败 ({query}): {ex.Message}");
             }
             return null;
         }

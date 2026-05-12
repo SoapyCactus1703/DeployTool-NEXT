@@ -17,6 +17,7 @@ namespace SmartDeployTool.Services
         void LogWarning(string messageTemplate, params object[] args);
         void LogError(string message);
         void LogError(string messageTemplate, params object[] args);
+        void LogDiagnostic(string message);
         ObservableCollection<LogEntry> LogEntries { get; }
         string LogFilePath { get; }
     }
@@ -104,6 +105,11 @@ namespace SmartDeployTool.Services
         {
             AddLog("ERROR", string.Format(messageTemplate, args));
             _serilogLogger.Error(messageTemplate, args);
+        }
+
+        public void LogDiagnostic(string message)
+        {
+            _serilogLogger.Debug("{Message}", message);
         }
 
         private void AddLog(string level, string message)

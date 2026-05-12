@@ -13,7 +13,7 @@ namespace SmartDeployTool.Services
     [SupportedOSPlatform("windows")]
     public partial class HardwareMonitorService
     {
-        private static string DetermineRealInterfaceType(string wmiInterfaceType, string pnpDeviceId)
+        private static string DetermineRealInterfaceType(string wmiInterfaceType, string pnpDeviceId, ILogService logService)
         {
             if (string.IsNullOrEmpty(pnpDeviceId)) return wmiInterfaceType;
 
@@ -61,7 +61,7 @@ namespace SmartDeployTool.Services
                     }
                 }
             }
-            catch { }
+            catch (Exception ex) { logService.LogDiagnostic($"[WMI] 磁盘接口类型检测失败: {ex.Message}"); }
 
             if (wmiInterfaceType.Equals("IDE", StringComparison.OrdinalIgnoreCase)) return "SATA";
             if (wmiInterfaceType.Equals("SCSI", StringComparison.OrdinalIgnoreCase))
@@ -87,7 +87,7 @@ namespace SmartDeployTool.Services
             }
             catch (Exception ex)
             {
-                LogDebug($"[WMI] 磁盘信息获取失败: {ex.Message}");
+                _logService.LogDiagnostic($"[WMI] 磁盘信息获取失败: {ex.Message}");
                 lock (_sensorLock) { _disks = BuildFallbackDiskInfo(); }
             }
         }
@@ -135,7 +135,7 @@ namespace SmartDeployTool.Services
                 Name = model,
                 Model = model,
                 SerialNumber = serialNumber,
-                InterfaceType = DetermineRealInterfaceType(interfaceType, pnpDeviceId),
+                InterfaceType = DetermineRealInterfaceType(interfaceType, pnpDeviceId, _logService),
                 MediaType = mediaType,
                 FirmwareRevision = firmwareRevision,
                 TotalSize = size,
@@ -195,7 +195,7 @@ namespace SmartDeployTool.Services
                                 }));
                             }
                         }
-                        catch { }
+                        catch (Exception ex) { _logService.LogDiagnostic($"[WMI] 分区逻辑磁盘查询失败: {ex.Message}"); }
                     }
                 }
             }
@@ -348,7 +348,7 @@ namespace SmartDeployTool.Services
             }
             catch (Exception ex)
             {
-                LogDebug($"[WMI] SMART状态获取失败: {ex.Message}");
+                _logService.LogDiagnostic($"[WMI] SMART状态获取失败: {ex.Message}");
             }
         }
 
@@ -365,7 +365,7 @@ namespace SmartDeployTool.Services
             }
             catch (Exception ex)
             {
-                LogDebug($"[WMI] 网络信息获取失败: {ex.Message}");
+                _logService.LogDiagnostic($"[WMI] 网络信息获取失败: {ex.Message}");
                 lock (_networkLock) { _networks = Array.Empty<NetworkInfo>(); }
             }
         }
@@ -398,7 +398,7 @@ namespace SmartDeployTool.Services
                     wmiNetDict[name] = (driverVer, speed, false, "");
                 }
             }
-            catch { }
+            catch (Exception ex) { _logService.LogDiagnostic($"[WMI] 网络适配器查询失败: {ex.Message}"); }
 
             try
             {
@@ -415,12 +415,12 @@ namespace SmartDeployTool.Services
                         if (dnsArr != null && dnsArr.Length > 0)
                             dns = string.Join(", ", dnsArr);
                     }
-                    catch { }
+                    catch (Exception ex) { _logService.LogDiagnostic($"[WMI] DNS服务器查询失败: {ex.Message}"); }
                     if (!string.IsNullOrEmpty(settingId))
                         wmiIpDict[settingId] = (dhcp, dns);
                 }
             }
-            catch { }
+            catch (Exception ex) { _logService.LogDiagnostic($"[WMI] 网络适配器配置查询失败: {ex.Message}"); }
         }
 
         private List<NetworkInfo> BuildNetworkInfoFromAdapter(
@@ -573,7 +573,7 @@ namespace SmartDeployTool.Services
             }
             catch (Exception ex)
             {
-                LogDebug($"[Network] 更新网络速度失败: {ex.Message}");
+                _logService.LogDiagnostic($"[Network] 更新网络速度失败: {ex.Message}");
             }
         }
     }
