@@ -1,0 +1,42 @@
+docs/弹窗优化方案.md
+  h_62d17eb767db57 1-294
+Converters/CommonConverters.cs
+  h_62d17eb767db57 78-108
+Services/SystemOptimizationService.Power.cs
+  h_62d17eb767db57 3,5-6,48,50-77,80-86,111-118,122-134,136-139,163-188
+Services/SystemOptimizationService.cs
+  h_62d17eb767db57 21
+Models/HardwareModels.cs
+  h_62d17eb767db57 469,488-490,577-578
+Helpers/FormatHelper.cs
+  h_62d17eb767db57 83-87
+Services/HardwareMonitorService.Wmi.OsSystem.cs
+  h_62d17eb767db57 425,442-445,496-501,503,514,551-572,578,580,584,587-588,590-594,597-601,603-605,607-608,610-643,645-648,650,656,658-659,661-663,666,677-723
+Services/HardwareMonitorService.Wmi.CpuGpu.cs
+  h_62d17eb767db57 463,469-471
+Views/SystemDetailWindow.xaml
+  h_62d17eb767db57 585,588,592,709,1061-1076
+ViewModels/OptimizationViewModel.cs
+  h_62d17eb767db57 280,282,298,300
+App.xaml
+  h_62d17eb767db57 34-35
+App.xaml.cs
+  h_62d17eb767db57 131
+Views/MainWindow.xaml.cs
+  h_62d17eb767db57 72,74,79,81,86,88
+ViewModels/SystemDetailViewModel.cs
+  h_62d17eb767db57 2,84-91
+Data/Config/registry.yaml
+  h_62d17eb767db57 47,161-162,174
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.5",
+  "base_commit_sha": "ddd8f907bc29a305c4038ad25505fad7c410f5e4",
+  "prompts": {},
+  "humans": {
+    "h_62d17eb767db57": {
+      "author": "西林民高电教处 <deploytool@xlmg.edu.cn>"
+    }
+  }
+}
