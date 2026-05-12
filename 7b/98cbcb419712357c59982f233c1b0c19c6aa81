@@ -1,0 +1,32 @@
+ViewModels/ViewModelBase.cs
+  h_62d17eb767db57 29
+Services/HardwareMonitorService.Sensors.cs
+  h_62d17eb767db57 442
+Services/HardwareMonitorService.cs
+  h_62d17eb767db57 5,423-447
+Models/OptionalModels.cs
+  h_62d17eb767db57 6,8-11,27
+Services/HardwareMonitorService.Wmi.CpuGpu.cs
+  h_62d17eb767db57 394,451,465
+Services/HardwareMonitorService.Wmi.Storage.cs
+  h_62d17eb767db57 237,249-262,274
+Models/FinalStepsModels.cs
+  h_62d17eb767db57 27
+ViewModels/FlowDeploymentViewModel.cs
+  h_62d17eb767db57 82-84,91,94,96-97,142-144,157,162,164,166-167,189-191,198,240,242,247,250
+SmartDeployTool.csproj
+  h_62d17eb767db57 12-15
+Services/HardwareMonitorService.Wmi.OsSystem.cs
+  h_62d17eb767db57 56,442,503,584
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.5",
+  "base_commit_sha": "7b98cbcb419712357c59982f233c1b0c19c6aa81",
+  "prompts": {},
+  "humans": {
+    "h_62d17eb767db57": {
+      "author": "西林民高电教处 <deploytool@xlmg.edu.cn>"
+    }
+  }
+}
