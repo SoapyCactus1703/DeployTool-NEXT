@@ -197,7 +197,7 @@
             
             <Grid x:Name="InitializationOverlay"
               Background="{DynamicResource PrimaryBackgroundBrush}"
-              Visibility="{Binding IsInitializing, Converter={StaticResource BoolToVis}}"
+              Visibility="{Binding Initialization.IsInitializing, Converter={StaticResource BoolToVis}}"
               Panel.ZIndex="2000">
             <Border Background="{DynamicResource CardBackgroundBrush}"
                     CornerRadius="12"
@@ -225,7 +225,7 @@
                                 CornerRadius="20" ClipToBounds="True"/>
                         
                         <ProgressBar Minimum="0" Maximum="100"
-                                     Value="{Binding InitializationProgress}"
+                                     Value="{Binding Initialization.InitializationProgress}"
                                      Height="40" BorderThickness="0" Background="Transparent">
                             <ProgressBar.Template>
                                 <ControlTemplate TargetType="ProgressBar">
@@ -240,14 +240,14 @@
                             </ProgressBar.Template>
                         </ProgressBar>
                         
-                        <TextBlock Text="{Binding InitializationProgress, StringFormat={}{0:F0}%}"
+                        <TextBlock Text="{Binding Initialization.InitializationProgress, StringFormat={}{0:F0}%}"
                                    FontSize="14" FontWeight="SemiBold"
                                    Foreground="{DynamicResource PrimaryTextBrush}"
                                    HorizontalAlignment="Center"
                                    VerticalAlignment="Center"/>
                     </Grid>
                     
-                    <TextBlock Text="{Binding InitializationStatus}"
+                    <TextBlock Text="{Binding Initialization.InitializationStatus}"
                                FontSize="13"
                                Foreground="{DynamicResource SecondaryTextBrush}"
                                TextWrapping="Wrap"

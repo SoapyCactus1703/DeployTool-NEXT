@@ -1,7 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using SmartDeployTool.ViewModels;
 
 namespace SmartDeployTool.Controls
 {
@@ -169,9 +168,6 @@ namespace SmartDeployTool.Controls
         public static CustomDialogResult Show(string message, string title = "提示", CustomDialogIcon icon = CustomDialogIcon.Info, bool showCancel = false, bool showYesNo = false, string? detail = null)
         {
             var mainWindow = Application.Current?.MainWindow;
-            var mainVm = mainWindow?.DataContext as MainViewModel;
-            if (mainVm != null)
-                mainVm.PushDialog();
 
             try
             {
@@ -185,8 +181,6 @@ namespace SmartDeployTool.Controls
             }
             finally
             {
-                if (mainVm != null)
-                    mainVm.PopDialog();
             }
         }
 

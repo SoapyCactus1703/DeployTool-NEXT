@@ -10,6 +10,7 @@ namespace SmartDeployTool.Services
     public interface IThemeService
     {
         bool IsDarkMode { get; }
+        event Action<bool>? ThemeChanged;
         void ToggleTheme();
         void ApplyTheme(string theme);
         void SaveTheme();
@@ -24,6 +25,7 @@ namespace SmartDeployTool.Services
         private bool _isDarkMode;
 
         public bool IsDarkMode => _isDarkMode;
+        public event Action<bool>? ThemeChanged;
 
         public ThemeService(IAppConfigProvider configProvider)
         {
@@ -36,6 +38,7 @@ namespace SmartDeployTool.Services
         {
             _isDarkMode = string.Equals(theme, AppConstants.Theme.DarkModeValue, StringComparison.OrdinalIgnoreCase);
             SwitchResourceDictionary();
+            ThemeChanged?.Invoke(_isDarkMode);
         }
 
         public void ToggleTheme()
@@ -43,6 +46,7 @@ namespace SmartDeployTool.Services
             _isDarkMode = !_isDarkMode;
             SwitchResourceDictionary();
             SaveTheme();
+            ThemeChanged?.Invoke(_isDarkMode);
         }
 
         private void SwitchResourceDictionary()

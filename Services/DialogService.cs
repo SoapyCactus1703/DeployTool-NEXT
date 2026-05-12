@@ -9,6 +9,8 @@ namespace SmartDeployTool.Services
 {
     public interface IDialogService
     {
+        bool IsDialogOpen { get; }
+        event Action? DialogStateChanged;
         void ShowFlowDeploymentDialog(DeploymentPlan plan);
         void ShowSingleItemDialog(SingleItemConfig item);
         void ShowCustomDeploymentDialog();
@@ -29,6 +31,10 @@ namespace SmartDeployTool.Services
         private readonly IServiceProvider _serviceProvider;
         private readonly IDialogViewFactory _viewFactory;
         private System.Windows.Window? _systemDetailWindow;
+        private int _dialogCount;
+
+        public bool IsDialogOpen => _dialogCount > 0;
+        public event Action? DialogStateChanged;
 
         private System.Windows.Window? GetMainWindow() => System.Windows.Application.Current?.MainWindow;
 
@@ -38,12 +44,24 @@ namespace SmartDeployTool.Services
             _viewFactory = viewFactory;
         }
 
+        private void PushDialog()
+        {
+            _dialogCount++;
+            DialogStateChanged?.Invoke();
+        }
+
+        private void PopDialog()
+        {
+            if (_dialogCount > 0)
+                _dialogCount--;
+            DialogStateChanged?.Invoke();
+        }
+
         private void ShowDialogWithOverlay(Func<System.Windows.Window> createDialog)
         {
             var mainWindow = GetMainWindow();
-            var mainVm = mainWindow?.DataContext as MainViewModel;
-            if (mainVm != null)
-                mainVm.PushDialog();
+
+            PushDialog();
 
             try
             {
@@ -53,8 +71,7 @@ namespace SmartDeployTool.Services
             }
             finally
             {
-                if (mainVm != null)
-                    mainVm.PopDialog();
+                PopDialog();
             }
         }
 

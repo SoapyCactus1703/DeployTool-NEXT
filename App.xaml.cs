@@ -160,6 +160,7 @@ namespace SmartDeployTool
             services.AddSingleton<DeploymentViewModel>();
             services.AddSingleton<OptimizationViewModel>();
             services.AddSingleton<DriverInstallViewModel>();
+            services.AddSingleton<InitializationViewModel>();
             services.AddSingleton<MainViewModel>();
             services.AddTransient<UpdateViewModel>();
             services.AddTransient<SystemDetailViewModel>();
