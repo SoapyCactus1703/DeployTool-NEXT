@@ -58,23 +58,6 @@ namespace SmartDeployTool.Converters
         }
     }
 
-    public class DiskSizeConverter : IValueConverter
-    {
-        public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
-        {
-            if (value is long bytes)
-            {
-                return FormatHelper.FormatDiskSize(bytes);
-            }
-            return "0 GB";
-        }
-
-        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
-        {
-            return Binding.DoNothing;
-        }
-    }
-
     public class NullToVisibilityConverter : IValueConverter
     {
         public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
@@ -154,80 +137,6 @@ namespace SmartDeployTool.Converters
         public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture)
         {
             return Array.Empty<object>();
-        }
-    }
-
-    public class LogLevelConverter : IValueConverter
-    {
-        public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
-        {
-            if (value is string level)
-            {
-                return level switch
-                {
-                    "INFO" => ThemeBrushes.Blue,
-                    "WARN" => ThemeBrushes.Orange,
-                    "ERROR" => ThemeBrushes.Red,
-                    _ => ThemeBrushes.Gray
-                };
-            }
-            return ThemeBrushes.Gray;
-        }
-
-        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
-        {
-            return Binding.DoNothing;
-        }
-    }
-
-    public class FirstCharConverter : IValueConverter
-    {
-        public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
-        {
-            if (value is string str && !string.IsNullOrEmpty(str))
-            {
-                return str[0].ToString();
-            }
-            return "?";
-        }
-
-        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
-        {
-            return Binding.DoNothing;
-        }
-    }
-
-    public class ProgressWidthConverter : IMultiValueConverter
-    {
-        public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
-        {
-            if (values.Length == 2 && values[0] is double percent && values[1] is double containerWidth)
-            {
-                return containerWidth * (percent / 100.0);
-            }
-            return 0.0;
-        }
-
-        public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture)
-        {
-            return Array.Empty<object>();
-        }
-    }
-
-    public class GreaterThanConverter : IValueConverter
-    {
-        public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
-        {
-            if (value is IConvertible convertible && parameter is string paramString && double.TryParse(paramString, out double threshold))
-            {
-                return System.Convert.ToDouble(convertible) > threshold;
-            }
-            return false;
-        }
-
-        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
-        {
-            return Binding.DoNothing;
         }
     }
 

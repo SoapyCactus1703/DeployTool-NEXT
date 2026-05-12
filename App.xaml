@@ -21,14 +21,9 @@
             <converters:InverseBooleanToVisibilityConverter x:Key="InverseBoolToVis"/>
             <converters:IndexToBoolConverter x:Key="IndexToBoolConverter"/>
             <converters:IndexToVisibilityConverter x:Key="IndexToVis"/>
-            <converters:DiskSizeConverter x:Key="DiskSizeConverter"/>
             <converters:RectConverter x:Key="RectConverter"/>
             <converters:NetworkSpeedConverter x:Key="NetworkSpeedConverter"/>
             <converters:BoolToColorConverter x:Key="BoolToColorConverter"/>
-            <converters:LogLevelConverter x:Key="LogLevelConverter"/>
-            <converters:FirstCharConverter x:Key="FirstCharConverter"/>
-            <converters:ProgressWidthConverter x:Key="ProgressWidthConverter"/>
-            <converters:GreaterThanConverter x:Key="GreaterThanConverter"/>
             <converters:BoolToAccentBgConverter x:Key="BoolToAccentBgConverter"/>
             <converters:BoolToAccentFgConverter x:Key="BoolToAccentFgConverter"/>
             <converters:NullToVisibilityConverter x:Key="NullToVis"/>
