@@ -1,0 +1,24 @@
+ViewModels/MainViewModel.cs
+  h_62d17eb767db57 46,48,63,69,74,88-89,107-111
+Services/DialogService.cs
+  h_62d17eb767db57 12-13,34-37,47-50,52-59,63
+App.xaml.cs
+  h_62d17eb767db57 163
+Services/ThemeService.cs
+  h_62d17eb767db57 13,28,41,49
+Views/MainWindow.xaml
+  h_62d17eb767db57 200,228,243,250
+ViewModels/InitializationViewModel.cs
+  h_62d17eb767db57 1-144
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.5",
+  "base_commit_sha": "9ae36ce55bed8258213da98bb49cfc6de0ebccf3",
+  "prompts": {},
+  "humans": {
+    "h_62d17eb767db57": {
+      "author": "西林民高电教处 <deploytool@xlmg.edu.cn>"
+    }
+  }
+}
