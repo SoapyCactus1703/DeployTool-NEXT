@@ -175,7 +175,9 @@ namespace SmartDeployTool.Services
             var startProgress = CalcProgress(stepStart);
             var endProgress = CalcProgress(stepEnd);
             var progressRange = endProgress - startProgress;
-            var intervalMs = 3000 / subSteps.Length;
+            var stepDurationMs = 3000 / subSteps.Length;
+            var smoothIntervalMs = 50;
+            var stepsPerSubStep = stepDurationMs / smoothIntervalMs;
 
             var initTask = Task.Run(() =>
             {
@@ -185,13 +187,17 @@ namespace SmartDeployTool.Services
 
             for (int i = 0; i < subSteps.Length; i++)
             {
-                var progress = startProgress + (int)(progressRange * ((double)(i + 1) / subSteps.Length));
-                await UpdateProgressAsync(subSteps[i], progress);
                 _logService.LogInfo(subSteps[i]);
 
-                if (i < subSteps.Length - 1)
+                var stepStartProgress = startProgress + (int)(progressRange * ((double)i / subSteps.Length));
+                var stepEndProgress = startProgress + (int)(progressRange * ((double)(i + 1) / subSteps.Length));
+                var progressIncrement = (stepEndProgress - stepStartProgress) / (double)stepsPerSubStep;
+
+                for (int j = 0; j < stepsPerSubStep; j++)
                 {
-                    await Task.Delay(intervalMs, ct);
+                    var progress = (int)(stepStartProgress + progressIncrement * j);
+                    await UpdateProgressAsync(subSteps[i], progress);
+                    await Task.Delay(smoothIntervalMs, ct);
                 }
             }
 

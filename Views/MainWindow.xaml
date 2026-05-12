@@ -158,6 +158,13 @@
                         </DataTemplate>
                     </ContentControl.Resources>
                 </ContentControl>
+
+                    <Grid x:Name="DialogOverlay"
+                          Background="{DynamicResource PrimaryBackgroundBrush}"
+                          Opacity="0.6"
+                          Visibility="{Binding IsDialogOpen, Converter={StaticResource BoolToVis}}"
+                          Panel.ZIndex="100"
+                          IsHitTestVisible="True"/>
                 </Grid>
             </Border>
 

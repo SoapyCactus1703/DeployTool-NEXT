@@ -38,12 +38,33 @@ namespace SmartDeployTool.Services
             _viewFactory = viewFactory;
         }
 
+        private void ShowDialogWithOverlay(Func<System.Windows.Window> createDialog)
+        {
+            var mainWindow = GetMainWindow();
+            var mainVm = mainWindow?.DataContext as MainViewModel;
+            if (mainVm != null)
+                mainVm.PushDialog();
+
+            try
+            {
+                var dialog = createDialog();
+                dialog.Owner = mainWindow;
+                dialog.ShowDialog();
+            }
+            finally
+            {
+                if (mainVm != null)
+                    mainVm.PopDialog();
+            }
+        }
+
         public void ShowFlowDeploymentDialog(DeploymentPlan plan)
         {
-            var viewModel = ActivatorUtilities.CreateInstance<FlowDeploymentViewModel>(_serviceProvider, plan);
-            var dialog = (System.Windows.Window)_viewFactory.CreateFlowDeploymentDialog(viewModel);
-            dialog.Owner = GetMainWindow();
-            dialog.ShowDialog();
+            ShowDialogWithOverlay(() =>
+            {
+                var viewModel = ActivatorUtilities.CreateInstance<FlowDeploymentViewModel>(_serviceProvider, plan);
+                return (System.Windows.Window)_viewFactory.CreateFlowDeploymentDialog(viewModel);
+            });
         }
 
         public void ShowSingleItemDialog(SingleItemConfig item)
@@ -53,67 +74,74 @@ namespace SmartDeployTool.Services
                 var appConfigProvider = _serviceProvider.GetRequiredService<IAppConfigProvider>();
                 appConfigProvider.Reload();
                 var encryptedKeyBytes = appConfigProvider.GetEncryptedActivationKeyBytes();
-                
+
                 if (encryptedKeyBytes.Length == 0)
                 {
                     ShowError("未配置 WPS 激活码", "错误");
                     return;
                 }
 
-                var viewModel = ActivatorUtilities.CreateInstance<WpsActivationViewModel>(_serviceProvider, encryptedKeyBytes);
-                var dialog = (System.Windows.Window)_viewFactory.CreateWpsActivationDialog(viewModel);
-                dialog.Owner = GetMainWindow();
-                dialog.ShowDialog();
-                
+                ShowDialogWithOverlay(() =>
+                {
+                    var viewModel = ActivatorUtilities.CreateInstance<WpsActivationViewModel>(_serviceProvider, encryptedKeyBytes);
+                    return (System.Windows.Window)_viewFactory.CreateWpsActivationDialog(viewModel);
+                });
+
                 Array.Clear(encryptedKeyBytes, 0, encryptedKeyBytes.Length);
                 return;
             }
 
-            var singleItemViewModel = ActivatorUtilities.CreateInstance<SingleItemViewModel>(_serviceProvider, item);
-            var normalDialog = (System.Windows.Window)_viewFactory.CreateSingleItemDialog(singleItemViewModel);
-            normalDialog.Owner = GetMainWindow();
-            normalDialog.ShowDialog();
+            ShowDialogWithOverlay(() =>
+            {
+                var singleItemViewModel = ActivatorUtilities.CreateInstance<SingleItemViewModel>(_serviceProvider, item);
+                return (System.Windows.Window)_viewFactory.CreateSingleItemDialog(singleItemViewModel);
+            });
         }
 
         public void ShowCustomDeploymentDialog()
         {
-            var viewModel = _serviceProvider.GetRequiredService<CustomDeploymentViewModel>();
-            var dialog = (System.Windows.Window)_viewFactory.CreateCustomDeploymentDialog(viewModel);
-            dialog.Owner = GetMainWindow();
-            dialog.ShowDialog();
+            ShowDialogWithOverlay(() =>
+            {
+                var viewModel = _serviceProvider.GetRequiredService<CustomDeploymentViewModel>();
+                return (System.Windows.Window)_viewFactory.CreateCustomDeploymentDialog(viewModel);
+            });
         }
 
         public void ShowDeploymentProgress(DeploymentPlan plan, Dictionary<string, string> userSelections)
         {
-            var viewModel = ActivatorUtilities.CreateInstance<DeploymentProgressViewModel>(_serviceProvider, plan, userSelections);
-            var progressWindow = (System.Windows.Window)_viewFactory.CreateDeploymentProgressWindow(viewModel);
-            progressWindow.Owner = GetMainWindow();
-            progressWindow.ShowDialog();
+            ShowDialogWithOverlay(() =>
+            {
+                var viewModel = ActivatorUtilities.CreateInstance<DeploymentProgressViewModel>(_serviceProvider, plan, userSelections);
+                return (System.Windows.Window)_viewFactory.CreateDeploymentProgressWindow(viewModel);
+            });
         }
 
         public void ShowSettingsWindow()
         {
-            var viewModel = _serviceProvider.GetRequiredService<SettingsViewModel>();
-            var appConfigProvider = _serviceProvider.GetRequiredService<IAppConfigProvider>();
-            var settingsWindow = (System.Windows.Window)_viewFactory.CreateSettingsWindow(viewModel, appConfigProvider);
-            settingsWindow.Owner = GetMainWindow();
-            settingsWindow.ShowDialog();
+            ShowDialogWithOverlay(() =>
+            {
+                var viewModel = _serviceProvider.GetRequiredService<SettingsViewModel>();
+                var appConfigProvider = _serviceProvider.GetRequiredService<IAppConfigProvider>();
+                return (System.Windows.Window)_viewFactory.CreateSettingsWindow(viewModel, appConfigProvider);
+            });
         }
 
         public void ShowUpdateWindow()
         {
-            var viewModel = _serviceProvider.GetRequiredService<UpdateViewModel>();
-            var updateWindow = (System.Windows.Window)_viewFactory.CreateUpdateWindow(viewModel);
-            updateWindow.Owner = GetMainWindow();
-            updateWindow.ShowDialog();
+            ShowDialogWithOverlay(() =>
+            {
+                var viewModel = _serviceProvider.GetRequiredService<UpdateViewModel>();
+                return (System.Windows.Window)_viewFactory.CreateUpdateWindow(viewModel);
+            });
         }
 
         public void ShowDeploymentDetailDialog(string planName, List<SoftwareDisplayItem> items)
         {
-            var viewModel = ActivatorUtilities.CreateInstance<DeploymentDetailViewModel>(_serviceProvider, planName, items);
-            var detailDialog = (System.Windows.Window)_viewFactory.CreateDeploymentDetailDialog(viewModel);
-            detailDialog.Owner = GetMainWindow();
-            detailDialog.ShowDialog();
+            ShowDialogWithOverlay(() =>
+            {
+                var viewModel = ActivatorUtilities.CreateInstance<DeploymentDetailViewModel>(_serviceProvider, planName, items);
+                return (System.Windows.Window)_viewFactory.CreateDeploymentDetailDialog(viewModel);
+            });
         }
 
         public bool ShowConfirm(string message, string title)
@@ -138,11 +166,13 @@ namespace SmartDeployTool.Services
 
         public void ShowSystemDetailWindow()
         {
-            var viewModel = _serviceProvider.GetRequiredService<SystemDetailViewModel>();
-            _systemDetailWindow = (System.Windows.Window)_viewFactory.CreateSystemDetailWindow();
-            _systemDetailWindow.DataContext = viewModel;
-            _systemDetailWindow.Owner = GetMainWindow();
-            _systemDetailWindow.ShowDialog();
+            ShowDialogWithOverlay(() =>
+            {
+                var viewModel = _serviceProvider.GetRequiredService<SystemDetailViewModel>();
+                _systemDetailWindow = (System.Windows.Window)_viewFactory.CreateSystemDetailWindow();
+                _systemDetailWindow.DataContext = viewModel;
+                return _systemDetailWindow;
+            });
         }
 
         public void CloseSystemDetailWindow()

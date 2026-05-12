@@ -1,6 +1,6 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
-using System.Text.Json;
 using System.Windows;
 using SmartDeployTool.Constants;
 using SmartDeployTool.Models;
@@ -86,34 +86,29 @@ namespace SmartDeployTool.Services
         {
             try
             {
-                var config = _configProvider.Configuration;
-                config.Appearance ??= new AppearanceConfig();
-                config.Appearance.Theme = _isDarkMode ? AppConstants.Theme.DarkModeValue : AppConstants.Theme.LightModeValue;
+                var themeValue = _isDarkMode ? AppConstants.Theme.DarkModeValue : AppConstants.Theme.LightModeValue;
 
-                var json = File.ReadAllText(_configFilePath);
-                using var doc = JsonDocument.Parse(json);
-                using var stream = new MemoryStream();
-                using (var writer = new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = true }))
+                var yaml = YamlOptionsProvider.ReadYamlFile(_configFilePath);
+                var root = YamlOptionsProvider.Deserializer.Deserialize<Dictionary<string, object>>(yaml);
+
+                if (root != null && root.TryGetValue(AppConstants.Theme.AppearanceSection, out var appearanceObj)
+                    && appearanceObj is Dictionary<string, object> appearance)
                 {
-                    writer.WriteStartObject();
-                    foreach (var prop in doc.RootElement.EnumerateObject())
+                    appearance[AppConstants.Theme.ThemeProperty] = themeValue;
+                }
+                else if (root != null)
+                {
+                    root[AppConstants.Theme.AppearanceSection] = new Dictionary<string, object>
                     {
-                        if (prop.NameEquals(AppConstants.Theme.AppearanceSection))
-                        {
-                            writer.WritePropertyName(AppConstants.Theme.AppearanceSection);
-                            writer.WriteStartObject();
-                            writer.WriteString(AppConstants.Theme.ThemeProperty, config.Appearance.Theme);
-                            writer.WriteEndObject();
-                        }
-                        else
-                        {
-                            prop.WriteTo(writer);
-                        }
-                    }
-                    writer.WriteEndObject();
+                        [AppConstants.Theme.ThemeProperty] = themeValue
+                    };
                 }
 
-                File.WriteAllText(_configFilePath, System.Text.Encoding.UTF8.GetString(stream.ToArray()));
+                var newSerializer = new YamlDotNet.Serialization.SerializerBuilder()
+                    .WithNamingConvention(YamlDotNet.Serialization.NamingConventions.UnderscoredNamingConvention.Instance)
+                    .Build();
+                var newYaml = newSerializer.Serialize(root);
+                File.WriteAllText(_configFilePath, newYaml);
                 _configProvider.Reload();
             }
             catch (Exception ex)

@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using SmartDeployTool.ViewModels;
 
 namespace SmartDeployTool.Controls
 {
@@ -167,14 +168,26 @@ namespace SmartDeployTool.Controls
 
         public static CustomDialogResult Show(string message, string title = "提示", CustomDialogIcon icon = CustomDialogIcon.Info, bool showCancel = false, bool showYesNo = false, string? detail = null)
         {
-            var dialog = new CustomDialogWindow(message, title, icon, showCancel, showYesNo, detail);
             var mainWindow = Application.Current?.MainWindow;
-            if (mainWindow != null && mainWindow.IsLoaded && mainWindow != dialog)
+            var mainVm = mainWindow?.DataContext as MainViewModel;
+            if (mainVm != null)
+                mainVm.PushDialog();
+
+            try
             {
-                dialog.Owner = mainWindow;
+                var dialog = new CustomDialogWindow(message, title, icon, showCancel, showYesNo, detail);
+                if (mainWindow != null && mainWindow.IsLoaded && mainWindow != dialog)
+                {
+                    dialog.Owner = mainWindow;
+                }
+                dialog.ShowDialog();
+                return dialog.CustomResult;
             }
-            dialog.ShowDialog();
-            return dialog.CustomResult;
+            finally
+            {
+                if (mainVm != null)
+                    mainVm.PopDialog();
+            }
         }
 
         public static bool ShowConfirm(string message, string title = "确认")

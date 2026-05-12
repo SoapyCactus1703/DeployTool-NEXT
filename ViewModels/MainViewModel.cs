@@ -79,6 +79,22 @@ namespace SmartDeployTool.ViewModels
             set => SetProperty(ref _showInitializationProgress, value);
         }
 
+        private int _dialogCount;
+        public bool IsDialogOpen => _dialogCount > 0;
+
+        public void PushDialog()
+        {
+            _dialogCount++;
+            OnPropertyChanged(nameof(IsDialogOpen));
+        }
+
+        public void PopDialog()
+        {
+            if (_dialogCount > 0)
+                _dialogCount--;
+            OnPropertyChanged(nameof(IsDialogOpen));
+        }
+
         public SystemOverviewViewModel SystemOverviewViewModel { get; }
         public DeploymentViewModel DeploymentViewModel { get; }
         public OptimizationViewModel OptimizationViewModel { get; }
