@@ -24,7 +24,7 @@ namespace SmartDeployTool.Models
         public StepItem? Security { get; set; }
     }
 
-    public class StepItem
+    public class StepItem : ISelectableItem
     {
         [YamlMember(Alias = "ref")]
         public string? Ref { get; set; }

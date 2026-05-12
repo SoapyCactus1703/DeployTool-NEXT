@@ -391,25 +391,7 @@ namespace SmartDeployTool.Services
             }
             catch (Exception ex) { _logService.LogDiagnostic($"[WMI] GPU驱动日期读取失败: {ex.Message}"); }
 
-            var currentResolution = "";
-            try
-            {
-                var hRes = obj["CurrentHorizontalResolution"];
-                var vRes = obj["CurrentVerticalResolution"];
-                if (hRes != null && vRes != null)
-                {
-                    currentResolution = $"{hRes}×{vRes}";
-                }
-            }
-            catch (Exception ex) { _logService.LogDiagnostic($"[WMI] GPU分辨率读取失败: {ex.Message}"); }
-
-            var refreshRate = 0;
-            try
-            {
-                var rr = obj["CurrentRefreshRate"];
-                if (rr != null) refreshRate = Convert.ToInt32(rr);
-            }
-            catch (Exception ex) { _logService.LogDiagnostic($"[WMI] GPU刷新率读取失败: {ex.Message}"); }
+            var (currentResolution, refreshRate) = ReadResolutionInfo(obj);
 
             return new GpuInfo
             {
@@ -466,10 +448,7 @@ namespace SmartDeployTool.Services
                     var capacity = obj["Capacity"] != null ? Convert.ToInt64(obj["Capacity"]) : 0;
                     totalCapacity += capacity;
 
-                    var memType = 0;
-                    try { memType = obj["SMBIOSMemoryType"] != null ? Convert.ToUInt16(obj["SMBIOSMemoryType"]) : 0; } catch (Exception ex) { _logService.LogDiagnostic($"[WMI] SMBIOSMemoryType读取失败: {ex.Message}"); }
-                    if (memType == 0)
-                        memType = obj["MemoryType"] != null ? Convert.ToUInt16(obj["MemoryType"]) : 0;
+                    var memType = (int)ReadMemoryType(obj, _logService);
                     var speed = obj["Speed"] != null ? Convert.ToUInt32(obj["Speed"]) : 0;
                     if (speed > 0) speeds.Add(speed);
 
@@ -483,14 +462,7 @@ namespace SmartDeployTool.Services
                 var typeInfo = memoryTypes.Count > 0 ? string.Join("/", memoryTypes) : "";
                 var speedInfo = speeds.Count > 0 ? $" @{speeds.Max()}MHz" : "";
 
-                if (totalGB >= 1024)
-                {
-                    _memoryInfo = $"{totalGB / 1024:F1}TB {typeInfo}{speedInfo}".Trim();
-                }
-                else
-                {
-                    _memoryInfo = $"{totalGB:F0}GB {typeInfo}{speedInfo}".Trim();
-                }
+                _memoryInfo = $"{FormatCapacity(totalGB)} {typeInfo}{speedInfo}".Trim();
             }
             catch (Exception ex)
             {

@@ -439,6 +439,7 @@ namespace SmartDeployTool.Services
 
         private void UpdateMotherboardSensors(IHardware hardware)
         {
+            // TODO: 主板传感器数据暂未实现
         }
 
         private void UpdateStorageSensors(IHardware hardware)

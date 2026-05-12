@@ -234,16 +234,7 @@ namespace SmartDeployTool.Services
                             .Any(d => d.Partitions.Any(p => p.DriveLetter == drive.Name));
                         if (!alreadyAssigned)
                         {
-                            var usedPercent = (double)(drive.TotalSize - drive.AvailableFreeSpace) / drive.TotalSize * 100;
-                            unassigned.Add(new PartitionInfo
-                            {
-                                DriveLetter = drive.Name,
-                                Label = string.IsNullOrEmpty(drive.VolumeLabel) ? "本地磁盘" : drive.VolumeLabel,
-                                TotalSize = drive.TotalSize,
-                                UsedSize = drive.TotalSize - drive.AvailableFreeSpace,
-                                FreeSize = drive.AvailableFreeSpace,
-                                UsedPercent = (float)usedPercent
-                            });
+                            unassigned.Add(BuildPartitionFromDrive(drive));
                             disk.UsedSize += drive.TotalSize - drive.AvailableFreeSpace;
                         }
                     }
@@ -253,6 +244,20 @@ namespace SmartDeployTool.Services
                     }
                 }
             }
+        }
+
+        private static PartitionInfo BuildPartitionFromDrive(DriveInfo drive)
+        {
+            var usedPercent = (double)(drive.TotalSize - drive.AvailableFreeSpace) / drive.TotalSize * 100;
+            return new PartitionInfo
+            {
+                DriveLetter = drive.Name,
+                Label = string.IsNullOrEmpty(drive.VolumeLabel) ? "本地磁盘" : drive.VolumeLabel,
+                TotalSize = drive.TotalSize,
+                UsedSize = drive.TotalSize - drive.AvailableFreeSpace,
+                FreeSize = drive.AvailableFreeSpace,
+                UsedPercent = (float)usedPercent
+            };
         }
 
         private DiskInfo[] BuildFallbackDiskInfo()
@@ -266,16 +271,7 @@ namespace SmartDeployTool.Services
 
                 foreach (var drive in drives)
                 {
-                    var usedPercent = (double)(drive.TotalSize - drive.AvailableFreeSpace) / drive.TotalSize * 100;
-                    partitions.Add(new PartitionInfo
-                    {
-                        DriveLetter = drive.Name,
-                        Label = string.IsNullOrEmpty(drive.VolumeLabel) ? "本地磁盘" : drive.VolumeLabel,
-                        TotalSize = drive.TotalSize,
-                        UsedSize = drive.TotalSize - drive.AvailableFreeSpace,
-                        FreeSize = drive.AvailableFreeSpace,
-                        UsedPercent = (float)usedPercent
-                    });
+                    partitions.Add(BuildPartitionFromDrive(drive));
                 }
 
                 return new[]

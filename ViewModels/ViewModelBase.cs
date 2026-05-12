@@ -26,7 +26,7 @@ namespace SmartDeployTool.ViewModels
             {
                 await operation().ConfigureAwait(false);
             }
-            catch (OperationCanceledException) { }
+            catch (OperationCanceledException) { /* 取消操作不是错误，无需处理 */ }
             catch (Exception ex)
             {
                 if (onError != null)

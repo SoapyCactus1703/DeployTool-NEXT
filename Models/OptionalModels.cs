@@ -3,6 +3,12 @@ using YamlDotNet.Serialization;
 
 namespace SmartDeployTool.Models
 {
+    public interface ISelectableItem
+    {
+        string? Prompt { get; }
+        List<OptionalOption>? Options { get; }
+    }
+
     public class OptionalConfig
     {
         [YamlMember(Alias = "browser")]
@@ -18,7 +24,7 @@ namespace SmartDeployTool.Models
         public OptionalItem? Driver { get; set; }
     }
 
-    public class OptionalItemBase
+    public class OptionalItemBase : ISelectableItem
     {
         [YamlMember(Alias = "prompt")]
         public string Prompt { get; set; } = string.Empty;

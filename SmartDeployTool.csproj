@@ -9,10 +9,10 @@
     <ApplicationIcon>icon.ico</ApplicationIcon>
     <AssemblyName>西林民高系统工具箱</AssemblyName>
     <RootNamespace>SmartDeployTool</RootNamespace>
-    <Version>16.2.1</Version>
-    <AssemblyVersion>16.2.1.0</AssemblyVersion>
-    <FileVersion>16.2.1.0</FileVersion>
-    <InformationalVersion>16.2.1</InformationalVersion>
+    <Version>16.3.0</Version>
+    <AssemblyVersion>16.3.0.0</AssemblyVersion>
+    <FileVersion>16.3.0.0</FileVersion>
+    <InformationalVersion>16.3.0</InformationalVersion>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <Authors>带点橘子味的馒头</Authors>
     <Company>西林县民族高级中学</Company>

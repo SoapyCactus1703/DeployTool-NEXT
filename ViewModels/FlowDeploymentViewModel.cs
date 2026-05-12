@@ -79,28 +79,22 @@ namespace SmartDeployTool.ViewModels
                 UserSelections["migrate_users"] = "false";
             }
 
-            InitializeOptionalSelection(AppConstants.ComponentKeys.Browser, _plan.Optional?.Browser);
-            InitializeOptionalSelection(AppConstants.ComponentKeys.Wps, _plan.Optional?.Wps);
-            InitializeOptionalSelection(AppConstants.ComponentKeys.InputMethod, _plan.Optional?.InputMethod);
+            InitializeSelection(AppConstants.ComponentKeys.Browser, _plan.Optional?.Browser);
+            InitializeSelection(AppConstants.ComponentKeys.Wps, _plan.Optional?.Wps);
+            InitializeSelection(AppConstants.ComponentKeys.InputMethod, _plan.Optional?.InputMethod);
 
             if (_plan.Optional?.Driver != null)
             {
                 InitializeDriverSelection();
             }
 
-            InitializeStepSelection(AppConstants.ComponentKeys.Security, _plan.FinalSteps?.Security);
+            InitializeSelection(AppConstants.ComponentKeys.Security, _plan.FinalSteps?.Security);
         }
 
-        private void InitializeOptionalSelection(string key, OptionalItemBase? optionalItem)
+        private void InitializeSelection(string key, ISelectableItem? item)
         {
-            if (optionalItem?.Options == null || optionalItem.Options.Count == 0) return;
-            UserSelections[key] = optionalItem.Options[0].Name;
-        }
-
-        private void InitializeStepSelection(string key, StepItem? step)
-        {
-            if (step?.Options == null || step.Options.Count == 0) return;
-            UserSelections[key] = step.Options[0].Name;
+            if (item?.Options == null || item.Options.Count == 0) return;
+            UserSelections[key] = item.Options[0].Name;
         }
 
         private IntelDriverSupport GetDriverSupport()
@@ -145,9 +139,9 @@ namespace SmartDeployTool.ViewModels
                 groups.Add(("migrate_users", _plan.MigrateUsers.Prompt ?? "是否迁移用户文件夹至D盘？", new List<string> { "启用迁移" }, 0, false, "", false, ""));
             }
 
-            AddOptionalGroup(groups, AppConstants.ComponentKeys.Browser, _plan.Optional?.Browser);
-            AddOptionalGroup(groups, AppConstants.ComponentKeys.Wps, _plan.Optional?.Wps);
-            AddOptionalGroup(groups, AppConstants.ComponentKeys.InputMethod, _plan.Optional?.InputMethod);
+            AddSelectableGroup(groups, AppConstants.ComponentKeys.Browser, _plan.Optional?.Browser);
+            AddSelectableGroup(groups, AppConstants.ComponentKeys.Wps, _plan.Optional?.Wps);
+            AddSelectableGroup(groups, AppConstants.ComponentKeys.InputMethod, _plan.Optional?.InputMethod);
 
             if (_plan.Optional?.Driver != null)
             {
@@ -160,25 +154,17 @@ namespace SmartDeployTool.ViewModels
                 groups.Add((AppConstants.ComponentKeys.Driver, _plan.Optional.Driver.Prompt ?? "显卡驱动", driverOptions, 0, true, driverSupport.StatusMessage, driverSupport.CanInstall, driverSupport.RecommendedDriver ?? ""));
             }
 
-            AddStepGroup(groups, AppConstants.ComponentKeys.Security, _plan.FinalSteps?.Security);
+            AddSelectableGroup(groups, AppConstants.ComponentKeys.Security, _plan.FinalSteps?.Security);
 
             return (groups.Count > 0, groups);
         }
 
-        private void AddOptionalGroup(List<(string Key, string Prompt, List<string> Options, int SelectedIndex, bool IsDriver, string DriverStatus, bool DriverCanInstall, string RecommendedDriver)> groups, string key, OptionalItemBase? optionalItem)
+        private void AddSelectableGroup(List<(string Key, string Prompt, List<string> Options, int SelectedIndex, bool IsDriver, string DriverStatus, bool DriverCanInstall, string RecommendedDriver)> groups, string key, ISelectableItem? item)
         {
-            if (optionalItem?.Options == null || optionalItem.Options.Count == 0) return;
+            if (item?.Options == null || item.Options.Count == 0) return;
 
-            var options = optionalItem.Options.Select(o => o.Name).ToList();
-            groups.Add((key, optionalItem.Prompt, options, 0, false, "", false, ""));
-        }
-
-        private void AddStepGroup(List<(string Key, string Prompt, List<string> Options, int SelectedIndex, bool IsDriver, string DriverStatus, bool DriverCanInstall, string RecommendedDriver)> groups, string key, StepItem? step)
-        {
-            if (step?.Options == null || step.Options.Count == 0) return;
-
-            var options = step.Options.Select(o => o.Name).ToList();
-            groups.Add((key, step.Prompt ?? key, options, 0, false, "", false, ""));
+            var options = item.Options.Select(o => o.Name).ToList();
+            groups.Add((key, item.Prompt ?? key, options, 0, false, "", false, ""));
         }
 
         private void BuildOptionGroups()
@@ -200,16 +186,16 @@ namespace SmartDeployTool.ViewModels
                 OptionGroups.Add(group);
             }
 
-            AddOptionalOptionGroup(AppConstants.ComponentKeys.Browser, _plan.Optional?.Browser);
-            AddOptionalOptionGroup(AppConstants.ComponentKeys.Wps, _plan.Optional?.Wps);
-            AddOptionalOptionGroup(AppConstants.ComponentKeys.InputMethod, _plan.Optional?.InputMethod);
+            AddOptionGroup(AppConstants.ComponentKeys.Browser, _plan.Optional?.Browser);
+            AddOptionGroup(AppConstants.ComponentKeys.Wps, _plan.Optional?.Wps);
+            AddOptionGroup(AppConstants.ComponentKeys.InputMethod, _plan.Optional?.InputMethod);
 
             if (_plan.Optional?.Driver != null)
             {
                 AddDriverOptionGroup();
             }
 
-            AddStepOptionGroup(AppConstants.ComponentKeys.Security, _plan.FinalSteps?.Security);
+            AddOptionGroup(AppConstants.ComponentKeys.Security, _plan.FinalSteps?.Security);
         }
 
         private void AddDriverOptionGroup()
@@ -251,38 +237,17 @@ namespace SmartDeployTool.ViewModels
             OptionGroups.Add(group);
         }
 
-        private void AddOptionalOptionGroup(string key, OptionalItemBase? optionalItem)
+        private void AddOptionGroup(string key, ISelectableItem? item)
         {
-            if (optionalItem?.Options == null || optionalItem.Options.Count == 0) return;
+            if (item?.Options == null || item.Options.Count == 0) return;
 
             var group = new OptionGroupViewModel
             {
                 Key = key,
-                Prompt = optionalItem.Prompt,
+                Prompt = item.Prompt ?? key,
                 Type = OptionType.ComboBox
             };
-            foreach (var opt in optionalItem.Options.Select(o => o.Name))
-                group.Options.Add(opt);
-            group.SelectedIndex = 0;
-            group.PropertyChanged += (s, e) =>
-            {
-                if (e.PropertyName == nameof(OptionGroupViewModel.SelectedIndex) && group.SelectedIndex >= 0)
-                    SetSelection(key, group.Options[group.SelectedIndex]);
-            };
-            OptionGroups.Add(group);
-        }
-
-        private void AddStepOptionGroup(string key, StepItem? step)
-        {
-            if (step?.Options == null || step.Options.Count == 0) return;
-
-            var group = new OptionGroupViewModel
-            {
-                Key = key,
-                Prompt = step.Prompt ?? key,
-                Type = OptionType.ComboBox
-            };
-            foreach (var opt in step.Options.Select(o => o.Name))
+            foreach (var opt in item.Options.Select(o => o.Name))
                 group.Options.Add(opt);
             group.SelectedIndex = 0;
             group.PropertyChanged += (s, e) =>

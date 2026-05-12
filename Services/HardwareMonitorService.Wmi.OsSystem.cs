@@ -53,7 +53,7 @@ namespace SmartDeployTool.Services
                         {
                             var kb = Convert.ToUInt64(totalVirtual);
                             var gb = kb / 1024.0 / 1024.0;
-                            _virtualMemoryTotal = gb >= 1024 ? $"{gb / 1024:F1} TB" : $"{gb:F0} GB";
+                            _virtualMemoryTotal = FormatCapacity(gb);
                         }
                     }
                     catch (Exception ex) { _logService.LogDiagnostic($"[WMI] 虚拟内存大小读取失败: {ex.Message}"); }
@@ -439,10 +439,7 @@ namespace SmartDeployTool.Services
         private static RamStickInfo BuildRamStickFromObject(ManagementObject obj, ILogService logService)
         {
             var capacity = obj["Capacity"] != null ? Convert.ToInt64(obj["Capacity"]) : 0;
-            var memType = 0;
-            try { memType = obj["SMBIOSMemoryType"] != null ? Convert.ToUInt16(obj["SMBIOSMemoryType"]) : 0; } catch (Exception ex) { logService.LogDiagnostic($"[WMI] SMBIOSMemoryType读取失败: {ex.Message}"); }
-            if (memType == 0)
-                memType = obj["MemoryType"] != null ? Convert.ToUInt16(obj["MemoryType"]) : 0;
+            var memType = (int)ReadMemoryType(obj, logService);
             var speed = obj["Speed"] != null ? Convert.ToUInt32(obj["Speed"]) : 0;
             var manufacturer = obj["Manufacturer"]?.ToString()?.Trim() ?? "";
             var slot = obj["DeviceLocator"]?.ToString()?.Trim() ?? "";
@@ -503,7 +500,7 @@ namespace SmartDeployTool.Services
 
             return new RamStickInfo
             {
-                Capacity = capacityGB >= 1024 ? $"{capacityGB / 1024:F1} TB" : $"{capacityGB:F0} GB",
+                Capacity = FormatCapacity(capacityGB),
                 Type = typeStr,
                 Speed = speed > 0 ? $"{speed} MHz" : "",
                 Manufacturer = manufacturer,
@@ -584,23 +581,7 @@ namespace SmartDeployTool.Services
                         "SELECT CurrentHorizontalResolution, CurrentVerticalResolution, CurrentRefreshRate FROM Win32_VideoController");
                     foreach (ManagementObject obj in vcSearcher.Get())
                     {
-                        var resolution = "";
-                        try
-                        {
-                            var hRes = obj["CurrentHorizontalResolution"];
-                            var vRes = obj["CurrentVerticalResolution"];
-                            if (hRes != null && vRes != null)
-                                resolution = $"{hRes}×{vRes}";
-                        }
-                        catch (Exception ex) { _logService.LogDiagnostic($"[WMI] 分辨率读取失败: {ex.Message}"); }
-
-                        var refreshRate = 0;
-                        try
-                        {
-                            var rr = obj["CurrentRefreshRate"];
-                            if (rr != null) refreshRate = Convert.ToInt32(rr);
-                        }
-                        catch (Exception ex) { _logService.LogDiagnostic($"[WMI] 刷新率读取失败: {ex.Message}"); }
+                        var (resolution, refreshRate) = ReadResolutionInfo(obj);
 
                         vcResolutions.Add((resolution, refreshRate));
                     }

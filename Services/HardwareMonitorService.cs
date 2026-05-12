@@ -2,6 +2,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
+using System.Management;
 using System.Runtime.Versioning;
 using System.Threading;
 using System.Threading.Tasks;
@@ -418,6 +419,31 @@ namespace SmartDeployTool.Services
             public long LastBytesReceived { get; set; }
             public long LastBytesSent { get; set; }
             public DateTime LastUpdate { get; set; }
+        }
+
+        protected static ushort ReadMemoryType(ManagementObject obj, ILogService logService)
+        {
+            var memType = (ushort)0;
+            try { memType = obj["SMBIOSMemoryType"] != null ? Convert.ToUInt16(obj["SMBIOSMemoryType"]) : (ushort)0; }
+            catch (Exception ex) { logService.LogDiagnostic($"[WMI] SMBIOSMemoryType读取失败: {ex.Message}"); }
+            if (memType == 0)
+                memType = obj["MemoryType"] != null ? Convert.ToUInt16(obj["MemoryType"]) : (ushort)0;
+            return memType;
+        }
+
+        protected static (string Resolution, int RefreshRate) ReadResolutionInfo(ManagementObject obj)
+        {
+            var hRes = obj["CurrentHorizontalResolution"];
+            var vRes = obj["CurrentVerticalResolution"];
+            var refresh = obj["CurrentRefreshRate"];
+            var resolution = (hRes != null && vRes != null) ? $"{hRes}×{vRes}" : "";
+            var refreshRate = refresh != null ? Convert.ToInt32(refresh) : 0;
+            return (resolution, refreshRate);
+        }
+
+        protected static string FormatCapacity(double capacityGB)
+        {
+            return capacityGB >= 1024 ? $"{capacityGB / 1024:F1} TB" : $"{capacityGB:F0} GB";
         }
     }
 }
